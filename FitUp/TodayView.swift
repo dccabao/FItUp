@@ -1,0 +1,181 @@
+import FitUpCore
+import SwiftUI
+
+struct TodayView: View {
+    @Environment(GameStore.self) private var store
+    @State private var routine: Quest?
+    @State private var form: Quest?
+
+    var body: some View {
+        let quests = store.quests
+        let due = quests.filter { !store.state.isDone($0, on: store.today) }
+        let done = quests.filter { store.state.isDone($0, on: store.today) }
+
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    PlayerCard()
+                    if let advice = store.advice { AdviceBanner(advice: advice) }
+                    if store.saveFailed { SaveFailedCard() }
+
+                    if !due.isEmpty {
+                        header("Quests")
+                        ForEach(due) { quest in QuestRow(quest: quest) { open(quest) } }
+                    }
+                    if !done.isEmpty {
+                        header(due.isEmpty ? "All done. GG." : "Done")
+                        ForEach(done) { quest in QuestRow(quest: quest) { open(quest) } }
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 24)
+                .animation(.snappy, value: due)
+            }
+            .arenaBackground()
+            .navigationTitle("Today")
+        }
+        .fullScreenCover(item: $routine) { RoutineView(quest: $0) }
+        .sheet(item: $form) { quest in
+            if quest.kind == .weighIn { WeightSheet() } else { CheckInView() }
+        }
+        .onChange(of: store.questToOpen, initial: true) { _, id in
+            guard let id else { return }
+            store.questToOpen = nil
+            store.refreshDay()
+            // Opening a habit from a notification must not complete it by itself.
+            if let quest = store.quests.first(where: { $0.id == id }),
+               !store.state.isDone(quest, on: store.today), !quest.isOneTap { open(quest) }
+        }
+    }
+
+    private func header(_ text: String) -> some View {
+        Text(text).font(.title3.bold()).padding(.top, 8).accessibilityAddTraits(.isHeader)
+    }
+
+    private func open(_ quest: Quest) {
+        switch quest.kind {
+        case .checkIn, .weighIn: form = quest
+        case .routine where !quest.steps.isEmpty: routine = quest
+        case .routine, .habit, .breaks: store.complete(quest)
+        }
+    }
+}
+
+extension Quest {
+    /// Finished with one tap on its row, without another screen.
+    var isOneTap: Bool {
+        switch kind {
+        case .habit, .breaks: true
+        case .routine(let steps): steps.isEmpty
+        case .checkIn, .weighIn: false
+        }
+    }
+}
+
+private struct PlayerCard: View {
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        let level = store.state.level
+        VStack(alignment: .leading, spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                HStack { title(level); Spacer(); streak }
+                VStack(alignment: .leading, spacing: 8) { title(level); streak }
+            }
+            MeterBar(fraction: level.fraction)
+            Text("\(level.xpIntoLevel) / \(level.xpForNext) XP to level \(level.level + 1)")
+                .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+        }
+        .cardStyle()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Level \(level.level), \(level.rank)")
+        .accessibilityValue("\(level.xpIntoLevel) of \(level.xpForNext) XP. Streak \(store.streak) days.")
+    }
+
+    private func title(_ level: LevelProgress) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("LEVEL \(level.level)").font(.caption.bold()).foregroundStyle(Color.accentColor)
+            Text(level.rank).font(.title.bold()).fontDesign(.rounded)
+        }
+    }
+
+    private var streak: some View {
+        Label("^[\(store.streak) day](inflect: true)", systemImage: "flame.fill")
+            .font(.headline)
+            .foregroundStyle(store.streak > 0 ? Color.ember : Color.secondary)
+            .fixedSize()
+    }
+}
+
+private struct SaveFailedCard: View {
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Progress could not be saved", systemImage: "externaldrive.badge.exclamationmark").font(.headline)
+            Text("Free up some space on your iPhone, then try again.").font(.subheadline)
+            Button("Try again") { store.save() }
+        }
+        .cardStyle()
+    }
+}
+
+struct QuestRow: View {
+    @Environment(GameStore.self) private var store
+    let quest: Quest
+    let action: () -> Void
+
+    var body: some View {
+        let count = store.state.count(quest.id, on: store.today)
+        let done = store.state.isDone(quest, on: store.today)
+        let canEdit = quest.kind == .checkIn || quest.kind == .weighIn
+
+        HStack(spacing: 8) {
+            Button(action: action) {
+                HStack(spacing: 14) {
+                    Image(systemName: done ? "checkmark" : quest.symbol)
+                        .font(.title3.bold())
+                        .foregroundStyle(done ? Color.onAccent : Color.accentColor)
+                        .frame(width: 46, height: 46)
+                        .background(done ? Color.accentColor : Color.track, in: .circle)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(quest.title).font(.headline)
+                        if !done {
+                            Text(quest.detail).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        if quest.target > 1 {
+                            MeterBar(fraction: Double(count) / Double(quest.target))
+                            Text("\(count)/\(quest.target)").font(.caption.bold().monospacedDigit())
+                        }
+                        Text(quest.target > 1 ? "+\(quest.xp) XP each" : "+\(quest.xp) XP")
+                            .font(.caption.bold()).foregroundStyle(Color.accentColor)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(done && !canEdit)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(quest.title)
+            .accessibilityValue(value(count: count, done: done))
+            .accessibilityHint(done ? "" : quest.detail)
+
+            if count > 0 {
+                Button { store.undo(quest) } label: {
+                    Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Undo \(quest.title)")
+            }
+        }
+        .cardStyle()
+    }
+
+    private func value(count: Int, done: Bool) -> String {
+        var parts = [done ? "Done" : "\(quest.xp) XP"]
+        if quest.target > 1 { parts.append("\(count) of \(quest.target)") }
+        return parts.joined(separator: ", ")
+    }
+}
