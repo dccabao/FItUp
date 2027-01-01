@@ -109,6 +109,8 @@ final class GameStore {
             $0.log(BodyLog(day: self.today, neck: neck, shoulders: shoulders, back: back, warningSigns: warningSigns),
                    calendar: self.calendar)
         }
+        // Warning signs can change which reminders should go off.
+        syncReminders()
     }
 
     func logWeight(_ kilograms: Double) {
