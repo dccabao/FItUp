@@ -23,9 +23,10 @@ final class SoundPlayer {
         }
     }
 
-    func play(_ effect: SoundEffect) {
+    func play(_ effect: SoundEffect, volume: Float = 1) {
         guard UserDefaults.standard.object(forKey: Self.settingKey) as? Bool ?? true,
               let player = player(for: effect) else { return }
+        player.volume = volume
         player.currentTime = 0
         if !player.play() { logger.error("Could not play \(effect.rawValue, privacy: .public)") }
     }

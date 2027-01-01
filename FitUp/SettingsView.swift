@@ -25,9 +25,11 @@ struct SettingsView: View {
                 .listRowBackground(Color.card)
 
                 if store.state.remindersOn {
+                    day
+                    water
                     breaks
                     Section {
-                        ForEach(store.state.unlockedQuests.filter { $0.kind != .breaks && !$0.oneTime }) {
+                        ForEach(store.state.unlockedQuests.filter { $0.kind != .breaks && $0.id != Catalog.waterID && !$0.oneTime }) {
                             QuestReminderRow(quest: $0)
                         }
                     } header: {
@@ -74,6 +76,41 @@ struct SettingsView: View {
         } message: {
             Text("Allow notifications for F.IT UP, then switch reminders on again.")
         }
+    }
+
+    private var day: some View {
+        Section {
+            DatePicker("I wake up at", selection: store.binding(\.wakeTime).asDate, displayedComponents: .hourAndMinute)
+        } footer: {
+            Text("Water, sleep and wind-down reminders follow this time.")
+        }
+        .listRowBackground(Color.card)
+    }
+
+    private var waterOn: Binding<Bool> {
+        Binding { !store.state.mutedQuests.contains(Catalog.waterID) } set: { on in
+            store.update {
+                if on { $0.mutedQuests.remove(Catalog.waterID) } else { $0.mutedQuests.insert(Catalog.waterID) }
+            }
+        }
+    }
+
+    private var water: some View {
+        Section {
+            Toggle("Drink water", isOn: waterOn)
+            if waterOn.wrappedValue {
+                Picker("Every", selection: store.binding(\.waterIntervalMinutes)) {
+                    ForEach([60, 90, 120, 180], id: \.self) { Text("\($0) min").tag($0) }
+                }
+            }
+        } header: {
+            Text("Water")
+        } footer: {
+            if waterOn.wrappedValue {
+                Text("^[\(store.state.waterTimes.count) reminder](inflect: true) a day, from 30 minutes after you wake up.")
+            }
+        }
+        .listRowBackground(Color.card)
     }
 
     private var breaks: some View {
