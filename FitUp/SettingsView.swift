@@ -1,0 +1,130 @@
+import FitUpCore
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(GameStore.self) private var store
+    @Environment(\.openURL) private var openURL
+    @AppStorage("appearance") private var appearance = Appearance.dark
+    @State private var blocked = false
+
+    private var remindersOn: Binding<Bool> {
+        Binding { store.state.remindersOn } set: { on in
+            Task { blocked = await !store.setReminders(on) }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle("Reminders", isOn: remindersOn)
+                } footer: {
+                    Text("Hold a reminder to mark it done or snooze it for 10 minutes.")
+                }
+                .listRowBackground(Color.card)
+
+                if store.state.remindersOn {
+                    breaks
+                    Section("Quests") {
+                        ForEach(store.state.unlockedQuests.filter { $0.kind != .breaks && !$0.oneTime }) {
+                            QuestReminderRow(quest: $0)
+                        }
+                    }
+                    .listRowBackground(Color.card)
+                }
+
+                Section("Look") {
+                    Picker("Appearance", selection: $appearance) {
+                        ForEach(Appearance.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                }
+                .listRowBackground(Color.card)
+
+                Section("About") {
+                    Text("General wellness habits only, not medical advice. Your data stays on this iPhone.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                .listRowBackground(Color.card)
+            }
+            .arenaBackground()
+            .navigationTitle("Settings")
+            .animation(.default, value: store.state.remindersOn)
+        }
+        .alert("Notifications are off", isPresented: $blocked) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+            }
+            Button("Not now", role: .cancel) {}
+        } message: {
+            Text("Allow notifications for F.IT UP, then switch reminders on again.")
+        }
+    }
+
+    private var breaks: some View {
+        Section {
+            Toggle("Movement breaks", isOn: store.binding(\.breaks.enabled))
+            if store.state.breaks.enabled {
+                Picker("Every", selection: store.binding(\.breaks.intervalMinutes)) {
+                    ForEach([30, 45, 60, 90, 120], id: \.self) { Text("\($0) min").tag($0) }
+                }
+                DatePicker("From", selection: store.binding(\.breaks.start).asDate, displayedComponents: .hourAndMinute)
+                DatePicker("Until", selection: store.binding(\.breaks.end).asDate, displayedComponents: .hourAndMinute)
+            }
+        } header: {
+            Text("Breaks")
+        } footer: {
+            if store.state.breaks.enabled {
+                Text("^[\(store.state.breakTimes.count) reminder](inflect: true) a day. The window can run past midnight.")
+            }
+        }
+        .listRowBackground(Color.card)
+    }
+}
+
+private struct QuestReminderRow: View {
+    @Environment(GameStore.self) private var store
+    let quest: Quest
+
+    private var isOn: Binding<Bool> {
+        Binding {
+            store.state.reminderTime(for: quest) != nil && !store.state.mutedQuests.contains(quest.id)
+        } set: { on in
+            store.update {
+                if on {
+                    $0.mutedQuests.remove(quest.id)
+                    if $0.reminderTime(for: quest) == nil { $0.reminderTimes[quest.id] = TimeOfDay(12) }
+                } else {
+                    $0.mutedQuests.insert(quest.id)
+                }
+            }
+        }
+    }
+
+    private var time: Binding<TimeOfDay> {
+        Binding { store.state.reminderTime(for: quest) ?? TimeOfDay(12) } set: { value in
+            store.update { $0.reminderTimes[quest.id] = value }
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Toggle(quest.title, isOn: isOn)
+            if isOn.wrappedValue {
+                DatePicker("Time", selection: time.asDate, displayedComponents: .hourAndMinute)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("\(quest.title) time")
+            }
+        }
+    }
+}
+
+private extension Binding where Value == TimeOfDay {
+    @MainActor var asDate: Binding<Date> {
+        Binding<Date> {
+            Calendar.current.date(bySettingHour: wrappedValue.hour, minute: wrappedValue.minute, second: 0, of: .now) ?? .now
+        } set: { date in
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+            wrappedValue = TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
+        }
+    }
+}
