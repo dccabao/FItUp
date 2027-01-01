@@ -123,9 +123,10 @@ public struct GameState: Codable, Equatable, Sendable {
         quests(on: day, calendar: calendar).filter { $0.isCore && !isPaused($0, on: day, calendar: calendar) }
     }
 
-    /// Guided routines rest while there are warning signs.
+    /// Guided routines rest while there are warning signs. Setting up the desk is not exercise.
     public func isPaused(_ quest: Quest, on day: DayKey, calendar: Calendar) -> Bool {
-        !quest.steps.isEmpty && advice(today: day, calendar: calendar) == .warningSigns
+        !quest.steps.isEmpty && quest.id != Catalog.deskSetupID
+            && advice(today: day, calendar: calendar) == .warningSigns
     }
 
     /// Enough of this quest is done for the day to count.
@@ -143,11 +144,11 @@ public struct GameState: Codable, Equatable, Sendable {
         }
     }
 
-    /// Returns the XP earned, or 0 if the quest is locked, not due or already finished.
+    /// Returns the XP earned, or 0 if the quest is locked, paused, not due or already finished.
     @discardableResult
     public mutating func complete(_ questID: String, on day: DayKey, calendar: Calendar) -> Int {
         guard let quest = quests(on: day, calendar: calendar).first(where: { $0.id == questID }),
-              !isDone(quest, on: day) else { return 0 }
+              !isDone(quest, on: day), !isPaused(quest, on: day, calendar: calendar) else { return 0 }
         let xp = reward(for: quest, on: day)
         completions.append(Completion(questID: questID, day: day, xp: xp))
         if meetsCore(day, calendar: calendar) { clearedDays.insert(day) }

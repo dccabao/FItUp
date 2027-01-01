@@ -109,7 +109,12 @@ final class GameStore {
     var advice: BodyAdvice? { state.advice(today: today, calendar: calendar) }
 
     func complete(_ quest: Quest) {
-        celebrating(quest.title) { $0.complete(quest.id, on: self.today, calendar: self.calendar) }
+        let last = state.count(quest.id, on: today) + 1 >= quest.target
+        // A glass of water is a quick tap. Only the last one gets the banner.
+        celebrating(quest.target > 1 && last ? "\(quest.title), \(quest.target) of \(quest.target)" : quest.title,
+                    quiet: quest.id == Catalog.waterID && !last) {
+            $0.complete(quest.id, on: self.today, calendar: self.calendar)
+        }
     }
 
     func undo(_ quest: Quest) {
@@ -143,7 +148,8 @@ final class GameStore {
         update { _ = $0.complete(questID, on: day, calendar: calendar) }
     }
 
-    private func celebrating(_ title: String, _ change: (inout GameState) -> Void) {
+    /// A quiet change shows no banner, unless it raised the level or cleared the day.
+    private func celebrating(_ title: String, quiet: Bool = false, _ change: (inout GameState) -> Void) {
         refreshDay()
         // Idle XP up to now must not show up as part of this task.
         syncAdventure()
@@ -151,10 +157,11 @@ final class GameStore {
         update(change)
         let earned = state.totalXP - before.totalXP
         guard earned > 0 else { return }
-        celebration = Celebration(
+        let party = Celebration(
             xp: earned, title: title,
             newLevel: state.level.level > before.level.level ? state.level.level : nil,
             dayCleared: state.clearedDays.contains(today) && !before.clearedDays.contains(today))
+        if !quiet || party.newLevel != nil || party.dayCleared { celebration = party }
     }
 
     // MARK: Hero
