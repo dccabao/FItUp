@@ -26,7 +26,7 @@ final class ReminderCenter {
         let snooze = UNNotificationAction(identifier: Self.snoozeAction, title: "Snooze 10 min")
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.quickCategory, actions: [done, snooze], intentIdentifiers: []),
-            // Check-ins and weigh-ins need numbers, and sleep is ticked later, so these are only finished in the app.
+            // Check-ins, weigh-ins and sports need numbers, and sleep is ticked later, so these are only finished in the app.
             UNNotificationCategory(identifier: Self.openCategory, actions: [snooze], intentIdentifiers: []),
         ])
     }
@@ -51,7 +51,7 @@ final class ReminderCenter {
             $0.hasPrefix(Self.snoozePrefix) ? !state.remindersOn : !wanted.contains($0)
         })
 
-        let needsApp = Set(state.unlockedQuests.filter { $0.kind == .checkIn || $0.kind == .weighIn }.map(\.id))
+        let needsApp = Set(state.unlockedQuests.filter { [.checkIn, .weighIn, .sport].contains($0.kind) }.map(\.id))
             .union(Self.noDoneQuests)
         for item in plan {
             let content = UNMutableNotificationContent()

@@ -41,6 +41,8 @@ public struct Quest: Identifiable, Hashable, Sendable {
         case breaks
         case checkIn
         case weighIn
+        /// Finished by logging minutes and effort.
+        case sport
     }
 
     public let id: String
