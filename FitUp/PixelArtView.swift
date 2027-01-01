@@ -112,8 +112,15 @@ struct BattleScene: View {
 
         if look.heroClass.isRanged, pose == .strike, beat < 0.82 {
             let magic = look.heroClass == .mage
+            let flown = (beat - 0.7) / 0.12
+            // From the bow or staff down to the body, so a low slime is not shot over.
+            let target: CGFloat = switch kind {
+            case .slime: 6
+            case .bat: 15
+            case .golem: 12
+            }
             context.fill(
-                Path(CGRect(x: 38 + (near - 38) * (beat - 0.7) / 0.12, y: Self.ground - 13, width: magic ? 4 : 8, height: magic ? 4 : 1)),
+                Path(CGRect(x: 38 + (near - 38) * flown, y: Self.ground - 13 + (13 - target) * flown, width: magic ? 4 : 8, height: magic ? 4 : 1)),
                 with: .color(magic ? .purple : .white))
         }
 
