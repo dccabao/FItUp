@@ -12,6 +12,8 @@ final class ReminderCenter {
     nonisolated static let questKey = "questID"
     private static let quickCategory = "quest"
     private static let openCategory = "quest-open"
+    /// Sleep is ticked after waking up, not when its bedtime reminder fires.
+    private static let noDoneQuests: Set = ["sleep"]
     private static let snoozePrefix = "snooze."
 
     private let center = UNUserNotificationCenter.current()
@@ -24,7 +26,7 @@ final class ReminderCenter {
         let snooze = UNNotificationAction(identifier: Self.snoozeAction, title: "Snooze 10 min")
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.quickCategory, actions: [done, snooze], intentIdentifiers: []),
-            // Check-ins and weigh-ins need numbers, so they can only be finished in the app.
+            // Check-ins and weigh-ins need numbers, and sleep is ticked later, so these are only finished in the app.
             UNNotificationCategory(identifier: Self.openCategory, actions: [snooze], intentIdentifiers: []),
         ])
     }
@@ -51,6 +53,7 @@ final class ReminderCenter {
         })
 
         let needsApp = Set(state.unlockedQuests.filter { $0.kind == .checkIn || $0.kind == .weighIn }.map(\.id))
+            .union(Self.noDoneQuests)
         for item in plan {
             let content = UNMutableNotificationContent()
             content.title = item.title

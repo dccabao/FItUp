@@ -67,8 +67,7 @@ private struct PainSlider: View {
                 Text(Int(value), format: .number).font(.title2.bold().monospacedDigit()).foregroundStyle(.primary)
             }
             .accessibilityHidden(true)
-            Slider(value: $value, in: 0...10, step: 1) { Text(title) }
-                .accessibilityLabel("\(title) pain")
+            Slider(value: $value, in: 0...10, step: 1) { Text("\(title) pain") }
                 .accessibilityValue("\(Int(value)) out of 10")
         }
         .sensoryFeedback(.selection, trigger: value)

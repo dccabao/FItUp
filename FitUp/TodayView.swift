@@ -159,6 +159,7 @@ struct QuestRow: View {
             .disabled(done && !canEdit)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(quest.title)
+            .accessibilityAddTraits(done && !canEdit ? [] : .isButton)
             .accessibilityValue(value(count: count, done: done))
             .accessibilityHint(done ? "" : quest.detail)
 
