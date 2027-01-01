@@ -46,10 +46,10 @@ private let saturday = DayKey(year: 2027, month: 1, day: 2)
     s.addCustom(once)
     s.remindersOn = true
     #expect(s.quests(on: friday, calendar: cal).filter(\.isCustom).map(\.id) == [once.id])
-    #expect(s.reminderPlan.contains { $0.questID == once.id && $0.body == "+20 XP" })
+    #expect(s.reminderPlan(today: friday, calendar: cal).contains { $0.questID == once.id && $0.body == "+20 XP" })
     s.complete(once.id, on: friday, calendar: cal)
     #expect(s.quests(on: saturday, calendar: cal).filter(\.isCustom).map(\.id) == [weekly.id])
-    #expect(!s.reminderPlan.contains { $0.questID == once.id })
+    #expect(!s.reminderPlan(today: friday, calendar: cal).contains { $0.questID == once.id })
 }
 
 @Test func customQuestsDoNotChangeClearedDays() {
@@ -77,7 +77,7 @@ private let saturday = DayKey(year: 2027, month: 1, day: 2)
     draft.reminder = nil
     s.updateCustom(draft)
     #expect(s.totalXP == 20 && s.quest(original.id)?.xp == 30)
-    #expect(!s.reminderPlan.contains { $0.questID == original.id })
+    #expect(!s.reminderPlan(today: friday, calendar: cal).contains { $0.questID == original.id })
     s.moveCustom(original.id, to: 99)
     #expect(s.customQuests.map(\.title) == ["Second", "Read"])
     s.mutedQuests.insert(original.id)
@@ -90,10 +90,10 @@ private let saturday = DayKey(year: 2027, month: 1, day: 2)
 @Test func tooManyRemindersAreCappedAndReported() {
     var s = GameState(today: friday)
     s.remindersOn = true
-    let builtIn = s.reminderPlan.count { $0.id.hasPrefix("quest.") }
+    let builtIn = s.reminderPlan(today: friday, calendar: cal).count { $0.id.hasPrefix("quest.") }
     for n in 0..<15 { s.addCustom(CustomQuest(title: "\(n)", weekdays: [1, 2, 3, 4, 5], reminder: TimeOfDay(9))) }
-    #expect(s.reminderPlan.count == GameState.reminderLimit)
-    #expect(s.droppedReminders == builtIn + 75 - 60)
+    #expect(s.reminderPlan(today: friday, calendar: cal).count == GameState.reminderLimit)
+    #expect(s.droppedReminders(today: friday, calendar: cal) == builtIn + 75 - 60)
 }
 
 @Test func customQuestsAreSavedAndOldSavesLoad() throws {
@@ -107,4 +107,27 @@ private let saturday = DayKey(year: 2027, month: 1, day: 2)
     old["customQuests"] = nil
     let loaded = try JSONDecoder().decode(GameState.self, from: JSONSerialization.data(withJSONObject: old))
     #expect(loaded.customQuests.isEmpty)
+}
+
+@Test func warningSignsPauseRoutineReminders() {
+    var s = GameState(today: friday)
+    s.remindersOn = true
+    let routine = CustomQuest(title: "Stretch", reminder: TimeOfDay(9), steps: [CustomStep(name: "Hold")])
+    let habit = CustomQuest(title: "Read", reminder: TimeOfDay(21))
+    s.addCustom(routine)
+    s.addCustom(habit)
+    let normal = s.reminderPlan(today: friday, calendar: cal)
+    #expect(Set(normal.map(\.questID)).isSuperset(of: ["neck-reset", "back-core", routine.id]))
+
+    s.log(BodyLog(day: friday, neck: 1, shoulders: 1, back: 1, warningSigns: true), calendar: cal)
+    let routines = Set(s.allQuests.filter { !$0.steps.isEmpty }.map(\.id))
+    for n in 0...3 {
+        let paused = s.reminderPlan(today: friday.adding(n, calendar: cal), calendar: cal)
+        #expect(paused == normal.filter { !routines.contains($0.questID) })
+        #expect(Set(paused.map(\.questID)).isSuperset(of: [habit.id, Catalog.checkInID, Catalog.breaksID]))
+    }
+    #expect(s.reminderPlan(today: friday.adding(4, calendar: cal), calendar: cal) == normal)
+
+    s.log(BodyLog(day: saturday, neck: 1, shoulders: 1, back: 1, warningSigns: false), calendar: cal)
+    #expect(s.reminderPlan(today: saturday, calendar: cal) == normal)
 }
