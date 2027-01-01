@@ -1,0 +1,133 @@
+import Foundation
+import Testing
+@testable import FitUpCore
+
+private let cal: Calendar = {
+    var c = Calendar(identifier: .gregorian)
+    c.timeZone = TimeZone(identifier: "Asia/Manila")!
+    return c
+}()
+private let friday = DayKey(year: 2027, month: 1, day: 1)
+private func day(_ n: Int) -> DayKey { friday.adding(n, calendar: cal) }
+private func date(_ d: Int, _ h: Int, _ m: Int = 0) -> Date {
+    cal.date(from: DateComponents(year: 2027, month: 1, day: d, hour: h, minute: m))!
+}
+private func clear(_ s: inout GameState, _ n: Int) {
+    s.complete("neck-reset", on: day(n), calendar: cal)
+    s.complete("back-core", on: day(n), calendar: cal)
+}
+
+@Test func dayRollsOverAtFour() {
+    #expect(DayKey(date(2, 3, 59), calendar: cal) == friday)
+    #expect(DayKey(date(2, 4), calendar: cal) == day(1))
+    #expect(DayKey(date(1, 1), calendar: cal) == DayKey(year: 2026, month: 12, day: 31))
+}
+
+@Test func xpCannotBeFarmed() {
+    var earned = 0
+    var s = GameState(today: friday)
+    earned = s.complete("neck-reset", on: friday, calendar: cal)
+    #expect(earned == 40)
+    earned = s.complete("neck-reset", on: friday, calendar: cal)
+    #expect(earned == 0)
+    for _ in 0..<10 { s.complete("breaks", on: friday, calendar: cal) }
+    #expect(s.totalXP == 70)
+    earned = s.complete("strength", on: friday, calendar: cal)
+    #expect(earned == 0) // locked
+    s.undo("neck-reset", on: friday, calendar: cal)
+    #expect(s.totalXP == 30)
+}
+
+@Test func oneTimeQuestLeavesTheListNextDay() {
+    var earned = 0
+    var s = GameState(today: friday)
+    s.complete("desk-setup", on: friday, calendar: cal)
+    #expect(s.quests(on: friday, calendar: cal).contains { $0.id == "desk-setup" })
+    #expect(!s.quests(on: day(1), calendar: cal).contains { $0.id == "desk-setup" })
+    earned = s.complete("desk-setup", on: day(1), calendar: cal)
+    #expect(earned == 0)
+}
+
+@Test func levels() {
+    #expect(LevelProgress(totalXP: 99).level == 1)
+    #expect(LevelProgress(totalXP: 100).level == 2)
+    #expect(LevelProgress(totalXP: 224).xpIntoLevel == 124)
+    #expect(LevelProgress(totalXP: 225).level == 3)
+    #expect(LevelProgress(totalXP: 0).rank == "Herald")
+    #expect(LevelProgress(totalXP: 1_000_000).rank == "Immortal")
+}
+
+@Test func streakForgivesOneMissPerWeek() {
+    var s = GameState(today: friday)
+    for n in [0, 1, 3, 4] { clear(&s, n) }
+    #expect(s.streak(today: day(5), calendar: cal) == 4) // today is not done yet
+    #expect(s.streak(today: day(6), calendar: cal) == 2) // day 5 used the pass, day 2 breaks it
+    #expect(s.streak(today: day(7), calendar: cal) == 0)
+}
+
+@Test func stageGate() {
+    var s = GameState(today: friday)
+    for n in 0..<6 { clear(&s, n) }
+    #expect(s.gate(today: day(6), calendar: cal) == .needsDays(1))
+    clear(&s, 6)
+    s.log(BodyLog(day: day(6), neck: 8, shoulders: 2, back: 2, warningSigns: false), calendar: cal)
+    #expect(s.gate(today: day(6), calendar: cal) == .painTooHigh)
+    let early = s.advanceStage(today: day(6), calendar: cal)
+    #expect(!early)
+    s.log(BodyLog(day: day(6), neck: 3, shoulders: 2, back: 2, warningSigns: false), calendar: cal)
+    #expect(s.bodyLogs.count == 1)
+    let advanced = s.advanceStage(today: day(6), calendar: cal)
+    #expect(advanced)
+    #expect(s.stage == 2 && s.clearedInStage == 0)
+    #expect(s.gate(today: day(6), calendar: cal) == .needsDays(14))
+    // 2027-01-08 is a Friday, a strength day. The 9th is not.
+    #expect(s.quests(on: day(7), calendar: cal).contains { $0.id == "strength" })
+    #expect(!s.quests(on: day(8), calendar: cal).contains { $0.id == "strength" })
+}
+
+@Test func bodyAdvice() {
+    var s = GameState(today: friday)
+    for n in [0, 1, 2, 12, 13, 14] { s.log(BodyLog(day: day(n), neck: 5, shoulders: 5, back: 5, warningSigns: false), calendar: cal) }
+    #expect(s.advice(today: day(14), calendar: cal) == .notImproving)
+    s.log(BodyLog(day: day(14), neck: 1, shoulders: 0, back: 1, warningSigns: false), calendar: cal)
+    #expect(s.advice(today: day(14), calendar: cal) == nil)
+    s.log(BodyLog(day: day(15), neck: 1, shoulders: 0, back: 1, warningSigns: true), calendar: cal)
+    #expect(s.advice(today: day(15), calendar: cal) == .warningSigns)
+}
+
+@Test func reminders() {
+    var s = GameState(today: friday)
+    #expect(s.reminderPlan.isEmpty)
+    s.remindersOn = true
+    s.breaks.start = TimeOfDay(22)
+    s.breaks.end = TimeOfDay(1)
+    #expect(s.breakTimes == [TimeOfDay(23), TimeOfDay(0), TimeOfDay(1)])
+    #expect(s.reminderPlan.count == 6)
+    s.stage = 4
+    s.reminderTimes["strength"] = TimeOfDay(0, 30)
+    #expect(s.reminderPlan.filter { $0.questID == "strength" }.map(\.weekday) == [3, 5, 7])
+    s.breaks.end = s.breaks.start
+    s.breaks.intervalMinutes = 30
+    #expect(s.reminderPlan.count <= GameState.reminderLimit)
+    #expect(Set(s.reminderPlan.map(\.id)).count == s.reminderPlan.count)
+}
+
+@Test func saveRoundTripAndBrokenFile() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let file = SaveFile(url: dir.appendingPathComponent("save.json"))
+    #expect(file.load() == nil)
+    var s = GameState(today: friday)
+    clear(&s, 0)
+    s.logWeight(80.5, on: friday, calendar: cal)
+    try file.save(s)
+    #expect(file.load() == s)
+    try Data("oops".utf8).write(to: file.url)
+    #expect(file.load() == nil)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).contains { $0.contains("broken") })
+}
+
+@Test func catalogIsConsistent() {
+    #expect(Set(Catalog.quests.map(\.id)).count == Catalog.quests.count)
+    #expect(Catalog.stages.map(\.id) == [1, 2, 3, 4])
+}

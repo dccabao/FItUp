@@ -1,0 +1,9 @@
+# F.IT UP
+
+Eff it. Get fit. A SwiftUI habit game for iPhone: daily quests, reminders, XP, streaks and four stages.
+
+- `FitUpCore`: game rules and reminder planning, no UI. Run `swift test` inside it.
+- Player days roll over at 4 AM, and a streak forgives one missed day in any 7.
+- Data stays on the phone.
+
+General wellness habits only, not medical advice.
