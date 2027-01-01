@@ -2,7 +2,6 @@ import FitUpCore
 import SwiftUI
 
 struct TodayView: View {
-    let openHero: () -> Void
     @Environment(GameStore.self) private var store
     @State private var routine: Quest?
     @State private var form: Quest?
@@ -11,37 +10,47 @@ struct TodayView: View {
 
     var body: some View {
         let quests = store.quests
-        let due = quests.filter { !store.state.isDone($0, on: store.today) }
-        let done = quests.filter { store.state.isDone($0, on: store.today) }
+        let core = store.state.coreQuests(on: store.today, calendar: store.calendar)
+        let bonus = quests.filter { !core.contains($0) }
+        let left = bonus.filter { !store.state.isDone($0, on: store.today) }
+        let paused = left.filter { store.state.isPaused($0, on: store.today, calendar: store.calendar) }
+        let due = left.filter { !paused.contains($0) }
+        let done = bonus.filter { store.state.isDone($0, on: store.today) }
 
         NavigationStack {
-            ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Button(action: openHero) { PlayerCard() }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Opens your hero")
+                    PlayerCard()
                     if let advice = store.advice { AdviceBanner(advice: advice) }
                     if store.saveFailed { SaveFailedCard() }
-                    RunCard().id("run")
+
+                    header("Today's \(core.count)")
+                    Text(coreStatus(core)).font(.subheadline).foregroundStyle(.secondary)
+                    ForEach(core) { row($0) }
 
                     if !due.isEmpty {
-                        header("Quests")
+                        header("Bonus")
+                        Text("Optional. Skip these and the day still counts.").font(.subheadline).foregroundStyle(.secondary)
                         ForEach(due) { row($0) }
                     }
+                    if !paused.isEmpty {
+                        header("Paused")
+                        Text("Exercises rest while you have warning signs. The day counts without them.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        ForEach(paused) { row($0).disabled(true).opacity(0.6) }
+                    }
                     if !done.isEmpty {
-                        header(due.isEmpty ? "All done. GG." : "Done")
+                        header("Bonus done")
                         ForEach(done) { row($0) }
+                    }
+                    if let next = store.state.nextOpening {
+                        Label("\(next.quest.title) opens after ^[\(next.daysLeft) more cleared day](inflect: true).", systemImage: "lock.fill")
+                            .font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
                     }
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 24)
                 .animation(.snappy, value: due)
-            }
-            .onChange(of: store.boostOffer) { old, new in
-                // Bring a new choice into view after a quest further down was finished.
-                if old == nil, new != nil { withAnimation { scroll.scrollTo("run", anchor: .center) } }
-            }
             }
             .arenaBackground()
             .navigationTitle("Today")
@@ -66,8 +75,15 @@ struct TodayView: View {
             store.refreshDay()
             // Opening a habit from a notification must not complete it by itself.
             if let quest = store.quests.first(where: { $0.id == id }),
-               !store.state.isDone(quest, on: store.today), !quest.isOneTap { open(quest) }
+               !store.state.isDone(quest, on: store.today), !quest.isOneTap,
+               !store.state.isPaused(quest, on: store.today, calendar: store.calendar) { open(quest) }
         }
+    }
+
+    private func coreStatus(_ core: [Quest]) -> String {
+        if store.state.clearedDays.contains(store.today) { return "Day cleared. GG." }
+        let enough = core.count { store.state.isEnough($0, on: store.today) }
+        return "\(enough) of \(core.count) done. Finish them to clear the day."
     }
 
     private func header(_ text: String) -> some View {
@@ -133,7 +149,11 @@ private struct PlayerCard: View {
         }
     }
 
-    private var avatar: some View { AvatarView(rewards: store.state.rewards).frame(width: 64, height: 64) }
+    /// The same hero as in the fights, wearing the same gear.
+    @ViewBuilder
+    private var avatar: some View {
+        if let look = store.state.adventure?.look { HeroPortrait(look: look).frame(width: 64, height: 64) }
+    }
 
     private var streak: some View {
         Label("^[\(store.streak) day](inflect: true)", systemImage: "flame.fill")
@@ -164,8 +184,8 @@ struct QuestRow: View {
     var body: some View {
         let count = store.state.count(quest.id, on: store.today)
         let done = store.state.isDone(quest, on: store.today)
-        let xp = store.state.boostedXP(quest, on: store.today, calendar: store.calendar)
         let canEdit = quest.kind == .checkIn || quest.kind == .weighIn
+        let xp = done ? quest.xp : store.state.reward(for: quest, on: store.today)
 
         HStack(spacing: 8) {
             Button(action: action) {
@@ -173,6 +193,7 @@ struct QuestRow: View {
                     Image(systemName: done ? "checkmark" : quest.symbol)
                         .font(.title3.bold())
                         .foregroundStyle(done ? Color.onAccent : Color.accentColor)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge) // The circle does not grow with the text size.
                         .frame(width: 46, height: 46)
                         .background(done ? Color.accentColor : Color.track, in: .circle)
                     VStack(alignment: .leading, spacing: 4) {
@@ -182,10 +203,10 @@ struct QuestRow: View {
                         }
                         if quest.target > 1 {
                             MeterBar(fraction: Double(count) / Double(quest.target))
-                            Text("\(count)/\(quest.target)").font(.caption.bold().monospacedDigit())
+                            Text("\(count)/\(quest.target)\(goalNote(count: count, done: done))").font(.caption.bold().monospacedDigit())
                         }
-                        Text(quest.target > 1 ? "+\(xp) XP each" : "+\(xp) XP")
-                            .font(.caption.bold()).foregroundStyle(xp > quest.xp ? Color.ember : Color.accentColor)
+                        Text(xp == 0 ? "Task XP is full for today" : quest.target > 1 ? "+\(xp) XP each" : "+\(xp) XP")
+                            .font(.caption.bold()).foregroundStyle(Color.accentColor)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
@@ -197,7 +218,7 @@ struct QuestRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(quest.title)
             .accessibilityAddTraits(done && !canEdit ? [] : .isButton)
-            .accessibilityValue(value(count: count, done: done))
+            .accessibilityValue(value(count: count, done: done, xp: xp))
             .accessibilityHint(done ? "" : quest.detail)
 
             if count > 0 {
@@ -209,11 +230,20 @@ struct QuestRow: View {
             }
         }
         .cardStyle()
+        .sensoryFeedback(.impact(weight: .light), trigger: count) { old, new in
+            quest.id == Catalog.waterID && new > old && !done
+        }
     }
 
-    private func value(count: Int, done: Bool) -> String {
-        var parts = [done ? "Done" : "\(quest.xp) XP"]
-        if quest.target > 1 { parts.append("\(count) of \(quest.target)") }
+    /// Tells how little is needed on quests where the minimum is below the full target.
+    private func goalNote(count: Int, done: Bool) -> String {
+        guard let minimum = quest.minimum, minimum < quest.target, !done else { return "" }
+        return count >= minimum ? ", enough for today" : ", \(minimum - count) more is enough"
+    }
+
+    private func value(count: Int, done: Bool, xp: Int) -> String {
+        var parts = [done ? "Done" : "\(xp) XP"]
+        if quest.target > 1 { parts.append("\(count) of \(quest.target)\(goalNote(count: count, done: done))") }
         return parts.joined(separator: ", ")
     }
 }

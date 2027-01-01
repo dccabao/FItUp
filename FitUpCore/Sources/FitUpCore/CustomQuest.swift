@@ -19,6 +19,8 @@ public struct CustomQuest: Codable, Hashable, Identifiable, Sendable {
     public static let maxCount = 30
     public static let maxTitleLength = 60
     public static let xpRange = 5...50
+    /// XP that all custom tasks together can give in a day.
+    public static let dailyXPLimit = 100
     public static let targetRange = 1...10
     public static let stepSecondsRange = 5...1800
 

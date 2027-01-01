@@ -1,0 +1,234 @@
+import Foundation
+import Testing
+@testable import FitUpCore
+
+private let cal: Calendar = {
+    var c = Calendar(identifier: .gregorian)
+    c.timeZone = TimeZone(identifier: "Asia/Manila")!
+    return c
+}()
+private let friday = DayKey(year: 2027, month: 1, day: 1)
+private func at(_ d: Int, _ h: Int, _ m: Int = 0) -> Date {
+    cal.date(from: DateComponents(year: 2027, month: 1, day: d, hour: h, minute: m))!
+}
+private func hero(_ heroClass: HeroClass = .warrior) -> GameState {
+    var s = GameState(today: friday)
+    s.chooseClass(heroClass, now: at(1, 9), calendar: cal, seed: 7)
+    return s
+}
+/// #expect can't hold a mutating call.
+private func check<T: Equatable>(_ value: T, _ expected: T, at location: SourceLocation = #_sourceLocation) {
+    #expect(value == expected, sourceLocation: location)
+}
+private extension GameState {
+    @discardableResult mutating func sync(_ now: Date) -> [AdventureEvent] { syncAdventure(now: now, calendar: cal) }
+    mutating func done(_ id: String, _ day: DayKey = friday) { complete(id, on: day, calendar: cal) }
+}
+
+@Test func heroFightsAloneThenNeedsRealTasks() {
+    var s = hero()
+    let events = s.sync(at(1, 21))
+    #expect(events.contains { if case .bossBeaten(5, _) = $0 { true } else { false } })
+    #expect(s.adventure!.isStuck(level: s.level.level))
+    let wall = s.adventure!.floor
+    #expect(wall % 5 == 0 && wall < 25)
+    #expect(s.totalXP == 10) // idle time alone gives very little
+    for _ in 0..<8 { s.done("water") }
+    for id in ["chin-tucks", "sleep", "desk-setup"] { s.done(id) }
+    s.sync(at(1, 21, 1))
+    s.sync(at(1, 22))
+    #expect(s.adventure!.floor > wall)
+}
+
+@Test func undoCannotPayTwice() {
+    var s = hero()
+    for _ in 0..<5 {
+        s.done("chin-tucks")
+        s.sync(at(1, 9))
+        s.undo("chin-tucks", on: friday, calendar: cal)
+        s.sync(at(1, 9))
+    }
+    #expect(s.adventure!.essence == 3)
+    #expect(s.adventure!.charge == 45)
+}
+
+@Test func customTasksAreCappedAndOnlyGiveXP() {
+    var s = hero()
+    let quest = CustomQuest(title: "Farm", xp: 50, target: 10)
+    s.addCustom(quest)
+    for _ in 0..<10 { s.done(quest.id) }
+    s.sync(at(1, 9))
+    #expect(s.totalXP == 100)
+    #expect(s.isDone(s.quest(quest.id)!, on: friday))
+    #expect(s.adventure!.essence == 0 && s.adventure!.charge == 0)
+}
+
+@Test func stepsPayOnceAndStopAtTheCap() {
+    var s = hero()
+    s.recordSteps(2500, on: friday)
+    check(s.sync(at(1, 9)), [.chests(2)])
+    s.recordSteps(2000, on: friday)
+    check(s.sync(at(1, 9)), [])
+    s.recordSteps(40000, on: friday)
+    check(s.sync(at(1, 9)), [.chests(3)])
+    #expect(s.totalXP == 25 && s.xp(on: friday) == 25)
+    s.recordSteps(9000, on: friday.adding(-1, calendar: cal)) // before the hero existed
+    check(s.sync(at(1, 9)), [])
+}
+
+@Test func restDaysSwapExerciseForACheckIn() {
+    var s = hero()
+    s.recordSteps(5000, on: friday)
+    s.log(BodyLog(day: friday, neck: 9, shoulders: 2, back: 2, warningSigns: false), calendar: cal)
+    check(s.sync(at(1, 9)), [.chests(3)])
+    let essence = s.adventure!.essence
+    #expect(essence == 2 + 3 + 6) // check-in, chin tucks, chests
+    s.done("chin-tucks")
+    s.sync(at(1, 9))
+    #expect(s.adventure!.essence == essence)
+}
+
+@Test func newWeekRestartsTheRunAndKeepsTheRest() {
+    var s = hero()
+    let offer = s.boostOffer!
+    s.pick(offer[0])
+    #expect(offer.count == 3 && s.boostOffer == nil)
+    s.sync(at(1, 12))
+    #expect(s.boostOffer != nil)
+    let before = s.adventure!
+    let events = s.sync(at(4, 4)) // Monday, when the day rolls over
+    #expect(events == [.newRun])
+    let after = s.adventure!
+    #expect(after.floor == 1 && after.boosts.isEmpty)
+    #expect(after.bag == before.bag && after.charge == before.charge && after.bestFloor == before.bestFloor)
+}
+
+@Test func timeAwayIsCappedAndClockChangesAreSafe() {
+    var (a, b) = (hero(), hero())
+    a.sync(at(1, 21))
+    b.sync(at(3, 23))
+    #expect(a.adventure!.floor == b.adventure!.floor)
+    for d in 1...2 { (a, b) = (b, a); a.send(to: .logging); a.sync(at(3 + d, 23)) }
+    let wood = a.adventure!.wood
+    #expect(wood > 0)
+    a.sync(at(1, 10))
+    #expect(a.adventure!.wood == wood)
+}
+
+@Test func monstersVaryByAreaAndGetCounted() {
+    var s = hero(.mage)
+    s.sync(at(1, 21))
+    let hero = s.adventure!
+    #expect(hero.beatenCount(.golem) == 1)
+    #expect(hero.beatenCount(.slime) + hero.beatenCount(.mushroom) + hero.beatenCount(.bat) >= 80)
+    #expect(Set(Area.allCases.flatMap(\.monsters) + Area.allCases.flatMap { [$0.boss, $0.dragon] }) == Set(EnemyKind.allCases))
+    #expect(EnemyKind.ghost.toughness(against: .mage) < EnemyKind.ghost.toughness(against: .warrior))
+}
+
+@Test func dragonsAreRareAndDropBetterLoot() {
+    var (dragons, bosses) = (0, 0)
+    for seed in 0..<40 {
+        var s = GameState(today: friday)
+        s.chooseClass(.ranger, now: at(1, 9), calendar: cal, seed: UInt64(seed))
+        s.adventure!.charge = 1e9
+        let start = s.adventure!
+        for case .bossBeaten(let floor, let loot) in s.sync(at(1, 20)) {
+            var there = start
+            there.floor = floor
+            bosses += 1
+            guard there.enemy.isDragon else { continue }
+            dragons += 1
+            #expect(floor > 5 && loot.rarity >= .rare)
+        }
+    }
+    #expect((0.1...0.3).contains(Double(dragons) / Double(bosses)))
+}
+
+@Test func gatheringPausesTheFight() {
+    var s = hero(.engineer)
+    s.send(to: .mining)
+    s.sync(at(1, 11))
+    let hero = s.adventure!
+    #expect(hero.floor == 1 && hero.progress == 0 && hero.wood == 0 && Int(hero.ore) == 70)
+    #expect(hero.skill(.mining).level == 2 && hero.skill(.logging).level == 1)
+}
+
+@Test func manySmallSyncsMatchOneBigOne() {
+    var (a, b) = (hero(), hero())
+    a.sync(at(1, 11))
+    for minute in 1...120 { b.sync(at(1, 9, minute)) }
+    #expect(a.adventure!.floor == b.adventure!.floor && a.adventure!.bag == b.adventure!.bag)
+}
+
+@Test func gearSwapsUpgradesAndSalvage() {
+    var s = hero()
+    let old = s.adventure!.item(in: .weapon)!
+    let new = Item(id: 50, slot: .weapon, rarity: .legendary, floor: 10)
+    s.adventure!.add(new)
+    #expect(s.adventure!.isEquipped(old))
+    let power = s.adventure!.power(level: 1)
+    s.equip(new)
+    #expect(s.adventure!.power(level: 1) > power)
+    s.salvage(new) // worn, so it stays
+    #expect(s.adventure!.bag.contains(new))
+    s.salvage(old)
+    #expect(s.adventure!.bag == [new] && Int(s.adventure!.wood) == old.salvage)
+    check(s.upgrade(.weapon), false)
+    s.adventure!.essence = 100; s.adventure!.wood = 40; s.adventure!.ore = 40
+    check(s.upgrade(.weapon), true)
+    #expect(s.adventure!.upgradeLevel(.weapon) == 1)
+    s.adventure!.wood = 1000; s.adventure!.ore = 1000
+    check(s.upgrade(.weapon), false) // level 1 hero, level 1 upgrade
+    for id in 51...99 { s.adventure!.add(Item(id: id, slot: .boots, rarity: .common, floor: 1)) }
+    #expect(s.adventure!.bag.count == Adventure.bagLimit && s.adventure!.isEquipped(new))
+}
+
+@Test func classChangesAtTwentyAndFifty() {
+    var s = hero(.mage)
+    s.specialize(0)
+    #expect(!s.canSpecialize && s.adventure!.title(level: 1) == "Mage")
+    while s.level.level < 20 { s.adventure!.days.append(HeroDay(day: friday, trailChests: 100)) }
+    #expect(s.canSpecialize)
+    s.specialize(1)
+    #expect(!s.canSpecialize)
+    #expect(s.adventure!.title(level: 20) == "Runekeeper" && s.adventure!.title(level: 50) == "Starscribe")
+    s.chooseClass(.monk, now: at(1, 9), calendar: cal)
+    #expect(s.canSpecialize && s.adventure!.bag.count == 1)
+}
+
+@Test func adventureSavesAndOldSavesLoad() throws {
+    var s = hero()
+    s.sync(at(1, 15))
+    #expect(try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(s)) == s)
+    let old = try JSONDecoder().decode(
+        GameState.self, from: Data(#"{"stageStarted":{"year":2027,"month":1,"day":1}}"#.utf8))
+    #expect(old.adventure == nil && old.totalXP == 0)
+}
+
+/// Prints one steady player's weeks. It guards the pace: fast at first, never finished, never hopeless.
+@Test func weeklyPace() {
+    var s = hero()
+    var report: [String] = []
+    for d in 0..<28 {
+        let day = friday.adding(d, calendar: cal)
+        for hour in [9, 13, 18, 23] {
+            let now = cal.date(bySettingHour: hour, minute: 0, second: 0, of: day.date(calendar: cal))!
+            s.sync(now)
+            for _ in 0..<(hour == 23 ? 0 : 2) { s.done("water", day) }
+            if hour == 13 { s.done("chin-tucks", day); s.done("breaks", day) }
+            if hour == 18 { s.done("sleep", day); s.recordSteps(3000, on: day) }
+            while let boost = s.boostOffer?.first { s.pick(boost) }
+            for item in s.adventure!.bag where item.power > s.adventure!.item(in: item.slot)!.power { s.equip(item) }
+            while let slot = ItemSlot.allCases.filter({ s.adventure!.canUpgrade($0, level: s.level.level) })
+                .min(by: { s.adventure!.upgradeLevel($0) < s.adventure!.upgradeLevel($1) }) { s.upgrade(slot) }
+            s.sync(now)
+            // Gather only while a boss blocks the way.
+            let a = s.adventure!
+            s.send(to: !a.isStuck(level: s.level.level) ? .fighting : a.wood < a.ore ? .logging : .mining)
+        }
+        let a = s.adventure!
+        report.append("day \(d + 1): level \(s.level.level) power \(a.power(level: s.level.level)) floor \(a.floor) wood \(Int(a.wood)) ore \(Int(a.ore)) ess \(a.essence) charge \(Int(a.charge))")
+    }
+    print(report.joined(separator: "\n"))
+    #expect(s.adventure!.bestFloor > 25 && s.adventure!.bestFloor < 100)
+}

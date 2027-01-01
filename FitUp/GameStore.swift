@@ -8,12 +8,10 @@ struct Celebration: Equatable, Identifiable {
     let title: String
     let newLevel: Int?
     let dayCleared: Bool
-    var isLucky = false
 
     var headline: String {
         if let newLevel { return "Level \(newLevel)!" }
-        if dayCleared { return "Day cleared!" }
-        return isLucky ? "Lucky strike! +\(xp) XP" : "+\(xp) XP"
+        return dayCleared ? "Day cleared!" : "+\(xp) XP"
     }
 
     var subtitle: String {
@@ -31,6 +29,9 @@ final class GameStore {
     var celebration: Celebration?
     /// Quest to open after a tap on its notification.
     var questToOpen: String?
+    /// Boss loot the player hasn't looked at yet.
+    private(set) var newLoot: [Item] = []
+    private(set) var stepAccess = StepCounter.access
 
     @ObservationIgnored private let file: SaveFile
 
@@ -56,10 +57,14 @@ final class GameStore {
     @discardableResult
     func update<T>(_ change: (inout GameState) -> T) -> T {
         var next = state
+        // Time that already passed counts with the old gear, then the change gets its rewards.
+        var events = next.syncAdventure(now: .now, calendar: calendar)
         let result = change(&next)
+        events += next.syncAdventure(now: .now, calendar: calendar)
         guard next != state else { return result }
         let remindersChanged = plan(for: next) != plan(for: state)
         state = next
+        collect(events)
         save()
         if remindersChanged { syncReminders() }
         return result
@@ -104,10 +109,12 @@ final class GameStore {
     var advice: BodyAdvice? { state.advice(today: today, calendar: calendar) }
 
     func complete(_ quest: Quest) {
-        refreshDay()
-        let expected = state.boostedXP(quest, on: today, calendar: calendar)
-        celebrating(quest.title) { $0.complete(quest.id, on: self.today, calendar: self.calendar) }
-        if let xp = celebration?.xp, xp > expected { celebration?.isLucky = true }
+        let last = state.count(quest.id, on: today) + 1 >= quest.target
+        // A glass of water is a quick tap. Only the last one gets the banner.
+        celebrating(quest.target > 1 && last ? "\(quest.title), \(quest.target) of \(quest.target)" : quest.title,
+                    quiet: quest.id == Catalog.waterID && !last) {
+            $0.complete(quest.id, on: self.today, calendar: self.calendar)
+        }
     }
 
     func undo(_ quest: Quest) {
@@ -131,7 +138,7 @@ final class GameStore {
 
     func startNextStage() {
         refreshDay()
-        update { _ = $0.advanceStage(today: today, calendar: calendar) }
+        if update({ $0.advanceStage(today: today, calendar: calendar) }) { SoundPlayer.shared.play(.badge) }
     }
 
     /// The "Done" button on a notification. It counts for the day the reminder was delivered.
@@ -141,33 +148,77 @@ final class GameStore {
         update { _ = $0.complete(questID, on: day, calendar: calendar) }
     }
 
-    private func celebrating(_ title: String, _ change: (inout GameState) -> Void) {
+    /// A quiet change shows no banner, unless it raised the level or cleared the day.
+    private func celebrating(_ title: String, quiet: Bool = false, _ change: (inout GameState) -> Void) {
         refreshDay()
+        // Idle XP up to now must not show up as part of this task.
+        syncAdventure()
         let before = state
         update(change)
         let earned = state.totalXP - before.totalXP
         guard earned > 0 else { return }
-        celebration = Celebration(
+        let party = Celebration(
             xp: earned, title: title,
             newLevel: state.level.level > before.level.level ? state.level.level : nil,
             dayCleared: state.clearedDays.contains(today) && !before.clearedDays.contains(today))
+        if !quiet || party.newLevel != nil || party.dayCleared { celebration = party }
+        let effect = sound(for: party, since: before)
+        SoundPlayer.shared.play(effect, volume: quiet && effect == .task ? 0.4 : 1)
     }
 
-    // MARK: Rewards
+    /// One sound for each change, for the biggest thing that happened.
+    private func sound(for party: Celebration, since before: GameState) -> SoundEffect {
+        if state.level.rank != before.level.rank { return .rankUp }
+        if party.newLevel != nil { return .levelUp }
+        let newBadge = state.badges.count(where: \.earned) > before.badges.count(where: \.earned)
+        return newBadge || party.dayCleared ? .badge : .task
+    }
 
-    var run: DayRun { state.rewards.run(on: today) }
-    var boostOffer: [Boost]? { state.offer(on: today, calendar: calendar) }
-    var isRestDay: Bool { state.isRestDay(today, calendar: calendar) }
+    // MARK: Hero
 
-    func pick(_ boost: Boost) { update { _ = $0.pick(boost, on: self.today, calendar: self.calendar) } }
-    func openChest(_ day: DayKey) -> ChestReward? { update { $0.openChest(on: day, calendar: self.calendar) } }
-    func pull() -> PullResult? { update { $0.rewards.pull() } }
-    func equip(_ gear: Gear) { update { $0.rewards.equip(gear) } }
-    func rename(_ name: String) { update { $0.rewards.rename(name) } }
+    var heroNeedsYou: Bool { state.boostOffer != nil || state.canSpecialize }
 
-    func craft(_ gear: Gear) {
-        update {
-            if $0.rewards.craft(gear) { $0.rewards.equip(gear) }
+    /// Moves the hero up to now. Time is replayed from the last save, so only real events need a new one.
+    func syncAdventure() {
+        var next = state
+        let events = next.syncAdventure(now: .now, calendar: calendar)
+        guard next != state else { return }
+        state = next
+        collect(events)
+        if !events.isEmpty { save() }
+    }
+
+    private func collect(_ events: [AdventureEvent]) {
+        for case .bossBeaten(_, let loot) in events { newLoot.append(loot) }
+        newLoot.removeAll { state.adventure?.bag.contains($0) != true }
+    }
+
+    func chooseClass(_ heroClass: HeroClass) {
+        update { $0.chooseClass(heroClass, now: .now, calendar: self.calendar) }
+    }
+
+    func clearLoot() { newLoot = [] }
+
+    /// Asks for Motion access the first time.
+    func turnOnSteps() async {
+        await readSteps()
+        stepAccess = StepCounter.access
+    }
+
+    func refreshSteps() async {
+        stepAccess = StepCounter.access
+        if stepAccess == .on { await readSteps() }
+    }
+
+    private func readSteps() async {
+        guard state.adventure != nil else { return }
+        // The iPhone keeps a week of steps, so days without opening the app still count.
+        for back in 0..<7 {
+            let day = today.adding(-back, calendar: calendar)
+            guard let steps = await StepCounter.steps(on: day, calendar: calendar) else { continue }
+            var next = state
+            next.recordSteps(steps, on: day)
+            if next != state { update { $0.recordSteps(steps, on: day) } }
         }
     }
 
