@@ -52,6 +52,7 @@ struct HeroView: View {
                 if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {
                     StarsCard(hero: hero)
                 }
+                SkillsCard(hero: hero)
                 CampCard(hero: hero)
                 TrailCard(hero: hero)
                 if !hero.boosts.isEmpty { RunBoostsCard(hero: hero) }
@@ -273,6 +274,29 @@ private struct RunBoostsCard: View {
     }
 }
 
+// MARK: Skills
+
+private struct SkillsCard: View {
+    @Environment(GameStore.self) private var store
+    let hero: Adventure
+
+    var body: some View {
+        let level = store.state.level.level
+        VStack(alignment: .leading, spacing: 12) {
+            CardTitle("Skills")
+            ForEach(hero.heroClass.skills) { skill in
+                let open = skill.level <= level
+                ChoiceRow(symbol: open ? skill.symbol : "lock.fill", title: skill.name,
+                          detail: open ? skill.bonuses.summary : "Opens at level \(skill.level). \(skill.bonuses.summary)",
+                          color: open ? .accentColor : .secondary)
+                    .accessibilityElement(children: .combine)
+            }
+            Text("Your hero casts these by itself in fights.").font(.footnote).foregroundStyle(.secondary)
+        }
+        .cardStyle()
+    }
+}
+
 // MARK: Endgame
 
 private struct StarsCard: View {
@@ -425,7 +449,7 @@ private struct GearCard: View {
                                         .font(.caption).foregroundStyle(item.rarity.color)
                                 } else {
                                     Text("No \(slot.title.lowercased()) yet").font(.subheadline.bold())
-                                    Text("Bosses drop it").font(.caption).foregroundStyle(.secondary)
+                                    Text(slot == .wings ? "Dragons drop them" : "Bosses drop it").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                             .multilineTextAlignment(.leading)
@@ -446,7 +470,7 @@ private struct GearCard: View {
                 }
             }
             if let next = ItemSlot.allCases.filter({ hero.item(in: $0) != nil }).min(by: { hero.upgradeLevel($0) < hero.upgradeLevel($1) }) {
-                Text("Crafting: the next \(next.title.lowercased()) upgrade needs \(cost(next)).")
+                Text("Upgrades glow from +5, brighter at +10, and pulse at +15. Crafting: the next \(next.title.lowercased()) upgrade needs \(cost(next)).")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

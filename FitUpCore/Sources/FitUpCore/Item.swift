@@ -58,7 +58,7 @@ public enum Rarity: Int, CaseIterable, Codable, Comparable, Sendable {
 }
 
 public enum ItemSlot: String, CaseIterable, Codable, Identifiable, Sendable {
-    case weapon, helmet, chest, gloves, boots
+    case weapon, helmet, chest, gloves, boots, cape, wings
     public var id: Self { self }
     public var title: String { rawValue.capitalized }
 }

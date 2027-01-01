@@ -7,7 +7,8 @@
 - **Monsters.** Five floors share an area: forest, crypt, frozen north, volcano, then again. Each has its own monsters, attacks and boss, and the boss favors one kind of item. Every monster has a weakness to one class, which makes that fight 25% shorter. From floor 10 a boss has a 20% chance to be a dragon, which is tougher and always drops a rare item or better. The monster book counts what was beaten.
 - **Strikes.** Each built-in task saves up boss damage and gives essence. A boss that is too strong waits until enough strikes are saved. Nothing is lost by missing a day, and unused strikes carry over.
 - **Classes.** Warrior, Ranger, Mage, Monk and Engineer, free to change. Two specializations each at level 20, and each one grows into an advanced class at level 50.
-- **Gear.** Weapon, helmet, chest, gloves and boots in four rarities, each with its own look. Crafting upgrades the slot, so swapping items loses nothing.
+- **Skills.** Four for each class, at levels 2, 8, 20 and 50. The hero casts them by itself, and each adds a permanent bonus.
+- **Gear.** Weapon, helmet, chest, gloves, boots, cape and wings in four rarities, each with its own look. Epic and better weapons are bigger, and wings only drop from dragons. Upgraded gear glows from +5, stronger at +10, and pulses at +15. Crafting upgrades the slot, so swapping items loses nothing.
 - **Life skills.** Send the hero logging or mining. The run waits meanwhile, which fits a boss that is still too strong. Time away counts up to 12 hours.
 - **Steps.** Core Motion's pedometer, so no HealthKit, watch or paid Apple account. A chest every 1,000 steps, 5 at most.
 
@@ -23,7 +24,7 @@
 
 ## Art
 
-Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero is drawn in layers with shared anchor points, so a new item is one new sprite and works in all six poses. To see everything as one sheet, run the `drawSheet` test with `ART_SHEET` set to a file path.
+Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero is drawn in layers with shared anchor points, so a new item is one new sprite and works in every pose. To see everything as one sheet, run the `drawSheet` test with `ART_SHEET` set to a file path.
 
 ## Later
 

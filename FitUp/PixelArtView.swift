@@ -4,12 +4,12 @@ import SwiftUI
 /// Turns pixel art into images once and keeps them.
 @MainActor
 enum PixelCache {
-    private struct HeroKey: Hashable { let look: HeroLook, pose: HeroPose, job: LifeSkill? }
+    private struct HeroKey: Hashable { let look: HeroLook, pose: HeroPose, job: LifeSkill?, shine: Bool }
     private struct EnemyKey: Hashable { let kind: EnemyKind, frame: Int, style: EnemyArt.Style }
     private static var images: [AnyHashable: Image] = [:]
 
-    static func hero(_ look: HeroLook, _ pose: HeroPose, job: LifeSkill? = nil) -> Image {
-        image(HeroKey(look: look, pose: pose, job: job)) { HeroArt.image(look, pose, job: job) }
+    static func hero(_ look: HeroLook, _ pose: HeroPose, job: LifeSkill? = nil, shine: Bool = false) -> Image {
+        image(HeroKey(look: look, pose: pose, job: job, shine: shine)) { HeroArt.image(look, pose, job: job, shine: shine) }
     }
 
     static func job(_ job: LifeSkill) -> Image { image(job) { JobArt.image(job) } }
@@ -42,7 +42,7 @@ struct HeroPortrait: View {
     var body: some View {
         Canvas { context, size in
             // The body sits in this part of the picture.
-            let crop = CGRect(x: 6, y: 5, width: 30, height: 30)
+            let crop = CGRect(x: 3, y: 1, width: 34, height: 34)
             let pixel = min(size.width / crop.width, size.height / crop.height)
             context.draw(PixelCache.hero(look, pose), in: CGRect(
                 x: size.width / 2 - crop.midX * pixel, y: size.height - crop.maxY * pixel,
@@ -68,7 +68,7 @@ struct BattleScene: View {
             Canvas { context, size in
                 guard let hero = store.state.adventure(at: timeline.date, level: level) else { return }
                 context.scaleBy(x: size.width / Self.size.width, y: size.height / Self.size.height)
-                draw(hero, stuck: hero.isStuck(level: level), time: timeline.date.timeIntervalSinceReferenceDate, in: context)
+                draw(hero, level: level, stuck: hero.isStuck(level: level), time: timeline.date.timeIntervalSinceReferenceDate, in: context)
             }
         }
         .aspectRatio(Self.size.width / Self.size.height, contentMode: .fit)
@@ -76,7 +76,7 @@ struct BattleScene: View {
         .accessibilityHidden(true)
     }
 
-    private func draw(_ hero: Adventure, stuck: Bool, time: Double, in context: GraphicsContext) {
+    private func draw(_ hero: Adventure, level: Int, stuck: Bool, time: Double, in context: GraphicsContext) {
         if let job = hero.activity.skill { return drawJob(job, hero: hero, time: time, in: context) }
 
         // How far into the current enemy. The first part of each one is the walk to it.
@@ -93,8 +93,13 @@ struct BattleScene: View {
         let beat = reduceMotion || walking ? 0 : time.truncatingRemainder(dividingBy: 1)
         // Every fourth beat the enemy hits back.
         let hitsBack = !walking && !reduceMotion && Int(time) % 4 == 3 && (0.15..<0.4).contains(beat)
+        // Skills take turns, one every fourth beat.
+        let skills = hero.heroClass.unlockedSkills(level: level)
+        let casting = !walking && !reduceMotion && Int(time) % 4 == 1 && !skills.isEmpty
+        let skill = casting ? skills[Int(time) / 4 % skills.count] : nil
         let pose: HeroPose = if walking { Int(time * 6) % 2 == 0 ? .walk : .idle }
             else if hitsBack { .hurt }
+            else if casting { .win }
             else if (0.5..<0.7).contains(beat) { .windup }
             else if (0.7..<0.9).contains(beat) { .strike }
             else { beat < 0.25 ? .idle : .breathe }
@@ -102,8 +107,10 @@ struct BattleScene: View {
         let near: CGFloat = hero.isBossFight ? 62 : 64
         let blow = hitsBack ? sin((beat - 0.15) / 0.25 * .pi) : 0
         let look = hero.look
-        let enemyHit = look.heroClass.isRanged ? (0.82..<0.95).contains(beat) : (0.72..<0.88).contains(beat)
-        draw(PixelCache.hero(look, pose), x: pose == .strike && !look.heroClass.isRanged ? near - 42 : 6, in: context)
+        // Strong glow pulses twice a second.
+        let shine = look.shimmers && !reduceMotion && Int(time * 4) % 2 == 0
+        let enemyHit = casting ? beat >= 0.6 && Int(beat * 12) % 2 == 0 : look.heroClass.isRanged ? (0.82..<0.95).contains(beat) : (0.72..<0.88).contains(beat)
+        draw(PixelCache.hero(look, pose, shine: shine), x: pose == .strike && !look.heroClass.isRanged ? near - 42 : 6, in: context)
 
         let kind = hero.enemy
         let body = EnemyArt.size(kind)
@@ -125,6 +132,10 @@ struct BattleScene: View {
         monster.draw(PixelCache.enemy(kind, frame: reduceMotion ? 0 : Int(time * 2) % 2, style: enemyHit ? .hurt : .normal), in: CGRect(
             x: x, y: y, width: body.width, height: body.height))
         if hitsBack { drawShot(kind, from: CGPoint(x: x, y: y + body.height * 0.4), flown: (beat - 0.15) / 0.25, in: context) }
+
+        if let skill {
+            SkillArt.draw(skill.effect, at: CGPoint(x: near + body.width / 2, y: y + body.height / 2), ground: Self.ground, beat: beat, in: context)
+        }
 
         if look.heroClass.isRanged, pose == .strike, beat < 0.82 {
             let magic = look.heroClass == .mage

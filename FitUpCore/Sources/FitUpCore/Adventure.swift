@@ -182,6 +182,7 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     func bonuses(level: Int) -> Bonuses {
         var total = boosts.map(\.bonuses).reduce(heroClass.bonuses + starBonuses, +)
+        total = heroClass.unlockedSkills(level: level).map(\.bonuses).reduce(total, +)
         if let spec = specialization(level: level) {
             total = total + spec.bonuses
             if level >= HeroClass.advancedLevel { total = total + HeroClass.advancedBonus }
@@ -287,9 +288,11 @@ public struct Adventure: Codable, Equatable, Sendable {
     mutating func dropLoot(luck: Int, floor: Int, atLeast: Rarity) -> Item {
         let number = lastItem + 1
         // Empty slots fill first, so a new hero gets a full outfit quickly.
-        let empty = ItemSlot.allCases.filter { item(in: $0) == nil }
+        // Wings only come from dragons.
+        let wingless = ItemSlot.allCases.filter { $0 != .wings }
+        let empty = enemy.isDragon && item(in: .wings) == nil ? [.wings] : wingless.filter { item(in: $0) == nil }
         // Each area's boss often carries the same kind of item.
-        let usual = roll("usual.\(number)") < 0.5 ? [area.bossLoot] : ItemSlot.allCases
+        let usual = roll("usual.\(number)") < 0.5 ? [enemy.isDragon ? .wings : area.bossLoot] : enemy.isDragon ? ItemSlot.allCases : wingless
         let pool = empty.isEmpty ? usual : empty
         let slot = pool[Int(roll("slot.\(number)") * Double(pool.count))]
         let loot = Item(id: number, slot: slot, rarity: max(.pick(roll("rarity.\(number)"), luck: luck), atLeast), floor: floor)
