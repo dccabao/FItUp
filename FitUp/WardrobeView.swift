@@ -5,6 +5,7 @@ import SwiftUI
 struct WardrobeView: View {
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var slot = CosmeticSlot.outfit
     @State private var pulling = false
     @State private var crafting: Cosmetic?
@@ -92,7 +93,7 @@ struct WardrobeView: View {
                 ForEach(CosmeticSlot.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), alignment: .top)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 140 : 96), alignment: .top)], spacing: 12) {
                 ForEach(Cosmetic.all.filter { $0.slot == slot }) { tile($0, hero: hero) }
             }
         }
@@ -119,6 +120,8 @@ struct WardrobeView: View {
                     if !owned || worn {
                         Image(systemName: worn ? "checkmark.circle.fill" : "lock.circle.fill")
                             .font(.title3)
+                            // Stays small at large text sizes, so it never covers the hero.
+                            .dynamicTypeSize(...(.large))
                             .foregroundStyle(worn ? Color.accentColor : Color.secondary)
                             .background(Color.card, in: .circle)
                     }
