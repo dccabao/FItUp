@@ -51,10 +51,16 @@ public struct Quest: Identifiable, Hashable, Sendable {
     public let stage: Int
     public let xp: Int
     public var target = 1
+    /// Count that is enough to clear the day. Nil means the quest is a bonus.
+    public var minimum: Int?
+    /// Cleared days needed before this quest shows up in its own stage.
+    public var opensAfter = 0
     /// Calendar weekdays (1 = Sunday). Empty means every day.
     public var weekdays: Set<Int> = []
     public var oneTime = false
     public var reminder: TimeOfDay?
+
+    public var isCore: Bool { minimum != nil }
 
     public var steps: [ExerciseStep] {
         if case .routine(let steps) = kind { steps } else { [] }

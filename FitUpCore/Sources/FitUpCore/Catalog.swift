@@ -14,11 +14,17 @@ public enum Catalog {
     ]
 
     public static let quests: [Quest] = [
-        // Defaults, open from day one. Their reminder times follow `GameState.wakeTime`.
-        Quest(id: waterID, title: "Drink water", detail: "8 glasses of about 250 ml through the day.", symbol: "drop.fill", kind: .habit, stage: 1, xp: 5, target: 8),
+        // The daily core: tiny on purpose. Reaching each `minimum` clears the day, the rest is bonus.
+        Quest(id: waterID, title: "Drink water", detail: "8 glasses of about 250 ml through the day.", symbol: "drop.fill", kind: .habit, stage: 1, xp: 5, target: 8, minimum: 3),
+        Quest(id: "chin-tucks", title: "Chin tucks", detail: "5 reps. Under a minute.", symbol: "figure.cooldown", kind: .routine([
+            ExerciseStep("Chin tucks", dose: "5 reps, hold 5 seconds", cue: "Slide your head straight back. Do not tilt it up or down.", seconds: 40),
+        ]), stage: 1, xp: 15, minimum: 1, reminder: TimeOfDay(11)),
+        Quest(id: breaksID, title: "Movement breaks", detail: "Stand and walk for 2 minutes. Between matches is perfect.", symbol: "figure.walk", kind: .breaks, stage: 1, xp: 5, target: 6, minimum: 1),
+
+        // Bonus from day one
         Quest(id: sleepID, title: "Sleep 8 hours", detail: "Tick it after you wake up.", symbol: "bed.double.fill", kind: .habit, stage: 1, xp: 30),
 
-        // Stage 1
+        // Stage 1 bonus. The longer routines open after a few cleared days.
         Quest(id: "desk-setup", title: "Set up your base", detail: "One-time quest. Fix the desk once and your neck gets help all day.", symbol: "desktopcomputer", kind: .routine([
             ExerciseStep("Raise your chair", dose: "2-4 cm", cue: "Hips slightly above knees, feet flat on the floor.", seconds: 60),
             ExerciseStep("Raise your monitor", dose: "Top third at eye level", cue: "Use books or a box if you have no stand.", seconds: 120),
@@ -29,14 +35,13 @@ public enum Catalog {
             ExerciseStep("Chin tucks", dose: "10 reps, hold 5 seconds", cue: "Slide your head straight back. Do not tilt it up or down.", seconds: 70),
             ExerciseStep("Shoulder blade squeezes", dose: "10 reps, hold 5 seconds", cue: "Pull the blades back and down. Keep your neck relaxed.", seconds: 70),
             ExerciseStep("Doorway chest stretch", dose: "30 seconds, twice", cue: "Forearms on the frame and lean in gently.", seconds: 70),
-        ]), stage: 1, xp: 40, reminder: TimeOfDay(11)),
-        Quest(id: breaksID, title: "Movement breaks", detail: "Stand and walk for 2 minutes. Between matches is perfect.", symbol: "figure.walk", kind: .breaks, stage: 1, xp: 5, target: 6),
+        ]), stage: 1, xp: 40, opensAfter: 3, reminder: TimeOfDay(15)),
         Quest(id: "back-core", title: "Back and core", detail: "About 4 minutes.", symbol: "figure.core.training", kind: .routine([
             ExerciseStep("Cat-cow", dose: "10 slow reps", cue: "Move with your breath and stay in a comfortable range.", seconds: 60),
             ExerciseStep("Dead bugs, set 1", dose: "6 per side", cue: "Keep your lower back gently pressed down.", seconds: 60),
             ExerciseStep("Rest", dose: "30 seconds", cue: "Breathe slowly.", seconds: 30),
             ExerciseStep("Dead bugs, set 2", dose: "6 per side", cue: "Slow beats fast.", seconds: 60),
-        ]), stage: 1, xp: 40, reminder: TimeOfDay(20)),
+        ]), stage: 1, xp: 40, opensAfter: 5, reminder: TimeOfDay(20)),
 
         // Stage 2
         Quest(id: "strength", title: "Full-body strength", detail: "2 sets each. Stop about 3 reps before failure.", symbol: "dumbbell.fill", kind: .routine([

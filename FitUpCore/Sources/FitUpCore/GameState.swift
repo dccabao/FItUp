@@ -33,10 +33,10 @@ public struct WeightLog: Codable, Hashable, Sendable {
 
 public struct BreakSettings: Codable, Hashable, Sendable {
     public var enabled = true
-    public var intervalMinutes = 60
+    public var intervalMinutes = 120
     public var start = TimeOfDay(10)
     public var end = TimeOfDay(23)
-    public init() {}
+    public init(intervalMinutes: Int = 120) { self.intervalMinutes = intervalMinutes }
 }
 
 public enum StageGate: Equatable, Sendable {
@@ -82,13 +82,27 @@ public struct GameState: Codable, Equatable, Sendable {
         reminderTimes = try c.decodeIfPresent([String: TimeOfDay].self, forKey: .reminderTimes) ?? [:]
         mutedQuests = try c.decodeIfPresent(Set<String>.self, forKey: .mutedQuests) ?? []
         breaks = try c.decodeIfPresent(BreakSettings.self, forKey: .breaks) ?? BreakSettings()
+        // Versions before the water reminders asked for a break every hour. Keep that only if it was chosen.
+        if !c.contains(.wakeTime), breaks == BreakSettings(intervalMinutes: 60) { breaks = BreakSettings() }
         wakeTime = try c.decodeIfPresent(TimeOfDay.self, forKey: .wakeTime) ?? TimeOfDay(8)
         waterIntervalMinutes = try c.decodeIfPresent(Int.self, forKey: .waterIntervalMinutes) ?? 120
     }
 
     // MARK: Quests
 
-    public var unlockedQuests: [Quest] { Catalog.quests.filter { $0.stage <= stage } }
+    public var unlockedQuests: [Quest] { Catalog.quests.filter { $0.stage <= stage && isOpen($0) } }
+
+    /// A quest that was done before stays open, so an update never takes one away.
+    private func isOpen(_ quest: Quest) -> Bool {
+        quest.stage < stage || clearedDays.count >= quest.opensAfter || completions.contains { $0.questID == quest.id }
+    }
+
+    /// The next bonus quest in this stage and the cleared days left until it opens.
+    public var nextOpening: (quest: Quest, daysLeft: Int)? {
+        Catalog.quests.filter { $0.stage == stage && !isOpen($0) }
+            .min { $0.opensAfter < $1.opensAfter }
+            .map { ($0, $0.opensAfter - clearedDays.count) }
+    }
 
     public func count(_ questID: String, on day: DayKey) -> Int {
         completions.count { $0.questID == questID && $0.day == day }
@@ -97,6 +111,17 @@ public struct GameState: Codable, Equatable, Sendable {
     public func isDone(_ quest: Quest, on day: DayKey) -> Bool {
         if quest.oneTime { return completions.contains { $0.questID == quest.id } }
         return count(quest.id, on: day) >= quest.target
+    }
+
+    /// The few quests that clear the day. Exercises are left out while there are warning signs.
+    public func coreQuests(on day: DayKey, calendar: Calendar) -> [Quest] {
+        let resting = advice(today: day, calendar: calendar) == .warningSigns
+        return quests(on: day, calendar: calendar).filter { $0.isCore && !(resting && !$0.steps.isEmpty) }
+    }
+
+    /// Enough of this quest is done for the day to count.
+    public func isEnough(_ quest: Quest, on day: DayKey) -> Bool {
+        count(quest.id, on: day) >= quest.minimum ?? quest.target
     }
 
     /// Quests to show for a day. A one-time quest stays visible only until the day it is finished.
@@ -115,21 +140,18 @@ public struct GameState: Codable, Equatable, Sendable {
         guard let quest = quests(on: day, calendar: calendar).first(where: { $0.id == questID }),
               !isDone(quest, on: day) else { return 0 }
         completions.append(Completion(questID: questID, day: day, xp: quest.xp))
-        refreshCleared(day, calendar: calendar)
+        if meetsCore(day, calendar: calendar) { clearedDays.insert(day) }
         return quest.xp
     }
 
     public mutating func undo(_ questID: String, on day: DayKey, calendar: Calendar) {
         guard let index = completions.lastIndex(where: { $0.questID == questID && $0.day == day }) else { return }
         completions.remove(at: index)
-        refreshCleared(day, calendar: calendar)
+        if !meetsCore(day, calendar: calendar) { clearedDays.remove(day) }
     }
 
-    /// A day is cleared when at least half of its regular quests are done.
-    private mutating func refreshCleared(_ day: DayKey, calendar: Calendar) {
-        let due = quests(on: day, calendar: calendar).filter { !$0.oneTime }
-        let done = due.count { isDone($0, on: day) }
-        if !due.isEmpty && done * 2 >= due.count { clearedDays.insert(day) } else { clearedDays.remove(day) }
+    private func meetsCore(_ day: DayKey, calendar: Calendar) -> Bool {
+        coreQuests(on: day, calendar: calendar).allSatisfy { isEnough($0, on: day) }
     }
 
     // MARK: Score
@@ -184,6 +206,8 @@ public struct GameState: Codable, Equatable, Sendable {
         bodyLogs.append(entry)
         bodyLogs.sort { $0.day < $1.day }
         complete(Catalog.checkInID, on: entry.day, calendar: calendar)
+        // A corrected check-in can change what the day needs.
+        if meetsCore(entry.day, calendar: calendar) { clearedDays.insert(entry.day) }
     }
 
     public mutating func logWeight(_ kilograms: Double, on day: DayKey, calendar: Calendar) {

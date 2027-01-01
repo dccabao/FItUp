@@ -13,9 +13,7 @@ private func date(_ d: Int, _ h: Int, _ m: Int = 0) -> Date {
     cal.date(from: DateComponents(year: 2027, month: 1, day: d, hour: h, minute: m))!
 }
 private func clear(_ s: inout GameState, _ n: Int) {
-    s.complete("neck-reset", on: day(n), calendar: cal)
-    s.complete("back-core", on: day(n), calendar: cal)
-    s.complete("sleep", on: day(n), calendar: cal)
+    for id in ["water", "water", "water", "chin-tucks", "breaks"] { s.complete(id, on: day(n), calendar: cal) }
 }
 
 @Test func dayRollsOverAtFour() {
@@ -27,15 +25,15 @@ private func clear(_ s: inout GameState, _ n: Int) {
 @Test func xpCannotBeFarmed() {
     var earned = 0
     var s = GameState(today: friday)
-    earned = s.complete("neck-reset", on: friday, calendar: cal)
-    #expect(earned == 40)
-    earned = s.complete("neck-reset", on: friday, calendar: cal)
+    earned = s.complete("chin-tucks", on: friday, calendar: cal)
+    #expect(earned == 15)
+    earned = s.complete("chin-tucks", on: friday, calendar: cal)
     #expect(earned == 0)
     for _ in 0..<10 { s.complete("breaks", on: friday, calendar: cal) }
-    #expect(s.totalXP == 70)
+    #expect(s.totalXP == 45)
     earned = s.complete("strength", on: friday, calendar: cal)
     #expect(earned == 0) // locked
-    s.undo("neck-reset", on: friday, calendar: cal)
+    s.undo("chin-tucks", on: friday, calendar: cal)
     #expect(s.totalXP == 30)
 }
 
@@ -100,10 +98,11 @@ private func clear(_ s: inout GameState, _ n: Int) {
     var s = GameState(today: friday)
     #expect(s.reminderPlan.isEmpty)
     s.remindersOn = true
+    s.breaks.intervalMinutes = 60
     s.breaks.start = TimeOfDay(22)
     s.breaks.end = TimeOfDay(1)
     #expect(s.breakTimes == [TimeOfDay(23), TimeOfDay(0), TimeOfDay(1)])
-    #expect(s.reminderPlan.count == 14) // 3 quests, sleep, 7 water, 3 breaks
+    #expect(s.reminderPlan.count == 13) // chin tucks, sleep, check-in, 7 water, 3 breaks
     s.stage = 4
     s.reminderTimes["strength"] = TimeOfDay(0, 30)
     #expect(s.reminderPlan.filter { $0.questID == "strength" }.map(\.weekday) == [3, 5, 7])
@@ -134,6 +133,52 @@ private func clear(_ s: inout GameState, _ n: Int) {
 
     s.mutedQuests = ["water", "sleep"]
     #expect(times("water").isEmpty && times("sleep").isEmpty)
+}
+
+@Test func threeTinyTasksClearTheDay() {
+    var s = GameState(today: friday)
+    #expect(s.coreQuests(on: friday, calendar: cal).map(\.id) == ["water", "chin-tucks", "breaks"])
+    for id in ["water", "water", "chin-tucks", "breaks", "sleep"] { s.complete(id, on: friday, calendar: cal) }
+    #expect(s.clearedDays.isEmpty)
+    s.complete("water", on: friday, calendar: cal)
+    #expect(s.clearedDays == [friday])
+    s.undo("water", on: friday, calendar: cal)
+    #expect(s.clearedDays.isEmpty)
+}
+
+@Test func longerRoutinesOpenGradually() {
+    var s = GameState(today: friday)
+    func open(_ id: String) -> Bool { s.unlockedQuests.contains { $0.id == id } }
+    #expect(!open("neck-reset") && !open("back-core"))
+    for n in 0..<2 { clear(&s, n) }
+    #expect(s.nextOpening?.quest.id == "neck-reset" && s.nextOpening?.daysLeft == 1)
+    clear(&s, 2)
+    #expect(open("neck-reset") && !open("back-core"))
+    for n in 3..<5 { clear(&s, n) }
+    #expect(open("back-core") && s.nextOpening == nil)
+}
+
+@Test func warningSignsDropExercisesFromTheCore() {
+    var s = GameState(today: friday)
+    for id in ["water", "water", "water", "breaks"] { s.complete(id, on: friday, calendar: cal) }
+    #expect(s.clearedDays.isEmpty)
+    s.log(BodyLog(day: friday, neck: 5, shoulders: 5, back: 5, warningSigns: true), calendar: cal)
+    #expect(s.clearedDays == [friday])
+}
+
+@Test func updateKeepsEarlierProgress() throws {
+    let old = #"""
+    {"stageStarted":{"year":2027,"month":1,"day":1},"clearedDays":[{"year":2027,"month":1,"day":1}],
+     "completions":[{"questID":"back-core","day":{"year":2027,"month":1,"day":1},"xp":40}],
+     "breaks":{"enabled":true,"intervalMinutes":60,"start":{"hour":10,"minute":0},"end":{"hour":23,"minute":0}}}
+    """#
+    var s = try JSONDecoder().decode(GameState.self, from: Data(old.utf8))
+    #expect(s.breaks.intervalMinutes == 120)
+    #expect(s.unlockedQuests.contains { $0.id == "back-core" })
+    s.complete("water", on: friday, calendar: cal)
+    #expect(s.clearedDays == [friday]) // cleared under the old rule
+    let chosen = old.replacingOccurrences(of: "60", with: "45")
+    #expect(try JSONDecoder().decode(GameState.self, from: Data(chosen.utf8)).breaks.intervalMinutes == 45)
 }
 
 @Test func olderSaveGetsNewDefaults() throws {

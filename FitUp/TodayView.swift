@@ -8,8 +8,10 @@ struct TodayView: View {
 
     var body: some View {
         let quests = store.quests
-        let due = quests.filter { !store.state.isDone($0, on: store.today) }
-        let done = quests.filter { store.state.isDone($0, on: store.today) }
+        let core = store.state.coreQuests(on: store.today, calendar: store.calendar)
+        let bonus = quests.filter { !core.contains($0) }
+        let due = bonus.filter { !store.state.isDone($0, on: store.today) }
+        let done = bonus.filter { store.state.isDone($0, on: store.today) }
 
         NavigationStack {
             ScrollView {
@@ -18,13 +20,22 @@ struct TodayView: View {
                     if let advice = store.advice { AdviceBanner(advice: advice) }
                     if store.saveFailed { SaveFailedCard() }
 
+                    header("Today's \(core.count)")
+                    Text(coreStatus(core)).font(.subheadline).foregroundStyle(.secondary)
+                    ForEach(core) { quest in QuestRow(quest: quest) { open(quest) } }
+
                     if !due.isEmpty {
-                        header("Quests")
+                        header("Bonus")
+                        Text("Optional. Skip these and the day still counts.").font(.subheadline).foregroundStyle(.secondary)
                         ForEach(due) { quest in QuestRow(quest: quest) { open(quest) } }
                     }
                     if !done.isEmpty {
-                        header(due.isEmpty ? "All done. GG." : "Done")
+                        header("Bonus done")
                         ForEach(done) { quest in QuestRow(quest: quest) { open(quest) } }
+                    }
+                    if let next = store.state.nextOpening {
+                        Label("\(next.quest.title) opens after ^[\(next.daysLeft) more cleared day](inflect: true).", systemImage: "lock.fill")
+                            .font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
                     }
                 }
                 .padding(.horizontal)
@@ -46,6 +57,12 @@ struct TodayView: View {
             if let quest = store.quests.first(where: { $0.id == id }),
                !store.state.isDone(quest, on: store.today), !quest.isOneTap { open(quest) }
         }
+    }
+
+    private func coreStatus(_ core: [Quest]) -> String {
+        if store.state.clearedDays.contains(store.today) { return "Day cleared. GG." }
+        let enough = core.count { store.state.isEnough($0, on: store.today) }
+        return "\(enough) of \(core.count) done. Finish them to clear the day."
     }
 
     private func header(_ text: String) -> some View {
@@ -145,7 +162,7 @@ struct QuestRow: View {
                         }
                         if quest.target > 1 {
                             MeterBar(fraction: Double(count) / Double(quest.target))
-                            Text("\(count)/\(quest.target)").font(.caption.bold().monospacedDigit())
+                            Text("\(count)/\(quest.target)\(goalNote(count: count, done: done))").font(.caption.bold().monospacedDigit())
                         }
                         Text(quest.target > 1 ? "+\(quest.xp) XP each" : "+\(quest.xp) XP")
                             .font(.caption.bold()).foregroundStyle(Color.accentColor)
@@ -174,9 +191,15 @@ struct QuestRow: View {
         .cardStyle()
     }
 
+    /// Tells how little is needed on quests where the minimum is below the full target.
+    private func goalNote(count: Int, done: Bool) -> String {
+        guard let minimum = quest.minimum, minimum < quest.target, !done else { return "" }
+        return count >= minimum ? ", enough for today" : ", \(minimum - count) more is enough"
+    }
+
     private func value(count: Int, done: Bool) -> String {
         var parts = [done ? "Done" : "\(quest.xp) XP"]
-        if quest.target > 1 { parts.append("\(count) of \(quest.target)") }
+        if quest.target > 1 { parts.append("\(count) of \(quest.target)\(goalNote(count: count, done: done))") }
         return parts.joined(separator: ", ")
     }
 }
