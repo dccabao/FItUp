@@ -32,7 +32,7 @@ struct SkillBar: View {
             }
             .dynamicTypeSize(...(.xLarge))
         }
-        .sensoryFeedback(.impact(weight: .medium), trigger: reduceMotion ? nil : store.tapped)
+        .sensoryFeedback(.impact(weight: .medium), trigger: reduceMotion ? nil : store.taps.last)
     }
 }
 
@@ -72,6 +72,7 @@ struct BuildsView: View {
     @State private var page = Page.skills
     @State private var node: PassiveNode?
     @State private var recipe: BuildRecipe?
+    @State private var preparing = false
 
     var body: some View {
         NavigationStack {
@@ -79,7 +80,7 @@ struct BuildsView: View {
                 let level = store.state.level.level
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        BuildPicker(hero: hero, recipe: $recipe)
+                        BuildPicker(hero: hero, recipe: $recipe, preparing: preparing)
                         Picker("Page", selection: $page) { ForEach(Page.allCases, id: \.self) { Text($0.rawValue) } }
                             .pickerStyle(.segmented)
                         switch page {
@@ -103,8 +104,12 @@ struct BuildsView: View {
                     titleVisibility: .visible, presenting: recipe
                 ) { recipe in
                     Button("Use \(recipe.title(hero.heroClass))") {
-                        store.update { $0.use(recipe) }
                         node = nil
+                        preparing = true
+                        Task {
+                            await store.use(recipe)
+                            preparing = false
+                        }
                     }
                 } message: { recipe in
                     Text("\(recipe.detail) This sets the skills, upgrades and passive points of this build.")
@@ -118,6 +123,7 @@ private struct BuildPicker: View {
     @Environment(GameStore.self) private var store
     let hero: Adventure
     @Binding var recipe: BuildRecipe?
+    let preparing: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -146,8 +152,9 @@ private struct BuildPicker: View {
                     }
                 }
             } label: {
-                Label("Start from a ready-made build", systemImage: "wand.and.stars").frame(minHeight: 44)
+                Label(preparing ? "Setting up your build" : "Start from a ready-made build", systemImage: "wand.and.stars").frame(minHeight: 44)
             }
+            .disabled(preparing)
         }
         .cardStyle()
     }
@@ -360,9 +367,11 @@ private struct NodeButton: View {
             VStack(spacing: 2) {
                 Image(systemName: node.isKeystone ? "crown.fill" : node.bonuses.symbol)
                     .font(.title3.bold())
-                    .foregroundStyle(rank > 0 ? Color.black : ready ? color : .secondary)
+                    .foregroundStyle(rank > 0 ? Color(uiColor: .systemBackground) : ready ? color : .secondary)
                     .frame(width: 50, height: 50)
                     .background(rank > 0 ? color : Color.track, in: shape)
+                    // A checkmark picture would be read as selected.
+                    .accessibilityHidden(true)
                     .overlay { shape.strokeBorder(selected ? Color.primary : ready ? color : .clear, lineWidth: selected ? 3 : 2) }
                 Text("\(rank)/\(node.maxRank)").font(.caption.bold().monospacedDigit()).foregroundStyle(rank > 0 ? Color.primary : .secondary)
                     .padding(.horizontal, 4)
@@ -372,7 +381,7 @@ private struct NodeButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(node.name), rank \(rank) of \(node.maxRank)")
-        .accessibilityValue(node.bonuses.summary)
+        .accessibilityValue("\(hero.isOpen(node) ? "" : "Locked. ")\(node.bonuses.summary)")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -397,7 +406,7 @@ private struct NodePanel: View {
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             Button { store.update { _ = $0.learn(node) } } label: {
-                Text(rank == node.maxRank ? "Full" : "Add a point").frame(maxWidth: .infinity, minHeight: 32)
+                Text(rank == node.maxRank ? "Full" : hero.isOpen(node) && hero.freePassives(level: level) == 0 ? "No points left" : "Add a point").frame(maxWidth: .infinity, minHeight: 32)
             }
             .buttonStyle(.borderedProminent)
             .disabled(!hero.canLearn(node, level: level))
