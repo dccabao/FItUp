@@ -34,6 +34,8 @@ struct HeroDay: Codable, Equatable, Sendable {
     let day: DayKey
     var paid: Set<String> = []
     var steps = 0
+    /// Sport XP already turned into strikes. Optional, so older saves still load.
+    var sportXP: Int?
     var trailChests = 0
     var idleSeconds = 0.0
 
@@ -438,7 +440,8 @@ extension GameState {
     }
 
     /// Pays strikes, essence and trail chests that the day earned and that were not paid yet.
-    /// Custom tasks give XP only, because the player can make any number of them.
+    /// Custom tasks give XP only, because the player can make any number of them. Sports have their own
+    /// daily limit, so they count too, except on rest days.
     private mutating func payDay(_ day: DayKey, calendar: Calendar) -> [AdventureEvent] {
         guard var hero = adventure, day >= hero.startDay else { return [] }
         let rest = isRestDay(day, calendar: calendar)
@@ -455,6 +458,14 @@ extension GameState {
                 hero.charge += strike(quest)
                 hero.essence += max(1, quest.xp / 5)
             }
+        }
+
+        let newSportXP = rest ? 0 : sportXP(on: day) - (hero.days.first { $0.day == day }?.sportXP ?? 0)
+        if newSportXP > 0 {
+            hero.withDay(day) { $0.sportXP = ($0.sportXP ?? 0) + newSportXP }
+            let percent = 100 + hero.bonuses(level: level.level).charge
+            hero.charge += Double(newSportXP) * Adventure.strikeSecondsPerXP * Double(percent) / 100
+            hero.essence += max(1, newSportXP / 5)
         }
 
         let earned = rest ? (checkedIn ? Adventure.restChests : 0)

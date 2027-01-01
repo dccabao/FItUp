@@ -17,6 +17,7 @@
 
 - Steps, tasks and idle XP all have a daily limit.
 - Custom tasks give XP only, up to 100 a day together.
+- Sports give up to 60 XP a day together, which also turns into strikes and essence. On a rest day they give the hero nothing.
 - On high-pain or warning-sign days, exercise and steps give the hero nothing. A check-in gives rest rewards instead.
 - An undone task never pays twice.
 - Pulls can't be bought, never expire and never give power.
