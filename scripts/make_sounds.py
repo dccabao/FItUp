@@ -71,6 +71,16 @@ FIGHT = {
 
     "gather-logging": [("crack", 0, 0.09, 950, 450, 1), ("tone", 0, 0.1, 230, 130, 0.9)],
     "gather-mining": [("crack", 0, 0.04, 3200, 2200, 0.6), ("tone", 0, 0.3, 1480, 1470, 0.5), ("tone", 0, 0.2, 2310, 2300, 0.25), ("tone", 0, 0.07, 240, 140, 0.8)],
+    # Jobs of the coming life skills. A job plays the sound with its name.
+    "gather-fishing": [("whoosh", 0, 0.12, 1200, 2400, 0.3), ("tone", 0.1, 0.1, 380, 760, 0.7), ("crack", 0.1, 0.16, 1700, 800, 0.5)],
+    "gather-harvesting": [("whoosh", 0, 0.14, 2200, 3600, 1), ("crack", 0.09, 0.07, 3200, 1800, 0.5)],
+    "gather-skinning": [("whoosh", 0, 0.2, 1300, 2500, 1), ("crack", 0.02, 0.05, 2100, 1400, 0.3)],
+    "gather-smelting": [("crack", 0, 0.03, 2600, 1900, 0.5), ("tone", 0, 0.28, 980, 972, 0.5), ("whoosh", 0.02, 0.3, 600, 1400, 0.7)],
+    "gather-woodworking": [("whoosh", 0, 0.13, 1500, 2300, 1), ("whoosh", 0.14, 0.13, 2100, 1400, 0.9)],
+    "gather-leatherworking": [("crack", 0, 0.07, 750, 400, 1), ("tone", 0, 0.09, 290, 170, 0.7), ("whoosh", 0.1, 0.1, 900, 1300, 0.3)],
+    "gather-weaving": [("crack", 0, 0.05, 1400, 900, 0.8), ("tone", 0, 0.06, 480, 400, 0.5), ("crack", 0.13, 0.05, 1100, 700, 0.9), ("tone", 0.13, 0.06, 390, 330, 0.5)],
+    # Anything made with a button.
+    "craft": [("crack", 0, 0.05, 2800, 1500, 0.8), ("tone", 0, 0.25, 1320, 1315, 0.5), ("crack", 0.16, 0.05, 2800, 1500, 0.8), ("tone", 0.16, 0.45, 1760, 1755, 0.6), ("tone", 0.16, 0.45, 2640, 2630, 0.25)],
 }
 # These repeat all the time, so each gets three slightly different takes.
 TAKES = {name: 3 for name in FIGHT if name.startswith(("hit-", "gather-")) or name == "fall"}
