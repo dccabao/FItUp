@@ -7,6 +7,7 @@ Eff it. Get fit. A SwiftUI habit game for iPhone: daily quests, reminders, XP, s
 - `scripts/install.sh`: builds the app and puts it on your iPhone, over cable or Wi-Fi. Progress is kept.
 - Player days roll over at 4 AM, and a streak forgives one missed day in any 7.
 - Add your own tasks with a schedule, reminder, XP and optional timed steps. They earn XP but don't count toward clearing a day.
+- Pick one of five classes and your hero fights on its own. Real tasks and steps (up to 5,000 a day) make it stronger. See `docs/hero.md`.
 - Data stays on the phone.
 
 General wellness habits only, not medical advice.

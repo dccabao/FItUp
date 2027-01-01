@@ -1,0 +1,501 @@
+import Foundation
+
+public enum LifeSkill: String, CaseIterable, Codable, Identifiable, Sendable {
+    case logging, mining
+    public var id: Self { self }
+    public var title: String { rawValue.capitalized }
+}
+
+/// What the hero does by itself right now.
+public enum Activity: String, CaseIterable, Codable, Identifiable, Sendable {
+    case fighting, logging, mining
+    public var id: Self { self }
+    public var title: String { rawValue.capitalized }
+    public var skill: LifeSkill? { LifeSkill(rawValue: rawValue) }
+}
+
+public struct SkillLevel: Equatable, Sendable {
+    public let level: Int
+    public let fraction: Double
+
+    init(gathered: Double) {
+        var (level, left) = (1, gathered)
+        while left >= Double(50 * level) {
+            left -= Double(50 * level)
+            level += 1
+        }
+        self.level = level
+        fraction = left / Double(50 * level)
+    }
+}
+
+/// What the hero was already given for a day, so an undo or a second look at the steps never pays twice.
+struct HeroDay: Codable, Equatable, Sendable {
+    let day: DayKey
+    var paid: Set<String> = []
+    var steps = 0
+    var trailChests = 0
+    var idleSeconds = 0.0
+
+    var xp: Int {
+        trailChests * Adventure.xpPerChest + min(Adventure.idleXPPerDay, Int(idleSeconds / Adventure.secondsPerIdleXP))
+    }
+}
+
+public enum AdventureEvent: Equatable, Sendable {
+    case bossBeaten(floor: Int, loot: Item)
+    /// Trail chests from walking.
+    case chests(Int)
+    case newRun
+}
+
+/// The idle RPG. It reads real tasks but never changes stages, streaks or cleared days.
+public struct Adventure: Codable, Equatable, Sendable {
+    public static let bossEvery = 5
+    public static let enemiesPerFloor = 20
+    public static let bagLimit = 30
+    public static let stepsPerChest = 1000
+    /// Steps past this give nothing more, so there is no reason to overdo it.
+    public static let chestsPerDay = 5
+    /// Given for a check-in on a rest day, in place of walking.
+    static let restChests = 3
+    static let xpPerChest = 5
+    static let idleXPPerDay = 10
+    static let secondsPerIdleXP = 1800.0
+    /// Time away that counts at most.
+    public static let awayLimit: TimeInterval = 12 * 3600
+    /// A boss has to fall within this many seconds. Strikes from real tasks add to it.
+    static let bossSeconds = 30.0
+    static let strikeSecondsPerXP = 3.0
+    static let gatherPerHour = 25.0
+
+    public internal(set) var heroClass: HeroClass
+    /// Chosen specialization for each class.
+    var specs: [String: Int] = [:]
+    let startDay: DayKey
+    let seed: UInt64
+
+    // This week's run
+    public internal(set) var week: DayKey
+    public internal(set) var floor = 1
+    /// How far into the floor, or into the boss fight, from 0 to 1.
+    public internal(set) var progress = 0.0
+    var picks: [String] = []
+    public internal(set) var bestFloor = 1
+
+    // Kept for good
+    /// Seconds of extra boss damage saved up from real tasks.
+    public internal(set) var charge = 0.0
+    public internal(set) var bag: [Item] = []
+    var equipped: [String: Int] = [:]
+    var upgrades: [String: Int] = [:]
+    public internal(set) var wood = 0.0
+    public internal(set) var ore = 0.0
+    /// Only real tasks and walking give essence.
+    public internal(set) var essence = 0
+    public internal(set) var activity = Activity.fighting
+    var gathered: [String: Double] = [:]
+    var lastItem = 0
+    var days: [HeroDay] = []
+    public internal(set) var lastSeen: Date
+
+    init(heroClass: HeroClass, seed: UInt64, week: DayKey, day: DayKey, now: Date) {
+        self.heroClass = heroClass
+        self.seed = seed
+        self.week = week
+        startDay = day
+        lastSeen = now
+        add(Item(id: 1, slot: .weapon, rarity: .common, floor: 1))
+    }
+
+    // Missing keys fall back to defaults, so a save from an older version still loads.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        heroClass = try c.decode(HeroClass.self, forKey: .heroClass)
+        startDay = try c.decode(DayKey.self, forKey: .startDay)
+        seed = try c.decode(UInt64.self, forKey: .seed)
+        week = try c.decode(DayKey.self, forKey: .week)
+        lastSeen = try c.decode(Date.self, forKey: .lastSeen)
+        specs = try c.decodeIfPresent([String: Int].self, forKey: .specs) ?? [:]
+        floor = try c.decodeIfPresent(Int.self, forKey: .floor) ?? 1
+        progress = try c.decodeIfPresent(Double.self, forKey: .progress) ?? 0
+        picks = try c.decodeIfPresent([String].self, forKey: .picks) ?? []
+        bestFloor = try c.decodeIfPresent(Int.self, forKey: .bestFloor) ?? floor
+        charge = try c.decodeIfPresent(Double.self, forKey: .charge) ?? 0
+        bag = try c.decodeIfPresent([Item].self, forKey: .bag) ?? []
+        equipped = try c.decodeIfPresent([String: Int].self, forKey: .equipped) ?? [:]
+        upgrades = try c.decodeIfPresent([String: Int].self, forKey: .upgrades) ?? [:]
+        wood = try c.decodeIfPresent(Double.self, forKey: .wood) ?? 0
+        ore = try c.decodeIfPresent(Double.self, forKey: .ore) ?? 0
+        essence = try c.decodeIfPresent(Int.self, forKey: .essence) ?? 0
+        activity = try c.decodeIfPresent(Activity.self, forKey: .activity) ?? .fighting
+        gathered = try c.decodeIfPresent([String: Double].self, forKey: .gathered) ?? [:]
+        lastItem = try c.decodeIfPresent(Int.self, forKey: .lastItem) ?? bag.map(\.id).max() ?? 0
+        days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
+    }
+
+    // MARK: Luck
+
+    /// A fixed number from 0 up to 1 for each key, so reopening the app can't reroll.
+    func roll(_ key: String) -> Double {
+        // FNV-1a over the key, then the SplitMix64 finalizer.
+        var z = key.utf8.reduce(0xCBF2_9CE4_8422_2325 as UInt64) { ($0 ^ UInt64($1)) &* 0x100_0000_01B3 }
+        z = (z ^ seed) &+ 0x9E37_79B9_7F4A_7C15
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        z ^= z >> 31
+        return Double(z >> 11) / Double(1 << 53 as UInt64)
+    }
+
+    // MARK: Strength
+
+    public var boosts: [RunBoost] { picks.compactMap(RunBoost.init) }
+    public var isBossFloor: Bool { floor.isMultiple(of: Self.bossEvery) }
+    var bossesBeaten: Int { (floor - 1) / Self.bossEvery }
+
+    /// Nil until it is chosen at the class change level.
+    public func specialization(level: Int) -> Specialization? {
+        guard level >= HeroClass.specLevel, let index = specs[heroClass.rawValue] else { return nil }
+        return heroClass.specializations[index]
+    }
+
+    public func title(level: Int) -> String {
+        guard let spec = specialization(level: level) else { return heroClass.title }
+        return level >= HeroClass.advancedLevel ? spec.advancedName : spec.name
+    }
+
+    func bonuses(level: Int) -> Bonuses {
+        var total = boosts.map(\.bonuses).reduce(heroClass.bonuses, +)
+        if let spec = specialization(level: level) {
+            total = total + spec.bonuses
+            if level >= HeroClass.advancedLevel { total = total + HeroClass.advancedBonus }
+        }
+        if boosts.contains(.trophyHunter) { total.power += 5 * bossesBeaten }
+        return total
+    }
+
+    public func power(level: Int) -> Int {
+        let gear = ItemSlot.allCases.reduce(0) { $0 + (item(in: $1)?.power ?? 0) + 2 * upgradeLevel($1) }
+        return (8 + 4 * level + gear) * (100 + bonuses(level: level).power) / 100
+    }
+
+    private var enemyHealth: Double { 20 * pow(1.15, Double(floor - 1)) }
+
+    /// Seconds the hero needs for this boss.
+    func bossTime(level: Int) -> Double {
+        10 * enemyHealth / (Double(power(level: level)) * (1 + Double(bonuses(level: level).boss) / 100))
+    }
+
+    /// Strike seconds still missing to beat this boss. Zero when the hero can win.
+    func chargeMissing(level: Int) -> Double {
+        isBossFloor ? max(0, bossTime(level: level) - Self.bossSeconds - charge) : 0
+    }
+
+    /// True when the boss is too strong for now. Real tasks, levels and gear fix that.
+    public func isStuck(level: Int) -> Bool { chargeMissing(level: level) > 0 }
+
+    /// How close the saved strikes are to beating this boss, from 0 to 1.
+    public func bossReadiness(level: Int) -> Double {
+        min(1, (Self.bossSeconds + charge) / bossTime(level: level))
+    }
+
+    // MARK: Time
+
+    mutating func advance(_ seconds: Double, level: Int) -> [AdventureEvent] {
+        if let skill = activity.skill {
+            gather(skill, seconds, level: level)
+            return []
+        }
+        var events: [AdventureEvent] = []
+        var left = seconds
+        while left > 0 {
+            let needed: Double
+            if isBossFloor {
+                if isStuck(level: level) { break }
+                needed = min(bossTime(level: level), Self.bossSeconds)
+            } else {
+                let each = max(3, enemyHealth / Double(power(level: level)))
+                needed = Double(Self.enemiesPerFloor) * each / (1 + Double(bonuses(level: level).speed) / 100)
+            }
+            let toGo = needed * (1 - progress)
+            guard left >= toGo else {
+                progress += left / needed
+                break
+            }
+            left -= toGo
+            if isBossFloor {
+                charge -= max(0, bossTime(level: level) - Self.bossSeconds)
+                events.append(.bossBeaten(floor: floor, loot: dropLoot(luck: bonuses(level: level).luck)))
+            }
+            floor += 1
+            progress = 0
+            bestFloor = max(bestFloor, floor)
+        }
+        return events
+    }
+
+    private mutating func gather(_ job: LifeSkill, _ seconds: Double, level: Int) {
+        let percent = 100 + bonuses(level: level).gather + 2 * (skill(job).level - 1)
+        let amount = seconds / 3600 * Self.gatherPerHour * Double(percent) / 100
+        gathered[job.rawValue, default: 0] += amount
+        switch job {
+        case .logging: wood += amount
+        case .mining: ore += amount
+        }
+    }
+
+    public func skill(_ skill: LifeSkill) -> SkillLevel { SkillLevel(gathered: gathered[skill.rawValue] ?? 0) }
+
+    mutating func startRun(week: DayKey) {
+        self.week = week
+        floor = 1
+        progress = 0
+        picks = []
+    }
+
+    // MARK: Items
+
+    public func item(in slot: ItemSlot) -> Item? {
+        equipped[slot.rawValue].flatMap { id in bag.first { $0.id == id } }
+    }
+
+    public func isEquipped(_ item: Item) -> Bool { equipped[item.slot.rawValue] == item.id }
+    public func upgradeLevel(_ slot: ItemSlot) -> Int { upgrades[slot.rawValue] ?? 0 }
+
+    private mutating func dropLoot(luck: Int) -> Item {
+        let number = lastItem + 1
+        // Empty slots fill first, so a new hero gets a full outfit quickly.
+        let empty = ItemSlot.allCases.filter { item(in: $0) == nil }
+        let pool = empty.isEmpty ? ItemSlot.allCases : empty
+        let slot = pool[Int(roll("slot.\(number)") * Double(pool.count))]
+        let loot = Item(id: number, slot: slot, rarity: .pick(roll("rarity.\(number)"), luck: luck), floor: floor)
+        add(loot)
+        return loot
+    }
+
+    mutating func add(_ item: Item) {
+        lastItem = item.id
+        bag.append(item)
+        if self.item(in: item.slot) == nil { equipped[item.slot.rawValue] = item.id }
+        if bag.count > Self.bagLimit, let weakest = bag.filter({ !isEquipped($0) }).min(by: { $0.power < $1.power }) {
+            salvage(weakest)
+        }
+    }
+
+    mutating func salvage(_ item: Item) {
+        guard !isEquipped(item), let index = bag.firstIndex(of: item) else { return }
+        bag.remove(at: index)
+        wood += Double(item.salvage)
+        ore += Double(item.salvage)
+    }
+
+    public struct Cost: Equatable, Sendable {
+        public let wood: Int
+        public let ore: Int
+        public let essence: Int
+    }
+
+    public func upgradeCost(_ slot: ItemSlot) -> Cost {
+        let next = upgradeLevel(slot) + 1
+        return Cost(wood: 40 * next, ore: 40 * next, essence: 2 * next)
+    }
+
+    /// A slot can't be upgraded past the hero's level.
+    public func canUpgrade(_ slot: ItemSlot, level: Int) -> Bool {
+        let cost = upgradeCost(slot)
+        return item(in: slot) != nil && upgradeLevel(slot) < level
+            && Int(wood) >= cost.wood && Int(ore) >= cost.ore && essence >= cost.essence
+    }
+
+    // MARK: Days
+
+    mutating func withDay<T>(_ day: DayKey, _ change: (inout HeroDay) -> T) -> T {
+        if let index = days.firstIndex(where: { $0.day == day }) { return change(&days[index]) }
+        days.append(HeroDay(day: day))
+        return change(&days[days.count - 1])
+    }
+
+    public func steps(on day: DayKey) -> Int { days.first { $0.day == day }?.steps ?? 0 }
+    public func trailChests(on day: DayKey) -> Int { days.first { $0.day == day }?.trailChests ?? 0 }
+    var earnedXP: Int { days.reduce(0) { $0 + $1.xp } }
+    func earnedXP(on day: DayKey) -> Int { days.first { $0.day == day }?.xp ?? 0 }
+}
+
+extension GameState {
+    // MARK: Rest days
+
+    /// On these days exercise and steps give the hero nothing extra. A check-in gives the same rewards instead.
+    public func isRestDay(_ day: DayKey, calendar: Calendar) -> Bool {
+        switch advice(today: day, calendar: calendar) {
+        case .warningSigns, .highPain: true
+        case .notImproving, nil: false
+        }
+    }
+
+    private static func isExercise(_ quest: Quest) -> Bool {
+        if case .routine = quest.kind { !quest.oneTime } else { quest.id == "walk" }
+    }
+
+    // MARK: Hero
+
+    static func weekStart(_ day: DayKey, calendar: Calendar) -> DayKey {
+        day.adding(-((day.weekday(calendar: calendar) + 5) % 7), calendar: calendar)
+    }
+
+    /// Starts the adventure, or changes class later. Level, gear and materials stay either way.
+    public mutating func chooseClass(
+        _ heroClass: HeroClass, now: Date, calendar: Calendar, seed: UInt64 = .random(in: .min ... .max)
+    ) {
+        if adventure != nil {
+            adventure?.heroClass = heroClass
+        } else {
+            let day = DayKey(now, calendar: calendar)
+            adventure = Adventure(
+                heroClass: heroClass, seed: seed, week: Self.weekStart(day, calendar: calendar), day: day, now: now)
+        }
+    }
+
+    public var canSpecialize: Bool {
+        guard let adventure else { return false }
+        return level.level >= HeroClass.specLevel && adventure.specialization(level: level.level) == nil
+    }
+
+    public mutating func specialize(_ index: Int) {
+        guard canSpecialize, let adventure, adventure.heroClass.specializations.indices.contains(index) else { return }
+        self.adventure?.specs[adventure.heroClass.rawValue] = index
+    }
+
+    public mutating func equip(_ item: Item) {
+        guard adventure?.bag.contains(item) == true else { return }
+        adventure?.equipped[item.slot.rawValue] = item.id
+    }
+
+    public mutating func salvage(_ item: Item) { adventure?.salvage(item) }
+    public mutating func send(to activity: Activity) { adventure?.activity = activity }
+
+    @discardableResult
+    public mutating func upgrade(_ slot: ItemSlot) -> Bool {
+        guard var hero = adventure, hero.canUpgrade(slot, level: level.level) else { return false }
+        let cost = hero.upgradeCost(slot)
+        hero.wood -= Double(cost.wood)
+        hero.ore -= Double(cost.ore)
+        hero.essence -= cost.essence
+        hero.upgrades[slot.rawValue, default: 0] += 1
+        adventure = hero
+        return true
+    }
+
+    // MARK: Boosts
+
+    /// Three boosts to choose from, or nil when no pick is waiting. One comes with the run and one with each boss.
+    public var boostOffer: [RunBoost]? {
+        guard let hero = adventure, hero.picks.count <= hero.bossesBeaten else { return nil }
+        func score(_ boost: RunBoost) -> Double {
+            let week = hero.week
+            let roll = hero.roll("boost.\(week.year)-\(week.month)-\(week.day).\(hero.picks.count).\(boost.rawValue)")
+            return boost.isRare ? roll * roll : roll
+        }
+        return Array(
+            RunBoost.allCases.filter { $0.stacks || !hero.boosts.contains($0) }
+                .map { ($0, score($0)) }.sorted { $0.1 > $1.1 }.prefix(3).map(\.0))
+    }
+
+    @discardableResult
+    public mutating func pick(_ boost: RunBoost) -> Bool {
+        guard boostOffer?.contains(boost) == true else { return false }
+        adventure?.picks.append(boost.rawValue)
+        return true
+    }
+
+    // MARK: Real life
+
+    public mutating func recordSteps(_ steps: Int, on day: DayKey) {
+        guard let hero = adventure, day >= hero.startDay, steps > hero.steps(on: day) else { return }
+        adventure?.withDay(day) { $0.steps = steps }
+    }
+
+    /// Strike seconds for doing this quest once.
+    func strike(_ quest: Quest) -> Double {
+        guard let hero = adventure else { return 0 }
+        var percent = 100 + hero.bonuses(level: level.level).charge
+        let calm = [Catalog.waterID, Catalog.sleepID, Catalog.checkInID, Catalog.windDownID]
+        if hero.heroClass == .monk, calm.contains(quest.id) { percent += 60 }
+        if quest.id == Catalog.waterID, hero.boosts.contains(.tidalFlask) { percent += 100 }
+        if quest.id == Catalog.breaksID, hero.boosts.contains(.looseJoints) { percent += 100 }
+        return Double(quest.xp) * Adventure.strikeSecondsPerXP * Double(percent) / 100
+    }
+
+    /// Pays strikes, essence and trail chests that the day earned and that were not paid yet.
+    /// Custom tasks give XP only, because the player can make any number of them.
+    private mutating func payDay(_ day: DayKey, calendar: Calendar) -> [AdventureEvent] {
+        guard var hero = adventure, day >= hero.startDay else { return [] }
+        let rest = isRestDay(day, calendar: calendar)
+        let checkedIn = bodyLogs.contains { $0.day == day }
+
+        for quest in Catalog.quests {
+            let swapped = rest && Self.isExercise(quest)
+            let times = if swapped {
+                checkedIn && unlockedQuests.contains(quest) && quest.isScheduled(on: day, calendar: calendar) ? quest.target : 0
+            } else {
+                count(quest.id, on: day)
+            }
+            for number in 0..<times where hero.withDay(day, { $0.paid.insert("\(quest.id)#\(number)").inserted }) {
+                hero.charge += strike(quest)
+                hero.essence += max(1, quest.xp / 5)
+            }
+        }
+
+        let earned = rest ? (checkedIn ? Adventure.restChests : 0)
+            : min(Adventure.chestsPerDay, hero.steps(on: day) / Adventure.stepsPerChest)
+        let fresh = earned - hero.trailChests(on: day)
+        if fresh > 0 {
+            hero.withDay(day) { $0.trailChests = earned }
+            let amount = Double(15 * fresh * (hero.heroClass == .ranger ? 2 : 1))
+            hero.wood += amount
+            hero.ore += amount
+            hero.essence += 2 * fresh
+        }
+        // Skip storing days where nothing happened.
+        if hero != adventure { adventure = hero }
+        return fresh > 0 ? [.chests(fresh)] : []
+    }
+
+    // MARK: Clock
+
+    /// Brings the hero up to `now`: new week, time away, then rewards from real tasks.
+    /// Call it before and after every change, so time that already passed uses the old gear.
+    @discardableResult
+    public mutating func syncAdventure(now: Date, calendar: Calendar) -> [AdventureEvent] {
+        guard adventure != nil else { return [] }
+        let today = DayKey(now, calendar: calendar)
+        var events: [AdventureEvent] = []
+        for back in (0...7).reversed() { events += payDay(today.adding(-back, calendar: calendar), calendar: calendar) }
+
+        let heroLevel = level.level
+        guard var hero = adventure else { return events }
+        let week = Self.weekStart(today, calendar: calendar)
+        var from = hero.lastSeen
+        if week > hero.week {
+            hero.startRun(week: week)
+            events.append(.newRun)
+            let monday = calendar.date(bySettingHour: DayKey.rolloverHour, minute: 0, second: 0, of: week.date(calendar: calendar))!
+            from = max(from, monday)
+        }
+        let seconds = min(max(0, now.timeIntervalSince(from)), Adventure.awayLimit)
+        // Also covers a clock that was set back.
+        hero.lastSeen = now
+        if seconds > 0 {
+            hero.withDay(today) { $0.idleSeconds += seconds }
+            events += hero.advance(seconds, level: heroLevel)
+        }
+        adventure = hero
+        return events
+    }
+
+    /// The hero as it is at `now`, for drawing between saves.
+    public func adventure(at now: Date, level: Int) -> Adventure? {
+        guard var hero = adventure else { return nil }
+        _ = hero.advance(min(max(0, now.timeIntervalSince(hero.lastSeen)), Adventure.awayLimit), level: level)
+        return hero
+    }
+}

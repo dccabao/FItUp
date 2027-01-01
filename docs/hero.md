@@ -1,0 +1,26 @@
+# The hero: an idle RPG fed by real life
+
+**Loop:** the hero fights and gathers by itself, real tasks beat the bosses it can't, bosses drop gear, and gear shows on its body.
+
+- **One level.** The hero's level is the app's level, so the ranks stay as they are and old saves keep theirs. A full day of stage 1 tasks gives about 205 XP. Idle time gives 10 at most and steps 25.
+- **Run.** Each Monday starts a new run on floor 1. Floors clear by themselves and every fifth floor is a boss. A run starts with a choice of 1 of 3 boosts, and each boss gives another. The new week resets only the floor and boosts.
+- **Strikes.** Each built-in task saves up boss damage and gives essence. A boss that is too strong waits until enough strikes are saved. Nothing is lost by missing a day, and unused strikes carry over.
+- **Classes.** Warrior, Ranger, Mage, Monk and Engineer, free to change. Two specializations each at level 20, and each one grows into an advanced class at level 50.
+- **Gear.** Weapon, helmet, chest, gloves and boots in four rarities, each with its own look. Crafting upgrades the slot, so swapping items loses nothing.
+- **Life skills.** Send the hero logging or mining. The run waits meanwhile, which fits a boss that is still too strong. Time away counts up to 12 hours.
+- **Steps.** Core Motion's pedometer, so no HealthKit, watch or paid Apple account. A chest every 1,000 steps, 5 at most.
+
+## Guard rails
+
+- Steps, tasks and idle XP all have a daily limit.
+- Custom tasks give XP only, up to 100 a day together.
+- On high-pain or warning-sign days, exercise and steps give the hero nothing. A check-in gives rest rewards instead.
+- An undone task never pays twice.
+
+## Art
+
+Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero is drawn in layers with shared anchor points, so a new item is one new sprite and works in all six poses. To see everything as one sheet, run the `drawSheet` test with `ART_SHEET` set to a file path.
+
+## Later
+
+Fishing, cooking, more enemies and gear sets, sounds. Multiplayer needs a server and accounts. The paused daily run and pulls on `claude/project-thread-lvoihg` can join this: this weekly run takes the place of the daily one, and pulls can give cosmetics.

@@ -129,8 +129,8 @@ private struct PlayerCard: View {
         let level = store.state.level
         VStack(alignment: .leading, spacing: 12) {
             ViewThatFits(in: .horizontal) {
-                HStack { title(level); Spacer(); streak }
-                VStack(alignment: .leading, spacing: 8) { title(level); streak }
+                HStack(spacing: 12) { avatar; title(level); Spacer(); streak }
+                VStack(alignment: .leading, spacing: 8) { avatar; title(level); streak }
             }
             MeterBar(fraction: level.fraction)
             Text("\(level.xpIntoLevel) / \(level.xpForNext) XP to level \(level.level + 1)")
@@ -147,6 +147,12 @@ private struct PlayerCard: View {
             Text("LEVEL \(level.level)").font(.caption.bold()).foregroundStyle(Color.accentColor)
             Text(level.rank).font(.title.bold()).fontDesign(.rounded)
         }
+    }
+
+    /// The same hero as in the fights, wearing the same gear.
+    @ViewBuilder
+    private var avatar: some View {
+        if let look = store.state.adventure?.look { HeroPortrait(look: look).frame(width: 64, height: 64) }
     }
 
     private var streak: some View {
@@ -179,6 +185,7 @@ struct QuestRow: View {
         let count = store.state.count(quest.id, on: store.today)
         let done = store.state.isDone(quest, on: store.today)
         let canEdit = quest.kind == .checkIn || quest.kind == .weighIn
+        let xp = done ? quest.xp : store.state.reward(for: quest, on: store.today)
 
         HStack(spacing: 8) {
             Button(action: action) {
@@ -197,7 +204,7 @@ struct QuestRow: View {
                             MeterBar(fraction: Double(count) / Double(quest.target))
                             Text("\(count)/\(quest.target)\(goalNote(count: count, done: done))").font(.caption.bold().monospacedDigit())
                         }
-                        Text(quest.target > 1 ? "+\(quest.xp) XP each" : "+\(quest.xp) XP")
+                        Text(xp == 0 ? "Task XP is full for today" : quest.target > 1 ? "+\(xp) XP each" : "+\(xp) XP")
                             .font(.caption.bold()).foregroundStyle(Color.accentColor)
                     }
                     .multilineTextAlignment(.leading)
@@ -210,7 +217,7 @@ struct QuestRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(quest.title)
             .accessibilityAddTraits(done && !canEdit ? [] : .isButton)
-            .accessibilityValue(value(count: count, done: done))
+            .accessibilityValue(value(count: count, done: done, xp: xp))
             .accessibilityHint(done ? "" : quest.detail)
 
             if count > 0 {
@@ -230,8 +237,8 @@ struct QuestRow: View {
         return count >= minimum ? ", enough for today" : ", \(minimum - count) more is enough"
     }
 
-    private func value(count: Int, done: Bool) -> String {
-        var parts = [done ? "Done" : "\(quest.xp) XP"]
+    private func value(count: Int, done: Bool, xp: Int) -> String {
+        var parts = [done ? "Done" : "\(xp) XP"]
         if quest.target > 1 { parts.append("\(count) of \(quest.target)\(goalNote(count: count, done: done))") }
         return parts.joined(separator: ", ")
     }

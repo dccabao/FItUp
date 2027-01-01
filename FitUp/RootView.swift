@@ -13,7 +13,7 @@ enum Appearance: String, CaseIterable, Identifiable {
 }
 
 struct RootView: View {
-    enum Screen { case today, journey, progress, settings }
+    enum Screen { case today, hero, journey, progress, settings }
 
     @Environment(GameStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
@@ -23,6 +23,8 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $screen) {
             Tab("Today", systemImage: "bolt.fill", value: .today) { TodayView() }
+            Tab("Hero", systemImage: "shield.fill", value: .hero) { HeroView() }
+                .badge(store.heroNeedsYou ? "!" : nil)
             Tab("Journey", systemImage: "map.fill", value: .journey) { JourneyView() }
             Tab("Progress", systemImage: "chart.bar.fill", value: .progress) { ProgressTab() }
             Tab("Settings", systemImage: "gearshape.fill", value: .settings) { SettingsView() }
@@ -38,6 +40,8 @@ struct RootView: View {
             // Also catches the 4 AM rollover while the app stays open.
             while !Task.isCancelled {
                 store.refreshDay()
+                store.syncAdventure()
+                await store.refreshSteps()
                 try? await Task.sleep(for: .seconds(30))
             }
         }
