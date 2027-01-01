@@ -9,6 +9,7 @@ struct HeroView: View {
     @State private var showingBuilds = false
     @State private var showingInventory = false
     @State private var showingChests = false
+    @State private var showingWorkshop = false
 
     var body: some View {
         NavigationStack {
@@ -37,6 +38,7 @@ struct HeroView: View {
         .sheet(isPresented: $showingInventory) { InventoryView() }
         .sheet(isPresented: $showingChests) { ChestsView() }
         .sheet(isPresented: $showingBuilds) { BuildsView() }
+        .sheet(isPresented: $showingWorkshop) { WorkshopView() }
         .sheet(isPresented: $showingMonsters) { MonsterBook() }
         .task {
             // Keeps the numbers in step with the fight while this screen is open.
@@ -59,7 +61,7 @@ struct HeroView: View {
                 if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {
                     StarsCard(hero: hero)
                 }
-                CampCard(hero: hero)
+                WorkshopCard(hero: hero) { showingWorkshop = true }
                 TrailCard(hero: hero)
                 if !hero.boosts.isEmpty { RunBoostsCard(hero: hero) }
             }
@@ -81,7 +83,7 @@ extension Rarity {
     }
 }
 
-private struct CardTitle: View {
+struct CardTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View { Text(text).font(.headline).accessibilityAddTraits(.isHeader) }
@@ -148,7 +150,7 @@ private struct SpecializationCard: View {
     }
 }
 
-private struct ChoiceRow: View {
+struct ChoiceRow: View {
     let symbol: String
     let title: String
     let detail: String
@@ -192,10 +194,7 @@ private struct BattleCard: View {
                 Text("\(hero.area.title). \(hero.enemy.isDragon ? "A rare dragon! " : "")\(hero.enemy.title) is weak to \(weak).")
                     .font(.subheadline.bold())
             }
-            Picker("What your hero does", selection: Binding { hero.activity } set: { job in store.update { $0.send(to: job) } }) {
-                ForEach(Activity.allCases.filter { $0 != .tower || store.state.isEndgame || hero.inTower }) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
+            ActivityMenu(hero: hero)
             status(level: level, stuck: stuck)
         }
         .cardStyle()
@@ -206,6 +205,7 @@ private struct BattleCard: View {
         if let job = hero.activity.skill {
             let skill = hero.skill(job)
             MeterBar(fraction: skill.fraction)
+            WorkText(hero: hero, job: job, level: level).font(.subheadline.bold())
             Text("\(job.title) level \(skill.level). The run waits on floor \(hero.floor) until your hero is back.")
                 .font(.subheadline).foregroundStyle(.secondary)
         } else if hero.isBossFight {
@@ -490,31 +490,6 @@ private struct SlotSheet: View {
 }
 
 // MARK: Camp and trail
-
-private struct CampCard: View {
-    let hero: Adventure
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            CardTitle("Materials")
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) { materials }
-                VStack(alignment: .leading, spacing: 8) { materials }
-            }
-            .font(.subheadline.bold().monospacedDigit())
-            Text("Send your hero logging or mining for wood and ore. Essence only comes from real tasks and walking.")
-                .font(.subheadline).foregroundStyle(.secondary)
-        }
-        .cardStyle()
-    }
-
-    @ViewBuilder
-    private var materials: some View {
-        Label("\(Int(hero.wood)) wood", systemImage: "tree.fill").foregroundStyle(Color.accentColor)
-        Label("\(Int(hero.ore)) ore", systemImage: "mountain.2.fill").foregroundStyle(Color.sky)
-        Label("\(hero.essence) essence", systemImage: "sparkles").foregroundStyle(Color.violet)
-    }
-}
 
 private struct TrailCard: View {
     @Environment(GameStore.self) private var store

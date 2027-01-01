@@ -203,12 +203,8 @@ struct InventoryView: View {
     private func materials(_ hero: Adventure) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle("Materials")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), alignment: .leading)], alignment: .leading, spacing: 8) {
-                Label("\(Int(hero.wood)) wood", systemImage: "tree.fill").foregroundStyle(Color.accentColor)
-                Label("\(Int(hero.ore)) ore", systemImage: "mountain.2.fill").foregroundStyle(Color.sky)
-                Label("\(hero.essence) essence", systemImage: "sparkles").foregroundStyle(Color.violet)
-            }
-            .font(.subheadline.bold().monospacedDigit())
+            MaterialGrid(hero: hero)
+            ForEach(hero.activeBrews, id: \.brew) { BrewLine(brew: $0.brew, seconds: $0.seconds) }
         }
         .cardStyle()
     }

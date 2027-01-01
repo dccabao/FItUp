@@ -71,6 +71,13 @@ public struct Item: Codable, Hashable, Identifiable, Sendable {
     /// Floor it dropped on. Deeper means stronger.
     public let floor: Int
 
+    init(id: Int, slot: ItemSlot, rarity: Rarity, floor: Int) {
+        (self.id, self.slot, self.rarity, self.floor) = (id, slot, rarity, floor)
+    }
+
+    /// A plain item for a picture, never kept.
+    public init(preview slot: ItemSlot) { self.init(id: 0, slot: slot, rarity: .common, floor: 1) }
+
     public var power: Int {
         Int((3 + 0.12 * Double(floor)) * rarity.strength * (slot == .weapon ? 1.5 : 1))
     }

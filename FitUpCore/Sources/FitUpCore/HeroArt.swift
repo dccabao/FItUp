@@ -802,6 +802,74 @@ public enum HeroArt {
         ....knk....
         ....kkk....
         """), gripX: 5, gripY: 9),
+        .fishing: WeaponArt(sprite: Sprite("""
+        .......kkk
+        ......knnk
+        .....knkkl
+        ....knk..l
+        ....knk..l
+        ...knk...l
+        ...kNk...l
+        ..knk....l
+        ..knk....l
+        .kgGk.....
+        .kNk......
+        .knk......
+        .kkk......
+        """), gripX: 2, gripY: 10),
+        .harvesting: WeaponArt(sprite: Sprite("""
+        ..kkkkk...
+        .kgglllk..
+        kgGkkkglk.
+        kGk...kgk.
+        kk....kgk.
+        .....kGk..
+        ....kkk...
+        ....knk...
+        ....kNk...
+        ....knk...
+        ....kkk...
+        """), gripX: 5, gripY: 8),
+        .skinning: WeaponArt(sprite: Sprite("""
+        ....k..
+        ...klk.
+        ..kglk.
+        ..kglk.
+        ..kggk.
+        ..kGgk.
+        .kkkkkk
+        ..knnk.
+        ..kNNk.
+        ..knnk.
+        ..kkkk.
+        """), gripX: 3, gripY: 8),
+        .smelting: hammer, .woodworking: WeaponArt(sprite: Sprite("""
+        ...kkk
+        ..klgk
+        ..kgk.
+        ..klgk
+        ..kgk.
+        ..klgk
+        ..kgk.
+        ..klgk
+        .kkkkk
+        .knnnk
+        .knkNk
+        .knnnk
+        .kkkkk
+        """), gripX: 3, gripY: 10),
+        .leatherworking: hammer, .weaving: WeaponArt(sprite: Sprite("""
+        ..kkk..
+        .knnnk.
+        kkkkkkk
+        .klllk.
+        .kgggk.
+        .klllk.
+        .kgggk.
+        kkkkkkk
+        .knNnk.
+        ..kkk..
+        """), gripX: 3, gripY: 8),
     ]
 
     // MARK: Items on their own
@@ -917,6 +985,20 @@ public enum HeroArt {
     .kgGNNNNNNNNNNNNNNGgk.
     .kkkkkkkkkkkkkkkkkkkk.
     """)
+    /// A small hammer for the forge and the tanning rack.
+    private static let hammer = WeaponArt(sprite: Sprite("""
+    .kkkkkkk.
+    kglllgggk
+    kggggGGGk
+    kGGGGGGGk
+    .kkknkkk.
+    ...kNk...
+    ...knk...
+    ...knk...
+    ...kNk...
+    ...knk...
+    ...kkk...
+    """), gripX: 4, gripY: 8)
 
     static var allSprites: [Sprite] {
         let held = Array(weapons.values) + Array(grandWeapons.values) + Array(tools.values)

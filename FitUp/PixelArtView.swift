@@ -27,6 +27,11 @@ enum PixelCache {
         }
     }
 
+    static func goods(_ material: Material) -> Image { image(material) { GoodsArt.image(material) } }
+    static func goods(_ brew: Brew) -> Image { image(brew) { GoodsArt.image(brew) } }
+    static func goods(_ gem: GemKind) -> Image { image(gem) { GoodsArt.image(gem) } }
+    static var essence: Image { image("essence") { GoodsArt.essence } }
+
     static func chest(open: Bool) -> Image { image(open ? "open chest" : "chest") { HeroArt.chest(open: open) } }
 
     static func job(_ job: LifeSkill) -> Image { image(job) { JobArt.image(job) } }
@@ -326,9 +331,17 @@ struct BattleScene: View {
         let hit = (0.7..<0.8).contains(beat)
         let art = JobArt.size(job)
         context.draw(PixelCache.job(job), in: CGRect(
-            x: (job == .logging ? 52 : 56) + (hit ? 1 : 0), y: Self.ground - art.height + 1, width: art.width, height: art.height))
+            // Only what gets struck shakes.
+            x: (job == .logging ? 52 : 56) + (hit && Self.chips(job) != nil ? 1 : 0), y: Self.ground - art.height + 1, width: art.width, height: art.height))
         draw(PixelCache.hero(hero.look, pose, job: job), x: pose == .strike ? (job == .logging ? 21 : 16) : 10, in: context)
-        guard (0.7..<1).contains(beat) else { return }
+        if job == .smelting, !reduceMotion {
+            // Smoke from the chimney.
+            for puff in 0..<3 {
+                let age = (time / 2 + Double(puff) / 3).truncatingRemainder(dividingBy: 1)
+                context.fill(Path(CGRect(x: 65 + 3 * sin(age * 5), y: Self.ground - 16 - 18 * age, width: 3, height: 3)), with: .color(.white.opacity(0.5 * (1 - age))))
+            }
+        }
+        guard (0.7..<1).contains(beat), let color = Self.chips(job) else { return }
         // Chips fly off.
         let flight = (beat - 0.7) / 0.3
         let start = job == .logging ? CGPoint(x: 62, y: Self.ground - 8) : CGPoint(x: 58, y: Self.ground - 14)
@@ -336,7 +349,17 @@ struct BattleScene: View {
             let side = CGFloat(chip - 1) * 6 - 4
             let up = 14 * flight * (1.2 - flight) + CGFloat(chip) * 2
             context.fill(Path(CGRect(x: start.x + side * flight, y: start.y - up, width: 2, height: 2)),
-                         with: .color(job == .logging ? .brown : .cyan))
+                         with: .color(color))
+        }
+    }
+
+    private static func chips(_ job: LifeSkill) -> Color? {
+        switch job {
+        case .logging, .woodworking, .leatherworking: .brown
+        case .mining, .fishing: .cyan
+        case .harvesting: .green
+        case .smelting: .orange
+        case .skinning, .weaving, .weaponsmithing, .armoring, .jewelcrafting, .cooking, .alchemy: nil
         }
     }
 

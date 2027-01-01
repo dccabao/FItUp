@@ -1,14 +1,9 @@
 import Foundation
 
-public enum LifeSkill: String, CaseIterable, Codable, Identifiable, Sendable {
-    case logging, mining
-    public var id: Self { self }
-    public var title: String { rawValue.capitalized }
-}
-
 /// What the hero does by itself right now.
 public enum Activity: String, CaseIterable, Codable, Identifiable, Sendable {
-    case fighting, logging, mining
+    case fighting, logging, mining, fishing, harvesting, skinning
+    case smelting, woodworking, leatherworking, weaving
     /// The endless tower, open from the endgame level.
     case tower
     public var id: Self { self }
@@ -111,6 +106,12 @@ public struct Adventure: Codable, Equatable, Sendable {
     var stars: [String: Int] = [:]
     /// How many of each monster were beaten, by its raw value.
     var beaten: [String: Int] = [:]
+    /// Everything but wood and ore.
+    var materials: [String: Double] = [:]
+    var brews: [ActiveBrew] = []
+    var gems: [String: SetGem] = [:]
+    /// Trail chests of the current day.
+    var trailToday = 0
     /// Saved builds of each class.
     var shelves: [String: BuildShelf] = [:]
     /// When each skill can be tapped again.
@@ -155,6 +156,10 @@ public struct Adventure: Codable, Equatable, Sendable {
         beaten = try c.decodeIfPresent([String: Int].self, forKey: .beaten) ?? [:]
         chests = try c.decodeIfPresent([Item].self, forKey: .chests) ?? []
         locked = try c.decodeIfPresent(Set<Int>.self, forKey: .locked) ?? []
+        materials = try c.decodeIfPresent([String: Double].self, forKey: .materials) ?? [:]
+        brews = try c.decodeIfPresent([ActiveBrew].self, forKey: .brews) ?? []
+        gems = try c.decodeIfPresent([String: SetGem].self, forKey: .gems) ?? [:]
+        trailToday = try c.decodeIfPresent(Int.self, forKey: .trailToday) ?? 0
         shelves = try c.decodeIfPresent([String: BuildShelf].self, forKey: .shelves) ?? [:]
         taps = try c.decodeIfPresent([String: Date].self, forKey: .taps) ?? [:]
         days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
@@ -196,6 +201,8 @@ public struct Adventure: Codable, Equatable, Sendable {
     func bonuses(level: Int) -> Bonuses {
         var total = boosts.map(\.bonuses).reduce(heroClass.bonuses + starBonuses, +)
         total = total + passiveBonuses(level: level)
+        for brew in brews { total = total + brew.brew.bonuses }
+        for gem in gems.values { total = total + gem.bonuses }
         total = ItemSlot.allCases.compactMap { item(in: $0)?.bonuses }.reduce(total, +)
         if let spec = specialization(level: level) {
             total = total + spec.bonuses
@@ -235,9 +242,25 @@ public struct Adventure: Codable, Equatable, Sendable {
     // MARK: Time
 
     mutating func advance(_ seconds: Double, level: Int) -> [AdventureEvent] {
-        if let skill = activity.skill {
-            gather(skill, seconds, level: level)
-            return []
+        var events: [AdventureEvent] = []
+        var left = seconds
+        // Meals and potions run out in the middle, so each stretch uses what was active in it.
+        while left > 0 {
+            let part = min(left, steadySeconds)
+            events += advanceSteadily(part, level: level)
+            wearOff(part)
+            left -= part
+        }
+        return events
+    }
+
+    private mutating func advanceSteadily(_ seconds: Double, level: Int) -> [AdventureEvent] {
+        var seconds = seconds
+        if let job = activity.skill {
+            seconds = work(job, seconds, level: level)
+            guard seconds > 0 || job.source.map({ amount($0) < 0.001 }) == true else { return [] }
+            // Nothing left to refine, so back to the fight.
+            activity = .fighting
         }
         if inTower { return climb(seconds, level: level) }
         var events: [AdventureEvent] = []
@@ -272,18 +295,6 @@ public struct Adventure: Codable, Equatable, Sendable {
         }
         return events
     }
-
-    private mutating func gather(_ job: LifeSkill, _ seconds: Double, level: Int) {
-        let percent = 100 + bonuses(level: level).gather + 2 * (skill(job).level - 1)
-        let amount = seconds / 3600 * Self.gatherPerHour * Double(percent) / 100
-        gathered[job.rawValue, default: 0] += amount
-        switch job {
-        case .logging: wood += amount
-        case .mining: ore += amount
-        }
-    }
-
-    public func skill(_ skill: LifeSkill) -> SkillLevel { SkillLevel(gathered: gathered[skill.rawValue] ?? 0) }
 
     mutating func startRun(week: DayKey) {
         self.week = week
@@ -561,6 +572,7 @@ extension GameState {
             from = max(from, monday)
         }
         let seconds = min(max(0, now.timeIntervalSince(from)), Adventure.awayLimit)
+        hero.trailToday = hero.trailChests(on: today)
         // Also covers a clock that was set back.
         hero.lastSeen = now
         if seconds > 0 {
