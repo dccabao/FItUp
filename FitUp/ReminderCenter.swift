@@ -2,7 +2,7 @@ import FitUpCore
 import os
 import UserNotifications
 
-/// Keeps the pending notifications equal to `GameState.reminderPlan`.
+/// Keeps the pending notifications equal to `GameState.reminderPlan(today:calendar:)`.
 @MainActor
 final class ReminderCenter {
     static let shared = ReminderCenter()
@@ -35,17 +35,16 @@ final class ReminderCenter {
         (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
-    func sync(_ state: GameState) {
+    func sync(_ state: GameState, plan: [PlannedReminder]) {
         let previous = syncTask
         syncTask = Task {
             // One at a time, so an older plan never overwrites a newer one.
             await previous?.value
-            await apply(state)
+            await apply(state, plan: plan)
         }
     }
 
-    private func apply(_ state: GameState) async {
-        let plan = state.reminderPlan
+    private func apply(_ state: GameState, plan: [PlannedReminder]) async {
         let wanted = Set(plan.map(\.id))
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: pending.filter {

@@ -97,19 +97,19 @@ private func clear(_ s: inout GameState, _ n: Int) {
 
 @Test func reminders() {
     var s = GameState(today: friday)
-    #expect(s.reminderPlan.isEmpty)
+    #expect(s.reminderPlan(today: friday, calendar: cal).isEmpty)
     s.remindersOn = true
     s.breaks.start = TimeOfDay(22)
     s.breaks.end = TimeOfDay(1)
     #expect(s.breakTimes == [TimeOfDay(23), TimeOfDay(0), TimeOfDay(1)])
-    #expect(s.reminderPlan.count == 6)
+    #expect(s.reminderPlan(today: friday, calendar: cal).count == 6)
     s.stage = 4
     s.reminderTimes["strength"] = TimeOfDay(0, 30)
-    #expect(s.reminderPlan.filter { $0.questID == "strength" }.map(\.weekday) == [3, 5, 7])
+    #expect(s.reminderPlan(today: friday, calendar: cal).filter { $0.questID == "strength" }.map(\.weekday) == [3, 5, 7])
     s.breaks.end = s.breaks.start
     s.breaks.intervalMinutes = 30
-    #expect(s.reminderPlan.count <= GameState.reminderLimit)
-    #expect(Set(s.reminderPlan.map(\.id)).count == s.reminderPlan.count)
+    #expect(s.reminderPlan(today: friday, calendar: cal).count <= GameState.reminderLimit)
+    #expect(Set(s.reminderPlan(today: friday, calendar: cal).map(\.id)).count == s.reminderPlan(today: friday, calendar: cal).count)
 }
 
 @Test func saveRoundTripAndBrokenFile() throws {

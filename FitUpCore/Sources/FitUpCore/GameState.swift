@@ -59,6 +59,7 @@ public struct GameState: Codable, Equatable, Sendable {
     public internal(set) var clearedDays: Set<DayKey> = []
     public internal(set) var bodyLogs: [BodyLog] = []
     public internal(set) var weightLogs: [WeightLog] = []
+    public internal(set) var customQuests: [CustomQuest] = []
     public var remindersOn = false
     public var reminderTimes: [String: TimeOfDay] = [:]
     public var mutedQuests: Set<String> = []
@@ -75,6 +76,7 @@ public struct GameState: Codable, Equatable, Sendable {
         clearedDays = try c.decodeIfPresent(Set<DayKey>.self, forKey: .clearedDays) ?? []
         bodyLogs = try c.decodeIfPresent([BodyLog].self, forKey: .bodyLogs) ?? []
         weightLogs = try c.decodeIfPresent([WeightLog].self, forKey: .weightLogs) ?? []
+        customQuests = try c.decodeIfPresent([CustomQuest].self, forKey: .customQuests) ?? []
         remindersOn = try c.decodeIfPresent(Bool.self, forKey: .remindersOn) ?? false
         reminderTimes = try c.decodeIfPresent([String: TimeOfDay].self, forKey: .reminderTimes) ?? [:]
         mutedQuests = try c.decodeIfPresent(Set<String>.self, forKey: .mutedQuests) ?? []
@@ -83,7 +85,7 @@ public struct GameState: Codable, Equatable, Sendable {
 
     // MARK: Quests
 
-    public var unlockedQuests: [Quest] { Catalog.quests.filter { $0.stage <= stage } }
+    public var unlockedQuests: [Quest] { allQuests.filter { $0.stage <= stage } }
 
     public func count(_ questID: String, on day: DayKey) -> Int {
         completions.count { $0.questID == questID && $0.day == day }
@@ -120,9 +122,10 @@ public struct GameState: Codable, Equatable, Sendable {
         refreshCleared(day, calendar: calendar)
     }
 
-    /// A day is cleared when at least half of its regular quests are done.
+    /// A day is cleared when at least half of its regular built-in quests are done.
+    /// Custom quests only earn XP, so adding them can't make a day harder or skip a stage.
     private mutating func refreshCleared(_ day: DayKey, calendar: Calendar) {
-        let due = quests(on: day, calendar: calendar).filter { !$0.oneTime }
+        let due = quests(on: day, calendar: calendar).filter { !$0.oneTime && !$0.isCustom }
         let done = due.count { isDone($0, on: day) }
         if !due.isEmpty && done * 2 >= due.count { clearedDays.insert(day) } else { clearedDays.remove(day) }
     }

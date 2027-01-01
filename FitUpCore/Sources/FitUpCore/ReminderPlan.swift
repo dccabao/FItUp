@@ -16,24 +16,51 @@ extension GameState {
 
     public func reminderTime(for quest: Quest) -> TimeOfDay? { reminderTimes[quest.id] ?? quest.reminder }
 
-    public var reminderPlan: [PlannedReminder] {
+    /// Leaves out guided routines while the advice is to stop exercising. Plan again after each
+    /// check-in and when the app opens, because the advice lapses 3 days after the last check-in.
+    public func reminderPlan(today: DayKey, calendar: Calendar) -> [PlannedReminder] {
+        plan(pausingRoutines: routinesPaused(today: today, calendar: calendar))
+    }
+
+    @available(*, deprecated, message: "Ignores warning signs. Use reminderPlan(today:calendar:).")
+    public var reminderPlan: [PlannedReminder] { plan(pausingRoutines: false) }
+
+    private func routinesPaused(today: DayKey, calendar: Calendar) -> Bool {
+        advice(today: today, calendar: calendar) == .warningSigns
+    }
+
+    private func plan(pausingRoutines: Bool) -> [PlannedReminder] {
         guard remindersOn else { return [] }
+        var plan = Array(questReminders(pausingRoutines: pausingRoutines).prefix(Self.reminderLimit))
+        for time in breakTimes.prefix(Self.reminderLimit - plan.count) {
+            plan.append(PlannedReminder(
+                id: "break.\(time.minutes)", questID: Catalog.breaksID, title: "Respawn your back",
+                body: "Stand up and walk for 2 minutes. In a match? Go right after it. +5 XP", time: time, weekday: nil))
+        }
+        return plan
+    }
+
+    /// Quest reminders that don't fit in the limit. The app should warn when this is above 0.
+    public func droppedReminders(today: DayKey, calendar: Calendar) -> Int {
+        guard remindersOn else { return 0 }
+        let paused = routinesPaused(today: today, calendar: calendar)
+        return max(0, questReminders(pausingRoutines: paused).count - Self.reminderLimit)
+    }
+
+    private func questReminders(pausingRoutines: Bool) -> [PlannedReminder] {
         var plan: [PlannedReminder] = []
         for quest in unlockedQuests where !mutedQuests.contains(quest.id) {
+            if pausingRoutines, case .routine = quest.kind { continue }
             guard let time = reminderTime(for: quest) else { continue }
+            if quest.oneTime && completions.contains(where: { $0.questID == quest.id }) { continue }
             let days: [Int?] = quest.weekdays.isEmpty ? [nil] : quest.weekdays.sorted()
             for weekday in days {
                 // Times before the 4 AM rollover belong to the night of the scheduled day.
                 let fireDay = weekday.map { time.hour < DayKey.rolloverHour ? $0 % 7 + 1 : $0 }
                 plan.append(PlannedReminder(
                     id: "quest.\(quest.id).\(weekday ?? 0)", questID: quest.id, title: quest.title,
-                    body: "\(quest.detail) +\(quest.xp) XP", time: time, weekday: fireDay))
+                    body: quest.detail.isEmpty ? "+\(quest.xp) XP" : "\(quest.detail) +\(quest.xp) XP", time: time, weekday: fireDay))
             }
-        }
-        for time in breakTimes.prefix(Self.reminderLimit - plan.count) {
-            plan.append(PlannedReminder(
-                id: "break.\(time.minutes)", questID: Catalog.breaksID, title: "Respawn your back",
-                body: "Stand up and walk for 2 minutes. In a match? Go right after it. +5 XP", time: time, weekday: nil))
         }
         return plan
     }

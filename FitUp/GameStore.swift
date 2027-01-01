@@ -56,7 +56,7 @@ final class GameStore {
         var next = state
         let result = change(&next)
         guard next != state else { return result }
-        let remindersChanged = next.reminderPlan != state.reminderPlan
+        let remindersChanged = plan(for: next) != plan(for: state)
         state = next
         save()
         if remindersChanged { syncReminders() }
@@ -80,11 +80,18 @@ final class GameStore {
         }
     }
 
-    func syncReminders() { ReminderCenter.shared.sync(state) }
+    func syncReminders() { ReminderCenter.shared.sync(state, plan: plan(for: state)) }
+
+    private func plan(for state: GameState) -> [PlannedReminder] {
+        state.reminderPlan(today: DayKey(.now, calendar: calendar), calendar: calendar)
+    }
 
     func refreshDay() {
         let now = DayKey(.now, calendar: calendar)
-        if now != today { today = now }
+        guard now != today else { return }
+        today = now
+        // Exercise reminders come back once an old warning lapses.
+        syncReminders()
     }
 
     // MARK: Play
