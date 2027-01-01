@@ -2,6 +2,7 @@ import FitUpCore
 import SwiftUI
 
 struct TodayView: View {
+    let openHero: () -> Void
     @Environment(GameStore.self) private var store
     @State private var routine: Quest?
     @State private var form: Quest?
@@ -14,11 +15,15 @@ struct TodayView: View {
         let done = quests.filter { store.state.isDone($0, on: store.today) }
 
         NavigationStack {
+            ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    PlayerCard()
+                    Button(action: openHero) { PlayerCard() }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens your hero")
                     if let advice = store.advice { AdviceBanner(advice: advice) }
                     if store.saveFailed { SaveFailedCard() }
+                    RunCard().id("run")
 
                     if !due.isEmpty {
                         header("Quests")
@@ -32,6 +37,11 @@ struct TodayView: View {
                 .padding(.horizontal)
                 .padding(.bottom, 24)
                 .animation(.snappy, value: due)
+            }
+            .onChange(of: store.boostOffer) { old, new in
+                // Bring a new choice into view after a quest further down was finished.
+                if old == nil, new != nil { withAnimation { scroll.scrollTo("run", anchor: .center) } }
+            }
             }
             .arenaBackground()
             .navigationTitle("Today")
@@ -103,8 +113,8 @@ private struct PlayerCard: View {
         let level = store.state.level
         VStack(alignment: .leading, spacing: 12) {
             ViewThatFits(in: .horizontal) {
-                HStack { title(level); Spacer(); streak }
-                VStack(alignment: .leading, spacing: 8) { title(level); streak }
+                HStack(spacing: 12) { avatar; title(level); Spacer(); streak }
+                VStack(alignment: .leading, spacing: 8) { avatar; title(level); streak }
             }
             MeterBar(fraction: level.fraction)
             Text("\(level.xpIntoLevel) / \(level.xpForNext) XP to level \(level.level + 1)")
@@ -122,6 +132,8 @@ private struct PlayerCard: View {
             Text(level.rank).font(.title.bold()).fontDesign(.rounded)
         }
     }
+
+    private var avatar: some View { AvatarView(rewards: store.state.rewards).frame(width: 64, height: 64) }
 
     private var streak: some View {
         Label("^[\(store.streak) day](inflect: true)", systemImage: "flame.fill")
@@ -152,6 +164,7 @@ struct QuestRow: View {
     var body: some View {
         let count = store.state.count(quest.id, on: store.today)
         let done = store.state.isDone(quest, on: store.today)
+        let xp = store.state.boostedXP(quest, on: store.today, calendar: store.calendar)
         let canEdit = quest.kind == .checkIn || quest.kind == .weighIn
 
         HStack(spacing: 8) {
@@ -171,8 +184,8 @@ struct QuestRow: View {
                             MeterBar(fraction: Double(count) / Double(quest.target))
                             Text("\(count)/\(quest.target)").font(.caption.bold().monospacedDigit())
                         }
-                        Text(quest.target > 1 ? "+\(quest.xp) XP each" : "+\(quest.xp) XP")
-                            .font(.caption.bold()).foregroundStyle(Color.accentColor)
+                        Text(quest.target > 1 ? "+\(xp) XP each" : "+\(xp) XP")
+                            .font(.caption.bold()).foregroundStyle(xp > quest.xp ? Color.ember : Color.accentColor)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)

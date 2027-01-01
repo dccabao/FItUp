@@ -64,8 +64,12 @@ public struct GameState: Codable, Equatable, Sendable {
     public var reminderTimes: [String: TimeOfDay] = [:]
     public var mutedQuests: Set<String> = []
     public var breaks = BreakSettings()
+    public var rewards: Rewards
 
-    public init(today: DayKey) { stageStarted = today }
+    public init(today: DayKey, seed: UInt64 = .random(in: .min ... .max)) {
+        stageStarted = today
+        rewards = Rewards(since: today, seed: seed)
+    }
 
     // Missing keys fall back to defaults, so a save from an older version still loads.
     public init(from decoder: Decoder) throws {
@@ -81,6 +85,9 @@ public struct GameState: Codable, Equatable, Sendable {
         reminderTimes = try c.decodeIfPresent([String: TimeOfDay].self, forKey: .reminderTimes) ?? [:]
         mutedQuests = try c.decodeIfPresent(Set<String>.self, forKey: .mutedQuests) ?? []
         breaks = try c.decodeIfPresent(BreakSettings.self, forKey: .breaks) ?? BreakSettings()
+        let xp = completions.reduce(0) { $0 + $1.xp }
+        rewards = try c.decodeIfPresent(Rewards.self, forKey: .rewards)
+            ?? Self.firstRewards(stageStarted: stageStarted, clearedDays: clearedDays, level: LevelProgress(totalXP: xp).level)
     }
 
     // MARK: Quests
@@ -111,9 +118,11 @@ public struct GameState: Codable, Equatable, Sendable {
     public mutating func complete(_ questID: String, on day: DayKey, calendar: Calendar) -> Int {
         guard let quest = quests(on: day, calendar: calendar).first(where: { $0.id == questID }),
               !isDone(quest, on: day) else { return 0 }
-        completions.append(Completion(questID: questID, day: day, xp: quest.xp))
+        let xp = earnedXP(quest, on: day, calendar: calendar)
+        completions.append(Completion(questID: questID, day: day, xp: xp))
         refreshCleared(day, calendar: calendar)
-        return quest.xp
+        payLevelUp(on: day)
+        return xp
     }
 
     public mutating func undo(_ questID: String, on day: DayKey, calendar: Calendar) {
@@ -170,6 +179,7 @@ public struct GameState: Codable, Equatable, Sendable {
     public mutating func advanceStage(today: DayKey, calendar: Calendar) -> Bool {
         guard gate(today: today, calendar: calendar) == .ready else { return false }
         stage += 1
+        rewards.pulls += 3
         // Today already counted for the old stage.
         stageStarted = today.adding(1, calendar: calendar)
         return true

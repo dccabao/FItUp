@@ -8,10 +8,12 @@ struct Celebration: Equatable, Identifiable {
     let title: String
     let newLevel: Int?
     let dayCleared: Bool
+    var isLucky = false
 
     var headline: String {
         if let newLevel { return "Level \(newLevel)!" }
-        return dayCleared ? "Day cleared!" : "+\(xp) XP"
+        if dayCleared { return "Day cleared!" }
+        return isLucky ? "Lucky strike! +\(xp) XP" : "+\(xp) XP"
     }
 
     var subtitle: String {
@@ -102,7 +104,10 @@ final class GameStore {
     var advice: BodyAdvice? { state.advice(today: today, calendar: calendar) }
 
     func complete(_ quest: Quest) {
+        refreshDay()
+        let expected = state.boostedXP(quest, on: today, calendar: calendar)
         celebrating(quest.title) { $0.complete(quest.id, on: self.today, calendar: self.calendar) }
+        if let xp = celebration?.xp, xp > expected { celebration?.isLucky = true }
     }
 
     func undo(_ quest: Quest) {
@@ -146,6 +151,24 @@ final class GameStore {
             xp: earned, title: title,
             newLevel: state.level.level > before.level.level ? state.level.level : nil,
             dayCleared: state.clearedDays.contains(today) && !before.clearedDays.contains(today))
+    }
+
+    // MARK: Rewards
+
+    var run: DayRun { state.rewards.run(on: today) }
+    var boostOffer: [Boost]? { state.offer(on: today, calendar: calendar) }
+    var isRestDay: Bool { state.isRestDay(today, calendar: calendar) }
+
+    func pick(_ boost: Boost) { update { _ = $0.pick(boost, on: self.today, calendar: self.calendar) } }
+    func openChest(_ day: DayKey) -> ChestReward? { update { $0.openChest(on: day, calendar: self.calendar) } }
+    func pull() -> PullResult? { update { $0.rewards.pull() } }
+    func equip(_ gear: Gear) { update { $0.rewards.equip(gear) } }
+    func rename(_ name: String) { update { $0.rewards.rename(name) } }
+
+    func craft(_ gear: Gear) {
+        update {
+            if $0.rewards.craft(gear) { $0.rewards.equip(gear) }
+        }
     }
 
     // MARK: Reminders

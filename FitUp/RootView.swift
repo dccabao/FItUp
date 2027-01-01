@@ -13,7 +13,7 @@ enum Appearance: String, CaseIterable, Identifiable {
 }
 
 struct RootView: View {
-    enum Screen { case today, journey, progress, settings }
+    enum Screen { case today, hero, journey, progress, settings }
 
     @Environment(GameStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
@@ -22,7 +22,9 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $screen) {
-            Tab("Today", systemImage: "bolt.fill", value: .today) { TodayView() }
+            Tab("Today", systemImage: "bolt.fill", value: .today) { TodayView { screen = .hero } }
+            Tab("Hero", systemImage: "person.crop.circle.fill", value: .hero) { HeroView() }
+                .badge(store.state.rewards.pulls)
             Tab("Journey", systemImage: "map.fill", value: .journey) { JourneyView() }
             Tab("Progress", systemImage: "chart.bar.fill", value: .progress) { ProgressTab() }
             Tab("Settings", systemImage: "gearshape.fill", value: .settings) { SettingsView() }
