@@ -138,7 +138,7 @@ final class GameStore {
 
     func startNextStage() {
         refreshDay()
-        update { _ = $0.advanceStage(today: today, calendar: calendar) }
+        if update({ $0.advanceStage(today: today, calendar: calendar) }) { SoundPlayer.shared.play(.badge) }
     }
 
     /// The "Done" button on a notification. It counts for the day the reminder was delivered.
@@ -162,6 +162,16 @@ final class GameStore {
             newLevel: state.level.level > before.level.level ? state.level.level : nil,
             dayCleared: state.clearedDays.contains(today) && !before.clearedDays.contains(today))
         if !quiet || party.newLevel != nil || party.dayCleared { celebration = party }
+        let effect = sound(for: party, since: before)
+        SoundPlayer.shared.play(effect, volume: quiet && effect == .task ? 0.4 : 1)
+    }
+
+    /// One sound for each change, for the biggest thing that happened.
+    private func sound(for party: Celebration, since before: GameState) -> SoundEffect {
+        if state.level.rank != before.level.rank { return .rankUp }
+        if party.newLevel != nil { return .levelUp }
+        let newBadge = state.badges.count(where: \.earned) > before.badges.count(where: \.earned)
+        return newBadge || party.dayCleared ? .badge : .task
     }
 
     // MARK: Hero
