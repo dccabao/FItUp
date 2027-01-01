@@ -117,6 +117,10 @@ final class GameStore {
         }
     }
 
+    func logSport(_ quest: Quest, _ session: SportSession) {
+        celebrating(quest.title) { $0.logSport(quest.id, session, on: self.today, calendar: self.calendar) }
+    }
+
     func undo(_ quest: Quest) {
         refreshDay()
         celebration = nil

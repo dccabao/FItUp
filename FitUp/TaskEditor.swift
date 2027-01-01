@@ -39,7 +39,7 @@ struct TaskEditor: View {
                     icons
                     scheduleSection
                     reminder
-                    steps
+                    if draft.sport == nil { steps }
                     if !isNew {
                         Section {
                             Button("Delete task", role: .destructive) { confirmingDelete = true }
@@ -85,31 +85,44 @@ struct TaskEditor: View {
         Section {
             Menu("Start from an idea", systemImage: "lightbulb.fill") {
                 ForEach(CustomQuest.templates) { idea in
-                    Button(idea.title, systemImage: idea.symbol) {
-                        draft = idea
-                        schedule = Self.schedule(of: idea)
-                    }
+                    Button(idea.title, systemImage: idea.symbol) { start(from: idea) }
+                }
+            }
+            Menu("Add a sport", systemImage: "sportscourt.fill") {
+                ForEach(Sport.allCases) { sport in
+                    Button(sport.title, systemImage: sport.symbol) { start(from: CustomQuest(sport: sport)) }
                 }
             }
         }
     }
 
+    private func start(from idea: CustomQuest) {
+        draft = idea
+        schedule = Self.schedule(of: idea)
+    }
+
     private var basics: some View {
         Section {
-            TextField("Name", text: $draft.title)
+            TextField(draft.sport == nil ? "Name" : "Sport", text: $draft.title)
             TextField("Note (optional)", text: $draft.detail, axis: .vertical)
-            Stepper(value: $draft.xp, in: CustomQuest.xpRange, step: 5) {
-                LabeledContent("XP", value: "+\(draft.xp)")
+            if draft.sport == nil {
+                Stepper(value: $draft.xp, in: CustomQuest.xpRange, step: 5) {
+                    LabeledContent("XP", value: "+\(draft.xp)")
+                }
             }
         } footer: {
-            Text("Your tasks earn XP. Only built-in quests count toward clearing a day.")
+            if draft.sport == nil {
+                Text("Your tasks earn XP. Only built-in quests count toward clearing a day.")
+            } else {
+                Text("After you play, log your minutes and effort. Sports give up to \(SportSession.dailyXPLimit) XP a day together and don't count toward clearing a day.")
+            }
         }
     }
 
     private var icons: some View {
         Section("Icon") {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 44))], spacing: 8) {
-                ForEach(CustomQuest.symbols, id: \.self) { symbol in
+                ForEach(draft.sport == nil ? CustomQuest.symbols : Sport.allCases.map(\.symbol), id: \.self) { symbol in
                     let selected = draft.symbol == symbol
                     Button { draft.symbol = symbol } label: {
                         Image(systemName: symbol)
@@ -133,7 +146,7 @@ struct TaskEditor: View {
             }
             .pickerStyle(.segmented)
             if schedule == .days { WeekdayPicker(selection: $draft.weekdays) }
-            if schedule != .once {
+            if schedule != .once && draft.sport == nil {
                 Stepper(value: $draft.target, in: CustomQuest.targetRange) {
                     LabeledContent("Times a day", value: "\(draft.target)")
                 }
@@ -281,6 +294,7 @@ struct MyTasksView: View {
         let symbols = Calendar.current.shortStandaloneWeekdaySymbols
         let when = quest.oneTime ? "Once" : quest.weekdays.isEmpty ? "Every day"
             : quest.weekdays.sorted().map { symbols[$0 - 1] }.joined(separator: ", ")
+        if quest.sport != nil { return "\(when) · XP by minutes" }
         let xp = quest.target > 1 ? "+\(quest.xp) XP, \(quest.target) times" : "+\(quest.xp) XP"
         return "\(when) · \(xp)"
     }

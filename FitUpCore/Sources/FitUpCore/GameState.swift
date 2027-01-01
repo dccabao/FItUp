@@ -4,6 +4,8 @@ public struct Completion: Codable, Hashable, Sendable {
     public let questID: String
     public let day: DayKey
     public let xp: Int
+    /// Only for sports.
+    public var session: SportSession?
 }
 
 public struct BodyLog: Codable, Hashable, Sendable {
@@ -123,9 +125,9 @@ public struct GameState: Codable, Equatable, Sendable {
         quests(on: day, calendar: calendar).filter { $0.isCore && !isPaused($0, on: day, calendar: calendar) }
     }
 
-    /// Guided routines rest while there are warning signs. Setting up the desk is not exercise.
+    /// Guided routines and sports rest while there are warning signs. Setting up the desk is not exercise.
     public func isPaused(_ quest: Quest, on day: DayKey, calendar: Calendar) -> Bool {
-        !quest.steps.isEmpty && quest.id != Catalog.deskSetupID
+        (quest.kind == .sport || !quest.steps.isEmpty) && quest.id != Catalog.deskSetupID
             && advice(today: day, calendar: calendar) == .warningSigns
     }
 
@@ -144,10 +146,10 @@ public struct GameState: Codable, Equatable, Sendable {
         }
     }
 
-    /// Returns the XP earned, or 0 if the quest is locked, paused, not due or already finished.
+    /// Returns the XP earned, or 0 if the quest is locked, paused, not due or already finished. Sports use `logSport`.
     @discardableResult
     public mutating func complete(_ questID: String, on day: DayKey, calendar: Calendar) -> Int {
-        guard let quest = quests(on: day, calendar: calendar).first(where: { $0.id == questID }),
+        guard let quest = quests(on: day, calendar: calendar).first(where: { $0.id == questID }), quest.kind != .sport,
               !isDone(quest, on: day), !isPaused(quest, on: day, calendar: calendar) else { return 0 }
         let xp = reward(for: quest, on: day)
         completions.append(Completion(questID: questID, day: day, xp: xp))
@@ -156,10 +158,12 @@ public struct GameState: Codable, Equatable, Sendable {
     }
 
     /// XP for doing the quest once now. Custom tasks share a daily limit, so levels can't be farmed with them.
+    /// For a sport this is the most it can still give today.
     public func reward(for quest: Quest, on day: DayKey) -> Int {
         guard quest.isCustom else { return quest.xp }
+        if quest.kind == .sport { return max(0, SportSession.dailyXPLimit - sportXP(on: day)) }
         let earned = completions.reduce(0) {
-            $0 + ($1.day == day && $1.questID.hasPrefix(CustomQuest.idPrefix) ? $1.xp : 0)
+            $0 + ($1.day == day && $1.session == nil && $1.questID.hasPrefix(CustomQuest.idPrefix) ? $1.xp : 0)
         }
         return min(quest.xp, max(0, CustomQuest.dailyXPLimit - earned))
     }

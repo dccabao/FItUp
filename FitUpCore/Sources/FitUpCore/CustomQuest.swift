@@ -19,7 +19,7 @@ public struct CustomQuest: Codable, Hashable, Identifiable, Sendable {
     public static let maxCount = 30
     public static let maxTitleLength = 60
     public static let xpRange = 5...50
-    /// XP that all custom tasks together can give in a day.
+    /// XP that all custom tasks together, without sports, can give in a day.
     public static let dailyXPLimit = 100
     public static let targetRange = 1...10
     public static let stepSecondsRange = 5...1800
@@ -39,6 +39,8 @@ public struct CustomQuest: Codable, Hashable, Identifiable, Sendable {
     public var reminder: TimeOfDay?
     /// With steps it opens as a guided routine. Without steps it is one tap.
     public var steps: [CustomStep]
+    /// Set for a sport, which earns XP by minutes and effort in place of `xp`.
+    public internal(set) var sport: Sport?
 
     public init(
         title: String = "", detail: String = "", symbol: String = "star.fill", xp: Int = 20, target: Int = 1,
@@ -64,11 +66,11 @@ public struct CustomQuest: Codable, Hashable, Identifiable, Sendable {
         q.title = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxTitleLength))
         q.detail = detail.trimmingCharacters(in: .whitespacesAndNewlines)
         q.xp = xp.clamped(to: Self.xpRange)
-        q.target = oneTime ? 1 : target.clamped(to: Self.targetRange)
+        q.target = oneTime || sport != nil ? 1 : target.clamped(to: Self.targetRange)
         q.weekdays = weekdays.intersection(1...7)
         // Every day is stored as empty, which needs one reminder instead of seven.
         if oneTime || q.weekdays.count == 7 { q.weekdays = [] }
-        q.steps = steps.compactMap { step in
+        q.steps = sport != nil ? [] : steps.compactMap { step in
             let name = step.name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { return nil }
             return CustomStep(id: step.id, name: name, seconds: step.seconds.clamped(to: Self.stepSecondsRange))
@@ -79,7 +81,7 @@ public struct CustomQuest: Codable, Hashable, Identifiable, Sendable {
     var quest: Quest {
         let routine = steps.map { ExerciseStep($0.name, dose: Self.duration($0.seconds), cue: "", seconds: $0.seconds) }
         return Quest(
-            id: id, title: title, detail: detail, symbol: symbol, kind: routine.isEmpty ? .habit : .routine(routine),
+            id: id, title: title, detail: detail, symbol: symbol, kind: sport != nil ? .sport : routine.isEmpty ? .habit : .routine(routine),
             stage: 1, xp: xp, target: target, weekdays: weekdays, oneTime: oneTime, reminder: reminder)
     }
 
