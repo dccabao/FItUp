@@ -4,6 +4,7 @@ public enum HeroPose: CaseIterable, Sendable { case idle, breathe, walk, windup,
 public struct HeroLook: Hashable, Sendable {
     public var heroClass: HeroClass
     public var gear: [ItemSlot: Rarity]
+    public var style = HeroStyle()
 
     public init(heroClass: HeroClass, gear: [ItemSlot: Rarity] = [:]) {
         self.heroClass = heroClass
@@ -13,8 +14,10 @@ public struct HeroLook: Hashable, Sendable {
 
 extension Adventure {
     public var look: HeroLook {
-        HeroLook(heroClass: heroClass, gear: Dictionary(
+        var look = HeroLook(heroClass: heroClass, gear: Dictionary(
             uniqueKeysWithValues: ItemSlot.allCases.compactMap { slot in item(in: slot).map { (slot, $0.rarity) } }))
+        look.style = wardrobe.style
+        return look
     }
 }
 
@@ -32,8 +35,16 @@ public enum HeroArt {
     /// With a job, the hero holds that job's tool in place of the weapon.
     public static func image(_ look: HeroLook, _ pose: HeroPose, job: LifeSkill? = nil) -> PixelImage {
         var image = PixelImage(width: width, height: height)
-        let cloth = clothColors(look.heroClass)
+        var cloth = clothColors(look.heroClass)
+        if let dye = look.style.cloth { (cloth["d"], cloth["D"]) = (dye.main, dye.dark) }
+        if let hair = look.style.hair { cloth["h"] = hair }
         let p = Placement(pose, ranged: job == nil && look.heroClass.isRanged)
+
+        if let (pet, colors) = look.style.pet {
+            // Hops along a little, and stays on the ground otherwise.
+            let hop = pose == .breathe || pose == .walk || pose == .win ? 1 : 0
+            image.draw(pet, x: 6, y: 34 - pet.height - hop, colors: colors)
+        }
 
         var legs = cloth
         if let boots = look.gear[.boots] {

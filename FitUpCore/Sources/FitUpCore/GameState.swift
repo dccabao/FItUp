@@ -216,6 +216,7 @@ public struct GameState: Codable, Equatable, Sendable {
     public mutating func advanceStage(today: DayKey, calendar: Calendar) -> Bool {
         guard gate(today: today, calendar: calendar) == .ready else { return false }
         stage += 1
+        adventure?.wardrobe.pulls += Wardrobe.stagePulls
         // Today already counted for the old stage.
         stageStarted = today.adding(1, calendar: calendar)
         return true

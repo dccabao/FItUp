@@ -11,12 +11,15 @@
 - **Life skills.** Send the hero logging or mining. The run waits meanwhile, which fits a boss that is still too strong. Time away counts up to 12 hours.
 - **Steps.** Core Motion's pedometer, so no HealthKit, watch or paid Apple account. A chest every 1,000 steps, 5 at most.
 
+- **Pulls.** Each cleared day gives a pull, and every seventh one gives 2 more. A new level gives one, once a day at most, and a new stage gives 3. Pulls give looks only: outfit colors, hair, pets and titles. Odds are 60/27/10/3, with an epic or better within 10 pulls and a legendary within 40. Duplicates become shards, which craft any look.
+
 ## Guard rails
 
 - Steps, tasks and idle XP all have a daily limit.
 - Custom tasks give XP only, up to 100 a day together.
 - On high-pain or warning-sign days, exercise and steps give the hero nothing. A check-in gives rest rewards instead.
 - An undone task never pays twice.
+- Pulls can't be bought, never expire and never give power.
 
 ## Art
 
@@ -24,4 +27,4 @@ Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero
 
 ## Later
 
-Fishing, cooking, more gear sets, sounds. Multiplayer needs a server and accounts. The paused daily run and pulls on `claude/project-thread-lvoihg` can join this: this weekly run takes the place of the daily one, and pulls can give cosmetics.
+Fishing, cooking, more gear sets, sounds. Multiplayer needs a server and accounts.
