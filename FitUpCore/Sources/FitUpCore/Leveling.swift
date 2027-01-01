@@ -15,7 +15,8 @@ public struct LevelProgress: Equatable, Sendable {
         xpForNext = Self.cost(of: level)
     }
 
-    static func cost(of level: Int) -> Int { 100 + 25 * (level - 1) }
+    /// Levels off at 500, so a steady player reaches level 100 in months instead of years.
+    static func cost(of level: Int) -> Int { min(500, 100 + 25 * (level - 1)) }
 
     public var fraction: Double { Double(xpIntoLevel) / Double(xpForNext) }
 

@@ -19,6 +19,15 @@ import Testing
     }
 }
 
+@Test func upgradesGlowInSteps() {
+    func look(_ glow: Int) -> HeroLook { HeroLook(heroClass: .warrior, gear: [.weapon: .epic], glow: glow > 0 ? [.weapon: glow] : [:]) }
+    let images = (0...3).map { HeroArt.image(look($0), .idle).pixels }
+    #expect(Set(images.dropLast()).count == 3)
+    #expect(HeroArt.image(look(3), .idle, shine: true).pixels != images[3])
+    // The glow never covers the hero.
+    for index in images[0].indices where images[0][index] != nil { #expect(images[2][index] == images[0][index]) }
+}
+
 @Test func everyItemShowsInEveryPose() {
     for heroClass in HeroClass.allCases {
         for pose in HeroPose.allCases {
@@ -48,6 +57,20 @@ func drawSheet() throws {
 let monsters = EnemyKind.allCases.map { EnemyArt.image($0, frame: 0) }
     for start in stride(from: 0, to: monsters.count, by: 7) { rows.append(Array(monsters[start..<min(start + 7, monsters.count)])) }
     rows.append([.hurt, .shadow].map { EnemyArt.image(.emberDragon, frame: 1, style: $0) })
+    for shine in [false, true] {
+        rows.append(HeroPose.allCases.enumerated().map { i, pose in
+            let rarity = Rarity(rawValue: i % 5)!
+            return HeroArt.image(HeroLook(
+                heroClass: HeroClass.allCases[i % 5], gear: Dictionary(uniqueKeysWithValues: ItemSlot.allCases.map { ($0, rarity) }),
+                glow: shine ? [.weapon: 3, .wings: 2, .chest: 1, .helmet: 1] : [:]), pose, shine: shine)
+        })
+    }
+    for heroClass in [HeroClass.mage, .engineer, .monk, .ranger] {
+        rows.append(HeroPose.allCases.map { pose in
+            HeroArt.image(HeroLook(heroClass: heroClass, gear: [.weapon: .mythic, .cape: .epic, .wings: heroClass == .mage ? .mythic : .epic, .helmet: .legendary]), pose)
+        })
+    }
+    rows.append(NumberArt.Style.allCases.map { NumberArt.image($0 == .miss ? "MISS" : "1234567890K".prefix($0 == .normal ? 8 : 5) + "", $0) } + [NumberArt.burst])
     let plain = HeroLook(heroClass: .mage, gear: [.chest: .rare, .boots: .rare])
     rows.append(LifeSkill.allCases.flatMap { job in
         [HeroArt.image(plain, .windup, job: job), HeroArt.image(plain, .strike, job: job), JobArt.image(job)]

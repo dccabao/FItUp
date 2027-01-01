@@ -49,6 +49,10 @@ struct HeroView: View {
                 if store.state.canSpecialize { SpecializationCard(hero: hero) }
                 if let offer = store.state.boostOffer { BoostCard(offer: offer) }
                 GearCard(hero: hero) { slot = $0 }
+                if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {
+                    StarsCard(hero: hero)
+                }
+                SkillsCard(hero: hero)
                 CampCard(hero: hero)
                 TrailCard(hero: hero)
                 if !hero.boosts.isEmpty { RunBoostsCard(hero: hero) }
@@ -66,6 +70,7 @@ extension Rarity {
         case .rare: .sky
         case .epic: .violet
         case .legendary: .ember
+        case .mythic: .accentColor
         }
     }
 }
@@ -175,13 +180,13 @@ private struct BattleCard: View {
                 VStack(alignment: .leading, spacing: 8) { name(level); floor(.leading) }
             }
             BattleScene()
-            if hero.activity == .fighting {
+            if hero.activity.skill == nil {
                 let weak = hero.enemy.weakTo.map(\.title).joined(separator: " and ")
                 Text("\(hero.area.title). \(hero.enemy.isDragon ? "A rare dragon! " : "")\(hero.enemy.title) is weak to \(weak).")
                     .font(.subheadline.bold())
             }
             Picker("What your hero does", selection: Binding { hero.activity } set: { job in store.update { $0.send(to: job) } }) {
-                ForEach(Activity.allCases) { Text($0.title).tag($0) }
+                ForEach(Activity.allCases.filter { $0 != .tower || store.state.isEndgame || hero.inTower }) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             status(level: level, stuck: stuck)
@@ -196,13 +201,17 @@ private struct BattleCard: View {
             MeterBar(fraction: skill.fraction)
             Text("\(job.title) level \(skill.level). The run waits on floor \(hero.floor) until your hero is back.")
                 .font(.subheadline).foregroundStyle(.secondary)
-        } else if hero.isBossFloor {
+        } else if hero.isBossFight {
             let ready = hero.bossReadiness(level: level)
             MeterBar(fraction: ready, color: stuck ? .ember : .accentColor)
             Text(stuck
                 ? "The \(hero.enemy.title) is too strong, \(Int(ready * 100))% ready. Every real task lands a strike, even a glass of water. Send your hero to gather while you wait."
                 : "Boss fight! Your hero can win this one.")
                 .font(.subheadline)
+            if hero.inTower {
+                Text("Every \(Adventure.towerChestEvery)th floor has a chest, and every \(Adventure.towerMythicEvery)th holds a mythic item. The tower never resets and never ends.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
         } else {
             MeterBar(fraction: hero.progress)
             Text("Next boss on floor \((hero.floor / Adventure.bossEvery + 1) * Adventure.bossEvery). Your hero keeps fighting while the app is closed.")
@@ -215,15 +224,19 @@ private struct BattleCard: View {
             Text("LEVEL \(level)").font(.caption.bold()).foregroundStyle(Color.accentColor)
             Text(hero.title(level: level)).font(.title2.bold()).fontDesign(.rounded)
             Label("\(hero.power(level: level)) power", systemImage: "bolt.fill").font(.subheadline.monospacedDigit())
+            Label("\(hero.critChance(level: level))% crit, \(hero.critDamage(level: level))% damage", systemImage: "scope")
+                .font(.subheadline.monospacedDigit())
         }
         .accessibilityElement(children: .combine)
     }
 
     private func floor(_ alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
-            Text("Floor \(hero.floor)").font(.title3.bold().monospacedDigit())
-            Text("Best \(hero.bestFloor)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-            Text("New run every Monday").font(.caption).foregroundStyle(.secondary)
+            Text(hero.inTower ? "Tower \(hero.towerFloor)" : "Floor \(hero.floor)").font(.title3.bold().monospacedDigit())
+            if !hero.inTower {
+                Text("Best \(hero.bestFloor)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                Text("New run every Monday").font(.caption).foregroundStyle(.secondary)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -257,6 +270,54 @@ private struct RunBoostsCard: View {
             CardTitle("Boosts this run")
             ForEach(Array(hero.boosts.enumerated()), id: \.offset) { _, boost in
                 Label("\(boost.title): \(boost.detail)", systemImage: boost.symbol).font(.subheadline)
+            }
+        }
+        .cardStyle()
+    }
+}
+
+// MARK: Skills
+
+private struct SkillsCard: View {
+    @Environment(GameStore.self) private var store
+    let hero: Adventure
+
+    var body: some View {
+        let level = store.state.level.level
+        VStack(alignment: .leading, spacing: 12) {
+            CardTitle("Skills")
+            ForEach(hero.heroClass.skills) { skill in
+                let open = skill.level <= level
+                ChoiceRow(symbol: open ? skill.symbol : "lock.fill", title: skill.name,
+                          detail: open ? skill.bonuses.summary : "Opens at level \(skill.level). \(skill.bonuses.summary)",
+                          color: open ? .accentColor : .secondary)
+                    .accessibilityElement(children: .combine)
+            }
+            Text("Your hero casts these by itself in fights.").font(.footnote).foregroundStyle(.secondary)
+        }
+        .cardStyle()
+    }
+}
+
+// MARK: Endgame
+
+private struct StarsCard: View {
+    @Environment(GameStore.self) private var store
+    let hero: Adventure
+
+    var body: some View {
+        let free = hero.freeStars(level: store.state.level.level)
+        VStack(alignment: .leading, spacing: 12) {
+            CardTitle("Stars")
+            Text(free > 0 ? "^[\(free) star](inflect: true) to spend" : "Each new level gives one more star.")
+                .font(.subheadline).foregroundStyle(.secondary)
+            ForEach(StarPerk.allCases) { perk in
+                Button { store.update { $0.spendStar(on: perk) } } label: {
+                    ChoiceRow(symbol: perk.symbol, title: "\(perk.title) \(hero.stars(in: perk))",
+                              detail: "\(perk.bonuses.summary) for each star", color: .ember)
+                }
+                .buttonStyle(.plain)
+                .disabled(free == 0)
             }
         }
         .cardStyle()
@@ -348,6 +409,7 @@ private struct ItemRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name(for: hero.heroClass)).font(.subheadline.bold())
                 Text("\(item.rarity.title), \(item.power) power").font(.caption).foregroundStyle(item.rarity.color)
+                if !item.bonuses.summary.isEmpty { Text(item.bonuses.summary).font(.caption) }
                 if !hero.isEquipped(item), change != 0 {
                     Text(change > 0 ? "+\(change) stronger" : "\(-change) weaker").font(.caption.bold())
                         .foregroundStyle(change > 0 ? Color.accentColor : .secondary)
@@ -391,7 +453,7 @@ private struct GearCard: View {
                                         .font(.caption).foregroundStyle(item.rarity.color)
                                 } else {
                                     Text("No \(slot.title.lowercased()) yet").font(.subheadline.bold())
-                                    Text("Bosses drop it").font(.caption).foregroundStyle(.secondary)
+                                    Text(slot == .wings ? "Dragons drop them" : "Bosses drop it").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                             .multilineTextAlignment(.leading)
@@ -412,7 +474,7 @@ private struct GearCard: View {
                 }
             }
             if let next = ItemSlot.allCases.filter({ hero.item(in: $0) != nil }).min(by: { hero.upgradeLevel($0) < hero.upgradeLevel($1) }) {
-                Text("Crafting: the next \(next.title.lowercased()) upgrade needs \(cost(next)).")
+                Text("Upgrades glow from +5, brighter at +10, and pulse at +15. Crafting: the next \(next.title.lowercased()) upgrade needs \(cost(next)).")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

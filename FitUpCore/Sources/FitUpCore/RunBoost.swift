@@ -1,6 +1,6 @@
 /// A bonus picked during the weekly run. It lasts until the run ends.
 public enum RunBoost: String, CaseIterable, Identifiable, Sendable {
-    case sharpEdge, bossBreaker, longStride, bigBattery, busyCamp
+    case sharpEdge, keenEye, bossBreaker, longStride, bigBattery, busyCamp
     case tidalFlask, looseJoints, luckyCoin, trophyHunter
 
     public var id: Self { self }
@@ -8,6 +8,7 @@ public enum RunBoost: String, CaseIterable, Identifiable, Sendable {
     public var title: String {
         switch self {
         case .sharpEdge: "Sharp Edge"
+        case .keenEye: "Keen Eye"
         case .bossBreaker: "Boss Breaker"
         case .longStride: "Long Stride"
         case .bigBattery: "Big Battery"
@@ -31,6 +32,7 @@ public enum RunBoost: String, CaseIterable, Identifiable, Sendable {
     public var symbol: String {
         switch self {
         case .sharpEdge: "bolt.fill"
+        case .keenEye: "scope"
         case .bossBreaker: "hammer.fill"
         case .longStride: "hare.fill"
         case .bigBattery: "battery.100percent.bolt"
@@ -48,6 +50,7 @@ public enum RunBoost: String, CaseIterable, Identifiable, Sendable {
     var bonuses: Bonuses {
         switch self {
         case .sharpEdge: Bonuses(power: 20)
+        case .keenEye: Bonuses(crit: 15, critDamage: 20)
         case .bossBreaker: Bonuses(boss: 30)
         case .longStride: Bonuses(speed: 40)
         case .bigBattery: Bonuses(charge: 30)

@@ -180,7 +180,7 @@ final class GameStore {
 
     // MARK: Hero
 
-    var heroNeedsYou: Bool { state.boostOffer != nil || state.canSpecialize }
+    var heroNeedsYou: Bool { state.boostOffer != nil || state.canSpecialize || (state.adventure?.freeStars(level: state.level.level) ?? 0) > 0 }
 
     /// Moves the hero up to now. Time is replayed from the last save, so only real events need a new one.
     func syncAdventure() {

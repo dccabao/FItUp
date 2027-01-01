@@ -1,5 +1,5 @@
 public enum Rarity: Int, CaseIterable, Codable, Comparable, Sendable {
-    case common, rare, epic, legendary
+    case common, rare, epic, legendary, mythic
 
     public var title: String {
         switch self {
@@ -7,16 +7,18 @@ public enum Rarity: Int, CaseIterable, Codable, Comparable, Sendable {
         case .rare: "Rare"
         case .epic: "Epic"
         case .legendary: "Legendary"
+        case .mythic: "Mythic"
         }
     }
 
-    /// Chance out of 100 before loot luck.
+    /// Chance out of 100 before loot luck. Mythic items only come from the tower.
     public var percent: Int {
         switch self {
         case .common: 60
         case .rare: 27
         case .epic: 10
         case .legendary: 3
+        case .mythic: 0
         }
     }
 
@@ -26,6 +28,7 @@ public enum Rarity: Int, CaseIterable, Codable, Comparable, Sendable {
         case .rare: 1.3
         case .epic: 1.7
         case .legendary: 2.2
+        case .mythic: 3
         }
     }
 
@@ -36,6 +39,7 @@ public enum Rarity: Int, CaseIterable, Codable, Comparable, Sendable {
         case .rare: "Ironbound"
         case .epic: "Duskhorn"
         case .legendary: "Sunforged"
+        case .mythic: "Starborn"
         }
     }
 
@@ -54,7 +58,7 @@ public enum Rarity: Int, CaseIterable, Codable, Comparable, Sendable {
 }
 
 public enum ItemSlot: String, CaseIterable, Codable, Identifiable, Sendable {
-    case weapon, helmet, chest, gloves, boots
+    case weapon, helmet, chest, gloves, boots, cape, wings
     public var id: Self { self }
     public var title: String { rawValue.capitalized }
 }
