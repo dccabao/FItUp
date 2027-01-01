@@ -4,6 +4,7 @@ Eff it. Get fit. A SwiftUI habit game for iPhone: daily quests, reminders, XP, s
 
 - `FitUp.xcodeproj`: the iPhone app, iOS 18 or later. Open it in Xcode 16 or later, pick your team under Signing, and run.
 - `FitUpCore`: game rules and reminder planning, no UI. Run `swift test` inside it.
+- `scripts/install.sh`: builds the app and puts it on your iPhone, over cable or Wi-Fi. Progress is kept.
 - Player days roll over at 4 AM, and a streak forgives one missed day in any 7.
 - Data stays on the phone.
 
