@@ -83,17 +83,31 @@ struct TaskEditor: View {
 
     private var ideas: some View {
         Section {
-            Menu("Start from an idea", systemImage: "lightbulb.fill") {
+            Menu {
                 ForEach(CustomQuest.templates) { idea in
                     Button(idea.title, systemImage: idea.symbol) { start(from: idea) }
                 }
+            } label: {
+                menuLabel("Start from an idea", symbol: "lightbulb.fill")
             }
-            Menu("Add a sport", systemImage: "sportscourt.fill") {
+            Menu {
                 ForEach(Sport.allCases) { sport in
                     Button(sport.title, systemImage: sport.symbol) { start(from: CustomQuest(sport: sport)) }
                 }
+            } label: {
+                menuLabel("Add a sport", symbol: "sportscourt.fill")
             }
         }
+    }
+
+    /// Without the frame only the words open the menu, not the rest of the row.
+    private func menuLabel(_ title: String, symbol: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol).frame(minWidth: 26).accessibilityHidden(true)
+            // A plain label gets cut off here at large text sizes.
+            Text(title).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contentShape(.rect)
     }
 
     private func start(from idea: CustomQuest) {
