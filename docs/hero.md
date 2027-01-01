@@ -11,6 +11,9 @@
 - **Life skills.** Send the hero logging or mining. The run waits meanwhile, which fits a boss that is still too strong. Time away counts up to 12 hours.
 - **Steps.** Core Motion's pedometer, so no HealthKit, watch or paid Apple account. A chest every 1,000 steps, 5 at most.
 
+- **Endgame, from level 100.** The endless tower is a separate climb of bosses and dragons that never resets. It uses the same strikes, so real tasks still decide how far the hero gets. Every fifth floor drops an epic item, and every tenth a mythic one, a fifth rarity found nowhere else. Every level from 100 on gives a star for a permanent bonus.
+- **Level curve.** A level costs 500 XP at most, which puts level 100 at about 46,000 XP: under 8 months at 200 XP a day. Saves can only move up from this.
+
 ## Guard rails
 
 - Steps, tasks and idle XP all have a daily limit.

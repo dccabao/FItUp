@@ -80,13 +80,13 @@ struct BattleScene: View {
         if let job = hero.activity.skill { return drawJob(job, hero: hero, time: time, in: context) }
 
         // How far into the current enemy. The first part of each one is the walk to it.
-        let enemies = hero.isBossFloor ? 1 : Double(Adventure.enemiesPerFloor)
-        let total = hero.progress * enemies
+        let enemies = hero.isBossFight ? 1 : Double(Adventure.enemiesPerFloor)
+        let total = hero.fightProgress * enemies
         let fight = total.truncatingRemainder(dividingBy: 1)
         let walkPart = 0.3
         let walked = stuck ? 1 : min(1, fight / walkPart)
         let walking = walked < 1
-        let steps = Double(hero.floor * Adventure.enemiesPerFloor) + total.rounded(.down) + walked
+        let steps = Double((hero.inTower ? hero.towerFloor : hero.floor) * Adventure.enemiesPerFloor) + total.rounded(.down) + walked
         let gap: CGFloat = 64
         backdrop(hero.area, distance: reduceMotion ? 0 : steps * gap, in: context)
 
@@ -99,7 +99,7 @@ struct BattleScene: View {
             else if (0.7..<0.9).contains(beat) { .strike }
             else { beat < 0.25 ? .idle : .breathe }
         // Where the enemy stands. Every melee weapon reaches about 42 pixels when the hero lunges.
-        let near: CGFloat = hero.isBossFloor ? 62 : 64
+        let near: CGFloat = hero.isBossFight ? 62 : 64
         let blow = hitsBack ? sin((beat - 0.15) / 0.25 * .pi) : 0
         let look = hero.look
         let enemyHit = look.heroClass.isRanged ? (0.82..<0.95).contains(beat) : (0.72..<0.88).contains(beat)
@@ -138,7 +138,7 @@ struct BattleScene: View {
 
         guard !walking else { return }
         let health = stuck ? 1 : 1 - (fight - walkPart) / (1 - walkPart)
-        let barWidth: CGFloat = hero.isBossFloor ? 36 : 22
+        let barWidth: CGFloat = hero.isBossFight ? 36 : 22
         let bar = CGRect(x: near + (body.width - barWidth) / 2, y: 4, width: barWidth, height: 3)
         context.fill(Path(bar), with: .color(.black.opacity(0.5)))
         context.fill(Path(CGRect(x: bar.minX, y: bar.minY, width: bar.width * health, height: bar.height)), with: .color(.red))

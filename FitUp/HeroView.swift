@@ -49,6 +49,9 @@ struct HeroView: View {
                 if store.state.canSpecialize { SpecializationCard(hero: hero) }
                 if let offer = store.state.boostOffer { BoostCard(offer: offer) }
                 GearCard(hero: hero) { slot = $0 }
+                if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {
+                    StarsCard(hero: hero)
+                }
                 CampCard(hero: hero)
                 TrailCard(hero: hero)
                 if !hero.boosts.isEmpty { RunBoostsCard(hero: hero) }
@@ -66,6 +69,7 @@ extension Rarity {
         case .rare: .sky
         case .epic: .violet
         case .legendary: .ember
+        case .mythic: .accentColor
         }
     }
 }
@@ -175,13 +179,13 @@ private struct BattleCard: View {
                 VStack(alignment: .leading, spacing: 8) { name(level); floor(.leading) }
             }
             BattleScene()
-            if hero.activity == .fighting {
+            if hero.activity.skill == nil {
                 let weak = hero.enemy.weakTo.map(\.title).joined(separator: " and ")
                 Text("\(hero.area.title). \(hero.enemy.isDragon ? "A rare dragon! " : "")\(hero.enemy.title) is weak to \(weak).")
                     .font(.subheadline.bold())
             }
             Picker("What your hero does", selection: Binding { hero.activity } set: { job in store.update { $0.send(to: job) } }) {
-                ForEach(Activity.allCases) { Text($0.title).tag($0) }
+                ForEach(Activity.allCases.filter { $0 != .tower || store.state.isEndgame || hero.inTower }) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             status(level: level, stuck: stuck)
@@ -196,13 +200,17 @@ private struct BattleCard: View {
             MeterBar(fraction: skill.fraction)
             Text("\(job.title) level \(skill.level). The run waits on floor \(hero.floor) until your hero is back.")
                 .font(.subheadline).foregroundStyle(.secondary)
-        } else if hero.isBossFloor {
+        } else if hero.isBossFight {
             let ready = hero.bossReadiness(level: level)
             MeterBar(fraction: ready, color: stuck ? .ember : .accentColor)
             Text(stuck
                 ? "The \(hero.enemy.title) is too strong, \(Int(ready * 100))% ready. Every real task lands a strike, even a glass of water. Send your hero to gather while you wait."
                 : "Boss fight! Your hero can win this one.")
                 .font(.subheadline)
+            if hero.inTower {
+                Text("Every \(Adventure.towerChestEvery)th floor has a chest, and every \(Adventure.towerMythicEvery)th holds a mythic item. The tower never resets and never ends.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
         } else {
             MeterBar(fraction: hero.progress)
             Text("Next boss on floor \((hero.floor / Adventure.bossEvery + 1) * Adventure.bossEvery). Your hero keeps fighting while the app is closed.")
@@ -221,9 +229,11 @@ private struct BattleCard: View {
 
     private func floor(_ alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
-            Text("Floor \(hero.floor)").font(.title3.bold().monospacedDigit())
-            Text("Best \(hero.bestFloor)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-            Text("New run every Monday").font(.caption).foregroundStyle(.secondary)
+            Text(hero.inTower ? "Tower \(hero.towerFloor)" : "Floor \(hero.floor)").font(.title3.bold().monospacedDigit())
+            if !hero.inTower {
+                Text("Best \(hero.bestFloor)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                Text("New run every Monday").font(.caption).foregroundStyle(.secondary)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -257,6 +267,31 @@ private struct RunBoostsCard: View {
             CardTitle("Boosts this run")
             ForEach(Array(hero.boosts.enumerated()), id: \.offset) { _, boost in
                 Label("\(boost.title): \(boost.detail)", systemImage: boost.symbol).font(.subheadline)
+            }
+        }
+        .cardStyle()
+    }
+}
+
+// MARK: Endgame
+
+private struct StarsCard: View {
+    @Environment(GameStore.self) private var store
+    let hero: Adventure
+
+    var body: some View {
+        let free = hero.freeStars(level: store.state.level.level)
+        VStack(alignment: .leading, spacing: 12) {
+            CardTitle("Stars")
+            Text(free > 0 ? "^[\(free) star](inflect: true) to spend" : "Each new level gives one more star.")
+                .font(.subheadline).foregroundStyle(.secondary)
+            ForEach(StarPerk.allCases) { perk in
+                Button { store.update { $0.spendStar(on: perk) } } label: {
+                    ChoiceRow(symbol: perk.symbol, title: "\(perk.title) \(hero.stars(in: perk))",
+                              detail: "\(perk.bonuses.summary) for each star", color: .ember)
+                }
+                .buttonStyle(.plain)
+                .disabled(free == 0)
             }
         }
         .cardStyle()

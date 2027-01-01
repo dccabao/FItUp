@@ -9,6 +9,8 @@ public enum LifeSkill: String, CaseIterable, Codable, Identifiable, Sendable {
 /// What the hero does by itself right now.
 public enum Activity: String, CaseIterable, Codable, Identifiable, Sendable {
     case fighting, logging, mining
+    /// The endless tower, open from the endgame level.
+    case tower
     public var id: Self { self }
     public var title: String { rawValue.capitalized }
     public var skill: LifeSkill? { LifeSkill(rawValue: rawValue) }
@@ -97,6 +99,10 @@ public struct Adventure: Codable, Equatable, Sendable {
     var gathered: [String: Double] = [:]
     var lastItem = 0
     var days: [HeroDay] = []
+    /// Next tower floor. It never resets.
+    public internal(set) var towerFloor = 1
+    var towerProgress = 0.0
+    var stars: [String: Int] = [:]
     /// How many of each monster were beaten, by its raw value.
     var beaten: [String: Int] = [:]
     public internal(set) var lastSeen: Date
@@ -133,6 +139,9 @@ public struct Adventure: Codable, Equatable, Sendable {
         activity = try c.decodeIfPresent(Activity.self, forKey: .activity) ?? .fighting
         gathered = try c.decodeIfPresent([String: Double].self, forKey: .gathered) ?? [:]
         lastItem = try c.decodeIfPresent(Int.self, forKey: .lastItem) ?? bag.map(\.id).max() ?? 0
+        towerFloor = try c.decodeIfPresent(Int.self, forKey: .towerFloor) ?? 1
+        towerProgress = try c.decodeIfPresent(Double.self, forKey: .towerProgress) ?? 0
+        stars = try c.decodeIfPresent([String: Int].self, forKey: .stars) ?? [:]
         beaten = try c.decodeIfPresent([String: Int].self, forKey: .beaten) ?? [:]
         days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
     }
@@ -154,6 +163,10 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     public var boosts: [RunBoost] { picks.compactMap(RunBoost.init) }
     public var isBossFloor: Bool { floor.isMultiple(of: Self.bossEvery) }
+    /// One big enemy, in the run or in the tower.
+    public var isBossFight: Bool { inTower || isBossFloor }
+    /// Progress of whatever fight is on the screen, from 0 to 1.
+    public var fightProgress: Double { inTower ? towerProgress : progress }
     var bossesBeaten: Int { (floor - 1) / Self.bossEvery }
 
     /// Nil until it is chosen at the class change level.
@@ -168,7 +181,7 @@ public struct Adventure: Codable, Equatable, Sendable {
     }
 
     func bonuses(level: Int) -> Bonuses {
-        var total = boosts.map(\.bonuses).reduce(heroClass.bonuses, +)
+        var total = boosts.map(\.bonuses).reduce(heroClass.bonuses + starBonuses, +)
         if let spec = specialization(level: level) {
             total = total + spec.bonuses
             if level >= HeroClass.advancedLevel { total = total + HeroClass.advancedBonus }
@@ -186,12 +199,12 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     /// Seconds the hero needs for this boss.
     func bossTime(level: Int) -> Double {
-        10 * enemyHealth * enemy.toughness(against: heroClass) / (Double(power(level: level)) * (1 + Double(bonuses(level: level).boss) / 100))
+        (inTower ? towerHealth : 10 * enemyHealth) * enemy.toughness(against: heroClass) / (Double(power(level: level)) * (1 + Double(bonuses(level: level).boss) / 100))
     }
 
     /// Strike seconds still missing to beat this boss. Zero when the hero can win.
     func chargeMissing(level: Int) -> Double {
-        isBossFloor ? max(0, bossTime(level: level) - Self.bossSeconds - charge) : 0
+        isBossFight ? max(0, bossTime(level: level) - Self.bossSeconds - charge) : 0
     }
 
     /// True when the boss is too strong for now. Real tasks, levels and gear fix that.
@@ -209,6 +222,7 @@ public struct Adventure: Codable, Equatable, Sendable {
             gather(skill, seconds, level: level)
             return []
         }
+        if inTower { return climb(seconds, level: level) }
         var events: [AdventureEvent] = []
         var left = seconds
         while left > 0 {
@@ -230,7 +244,8 @@ public struct Adventure: Codable, Equatable, Sendable {
             if isBossFloor {
                 charge -= max(0, bossTime(level: level) - Self.bossSeconds)
                 beaten[enemy.rawValue, default: 0] += 1
-                events.append(.bossBeaten(floor: floor, loot: dropLoot(luck: bonuses(level: level).luck)))
+                events.append(.bossBeaten(floor: floor, loot: dropLoot(
+                    luck: bonuses(level: level).luck, floor: floor, atLeast: enemy.isDragon ? .rare : .common)))
             } else {
                 for number in 0..<Self.enemiesPerFloor { beaten[enemy(number: number).rawValue, default: 0] += 1 }
             }
@@ -269,7 +284,7 @@ public struct Adventure: Codable, Equatable, Sendable {
     public func isEquipped(_ item: Item) -> Bool { equipped[item.slot.rawValue] == item.id }
     public func upgradeLevel(_ slot: ItemSlot) -> Int { upgrades[slot.rawValue] ?? 0 }
 
-    private mutating func dropLoot(luck: Int) -> Item {
+    mutating func dropLoot(luck: Int, floor: Int, atLeast: Rarity) -> Item {
         let number = lastItem + 1
         // Empty slots fill first, so a new hero gets a full outfit quickly.
         let empty = ItemSlot.allCases.filter { item(in: $0) == nil }
@@ -277,7 +292,7 @@ public struct Adventure: Codable, Equatable, Sendable {
         let usual = roll("usual.\(number)") < 0.5 ? [area.bossLoot] : ItemSlot.allCases
         let pool = empty.isEmpty ? usual : empty
         let slot = pool[Int(roll("slot.\(number)") * Double(pool.count))]
-        let loot = Item(id: number, slot: slot, rarity: max(.pick(roll("rarity.\(number)"), luck: luck), enemy.isDragon ? .rare : .common), floor: floor)
+        let loot = Item(id: number, slot: slot, rarity: max(.pick(roll("rarity.\(number)"), luck: luck), atLeast), floor: floor)
         add(loot)
         return loot
     }
@@ -380,7 +395,10 @@ extension GameState {
     }
 
     public mutating func salvage(_ item: Item) { adventure?.salvage(item) }
-    public mutating func send(to activity: Activity) { adventure?.activity = activity }
+    public mutating func send(to activity: Activity) {
+        guard activity != .tower || isEndgame else { return }
+        adventure?.activity = activity
+    }
 
     @discardableResult
     public mutating func upgrade(_ slot: ItemSlot) -> Bool {

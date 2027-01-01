@@ -129,10 +129,11 @@ public enum EnemyKind: String, CaseIterable, Identifiable, Sendable {
 extension Adventure {
     static let dragonChance = 0.2
 
-    public var area: Area { Area.allCases[(floor - 1) / Self.bossEvery % Area.allCases.count] }
+    public var area: Area { inTower ? towerArea : Area.allCases[(floor - 1) / Self.bossEvery % Area.allCases.count] }
 
     /// The monster the hero is fighting now.
     public var enemy: EnemyKind {
+        if inTower { return towerEnemy }
         guard isBossFloor else { return enemy(number: Int(progress * Double(Self.enemiesPerFloor))) }
         // The same floor keeps its boss all week. The first boss is never a dragon.
         let isDragon = floor > Self.bossEvery && roll("dragon.\(week.year)-\(week.month)-\(week.day).\(floor)") < Self.dragonChance

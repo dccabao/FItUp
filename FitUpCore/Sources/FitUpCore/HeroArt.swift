@@ -135,6 +135,7 @@ public enum HeroArt {
         case .rare: (0x9FB0C8, 0x66748F, 0xE6EEF8)
         case .epic: (0x8A4FC0, 0x57308A, 0xE0A6FF)
         case .legendary: (0xF0B030, 0xB9741C, 0xFFF1A8)
+        case .mythic: (0x3C4FB8, 0x232C78, 0x8FF5EE)
         }
     }
 
@@ -142,7 +143,7 @@ public enum HeroArt {
         _ rarity: Rarity, main: Character = "a", dark: Character = "b", light: Character = "c"
     ) -> [Character: UInt32] {
         let t = tones(rarity)
-        return [main: t.main, dark: t.dark, light: t.light, "l": rarity == .legendary ? 0xFF6A3D : t.light]
+        return [main: t.main, dark: t.dark, light: t.light, "l": rarity == .legendary ? 0xFF6A3D : rarity == .mythic ? 0xFF7AD9 : t.light]
     }
 
     private static func weaponColors(_ rarity: Rarity) -> [Character: UInt32] {
@@ -153,6 +154,7 @@ public enum HeroArt {
         case .common, .rare: ink
         case .epic: 0x3B1A66
         case .legendary: 0x8C3B12
+        case .mythic: 0x4CE0E8
         }
         return ["k": edge, "g": steel.0, "G": steel.1, "l": steel.2, "c": t.light, "n": 0x8A5A35, "N": 0x5E3B24, "w": 0xEDE7D8]
     }
@@ -293,6 +295,20 @@ public enum HeroArt {
         ..kabb.......
         ...kkk.......
         """),
+        Sprite("""
+        ......l......
+        .....lcl.....
+        .....kck.....
+        ..lkkacakkl..
+        .kcaaacaaack.
+        .kaaacccaaak.
+        ..kcclllcck..
+        .kcaa........
+        kcaaa........
+        kkaab........
+        .kaabbk......
+        ..kkkk.......
+        """),
     ]
 
     private static let chests = [
@@ -334,6 +350,16 @@ public enum HeroArt {
         ..kccccck..
         ..kaclcak..
         ..kbclcbk..
+        """),
+        Sprite("""
+        lk.......kl
+        kckkkkkkkck
+        kcacaaacack
+        kkaaclcaakk
+        .kkacccakk.
+        ..kclllck..
+        ..kaaclak..
+        .kbacabacbk
         """),
     ]
 
