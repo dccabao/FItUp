@@ -117,8 +117,12 @@ public struct GameState: Codable, Equatable, Sendable {
 
     /// The few quests that clear the day. Bonus and custom quests only earn XP, so they can't make a day harder. Exercises are left out while there are warning signs.
     public func coreQuests(on day: DayKey, calendar: Calendar) -> [Quest] {
-        let resting = advice(today: day, calendar: calendar) == .warningSigns
-        return quests(on: day, calendar: calendar).filter { $0.isCore && !(resting && !$0.steps.isEmpty) }
+        quests(on: day, calendar: calendar).filter { $0.isCore && !isPaused($0, on: day, calendar: calendar) }
+    }
+
+    /// Guided routines rest while there are warning signs.
+    public func isPaused(_ quest: Quest, on day: DayKey, calendar: Calendar) -> Bool {
+        !quest.steps.isEmpty && advice(today: day, calendar: calendar) == .warningSigns
     }
 
     /// Enough of this quest is done for the day to count.

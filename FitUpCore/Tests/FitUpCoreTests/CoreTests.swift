@@ -164,6 +164,8 @@ private func clear(_ s: inout GameState, _ n: Int) {
     #expect(s.clearedDays.isEmpty)
     s.log(BodyLog(day: friday, neck: 5, shoulders: 5, back: 5, warningSigns: true), calendar: cal)
     #expect(s.clearedDays == [friday])
+    #expect(s.coreQuests(on: friday, calendar: cal).map(\.id) == ["water", "breaks"])
+    #expect(s.quests(on: friday, calendar: cal).filter { s.isPaused($0, on: friday, calendar: cal) }.map(\.id) == ["chin-tucks", "desk-setup"])
 }
 
 @Test func updateKeepsEarlierProgress() throws {

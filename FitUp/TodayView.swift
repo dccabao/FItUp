@@ -12,7 +12,9 @@ struct TodayView: View {
         let quests = store.quests
         let core = store.state.coreQuests(on: store.today, calendar: store.calendar)
         let bonus = quests.filter { !core.contains($0) }
-        let due = bonus.filter { !store.state.isDone($0, on: store.today) }
+        let open = bonus.filter { !store.state.isDone($0, on: store.today) }
+        let paused = open.filter { store.state.isPaused($0, on: store.today, calendar: store.calendar) }
+        let due = open.filter { !paused.contains($0) }
         let done = bonus.filter { store.state.isDone($0, on: store.today) }
 
         NavigationStack {
@@ -30,6 +32,12 @@ struct TodayView: View {
                         header("Bonus")
                         Text("Optional. Skip these and the day still counts.").font(.subheadline).foregroundStyle(.secondary)
                         ForEach(due) { row($0) }
+                    }
+                    if !paused.isEmpty {
+                        header("Paused")
+                        Text("Exercises rest while you have warning signs. The day counts without them.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        ForEach(paused) { row($0).disabled(true).opacity(0.6) }
                     }
                     if !done.isEmpty {
                         header("Bonus done")
