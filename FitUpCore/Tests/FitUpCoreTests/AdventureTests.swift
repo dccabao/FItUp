@@ -144,6 +144,84 @@ private extension GameState {
     #expect((0.1...0.3).contains(Double(dragons) / Double(bosses)))
 }
 
+@Test func endgameOpensAtLevelHundred() {
+    var s = hero()
+    s.send(to: .tower)
+    #expect(s.adventure!.activity == .fighting)
+    s.adventure!.days.append(HeroDay(day: friday.adding(-1, calendar: cal), trailChests: 9_300))
+    #expect(s.level.level >= 100 && s.level.level < 103)
+    let stars = s.adventure!.freeStars(level: s.level.level)
+    for _ in 0..<9 { s.spendStar(on: .might) }
+    #expect(s.adventure!.stars(in: .might) == stars && s.adventure!.freeStars(level: s.level.level) == 0)
+
+    s.send(to: .tower)
+    #expect(s.adventure!.activity == .tower)
+    s.adventure!.charge = 5000
+    let events = s.sync(at(1, 20))
+    let hero = s.adventure!
+    #expect(hero.towerFloor > 10 && hero.floor == 1 && hero.charge >= 0)
+    #expect(hero.isStuck(level: s.level.level)) // endless, but real tasks set the pace
+    #expect(events.contains { if case .bossBeaten(10, let loot) = $0 { loot.rarity == .mythic } else { false } })
+    s.sync(at(4, 5)) // new week
+    #expect(s.adventure!.towerFloor >= hero.towerFloor)
+}
+
+/// A strong, steady level 100 hero should climb for a long time, slower and slower.
+@Test func towerPace() {
+    var s = hero()
+    s.adventure!.days.append(HeroDay(day: friday.adding(-1, calendar: cal), trailChests: 9_300))
+    for (index, slot) in ItemSlot.allCases.enumerated() {
+        let item = Item(id: 900 + index, slot: slot, rarity: .epic, floor: 60)
+        s.adventure!.add(item); s.equip(item)
+        s.adventure!.upgrades[slot.rawValue] = 30
+    }
+    s.send(to: .tower)
+    var floors: [Int] = []
+    for d in 0..<90 {
+        let day = friday.adding(d, calendar: cal)
+        for _ in 0..<6 { s.done("water", day) }
+        for id in ["chin-tucks", "breaks", "sleep"] { s.done(id, day) }
+        s.sync(cal.date(bySettingHour: 22, minute: 0, second: 0, of: day.date(calendar: cal))!)
+        while s.adventure!.freeStars(level: s.level.level) > 0 { s.spendStar(on: .slayer) }
+        for item in s.adventure!.bag where item.power > s.adventure!.item(in: item.slot)!.power { s.equip(item) }
+        floors.append(s.adventure!.towerFloor)
+    }
+    print("tower", floors[0], floors[6], floors[29], floors[89], "power", s.adventure!.power(level: s.level.level))
+    #expect(floors[0] < 25 && floors[89] > floors[29])
+}
+
+@Test func criticalHitsMatchTheirChance() {
+    let s = hero(.ranger)
+    let a = s.adventure!
+    #expect(a.critChance(level: 1) == 15 && a.critDamage(level: 1) == 150)
+    let blows = (0..<4000).map { a.blow(second: $0, level: 10) }
+    let crits = blows.count { $0.isCritical }
+    #expect((520...680).contains(crits))
+    #expect(blows[7] == a.blow(second: 7, level: 10))
+    #expect(blows[1].skill?.name == "Triple Shot" && blows[1].damage.count == 3 && blows[5].skill?.name == "Arrow Rain")
+    #expect(blows[3].monsterAttacks && blows[2].damage.count == 1)
+    #expect(NumberArt.text(99_999) == "99999" && NumberArt.text(123_456) == "123K")
+}
+
+@Test func packsShowUpAndCountEveryMonster() {
+    var a = hero().adventure!
+    var sizes: [Int] = []
+    for floor in [1, 2, 3, 4, 6, 7, 8, 9] {
+        a.floor = floor
+        for number in 0..<Adventure.enemiesPerFloor {
+            let size = a.packSize(number: number)
+            #expect(size == 1 || a.enemy(number: number).formsPacks)
+            sizes.append(size)
+        }
+    }
+    #expect(Set(sizes) == [1, 3, 5])
+    a.floor = 5
+    #expect(a.packSize == 1)
+    var s = hero()
+    s.sync(at(1, 12))
+    #expect(s.adventure!.beaten.values.reduce(0, +) > Adventure.enemiesPerFloor * 4)
+}
+
 @Test func gatheringPausesTheFight() {
     var s = hero(.engineer)
     s.send(to: .mining)

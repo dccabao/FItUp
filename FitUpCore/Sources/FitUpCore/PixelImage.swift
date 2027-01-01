@@ -1,4 +1,5 @@
-/// A small picture, row by row. Each pixel is 0xRRGGBB, and nil is see-through.
+/// A small picture, row by row. Each pixel is 0xRRGGBB, and nil is empty. A top byte above zero lets the background
+/// through: 0x80RRGGBB is half see-through.
 public struct PixelImage: Equatable, Sendable {
     public let width: Int
     public let height: Int
@@ -25,11 +26,34 @@ public struct PixelImage: Equatable, Sendable {
         }
     }
 
-    /// RGBA bytes, ready for the screen.
+    mutating func draw(_ other: PixelImage) {
+        for index in pixels.indices where other.pixels[index] != nil { pixels[index] = other.pixels[index] }
+    }
+
+    /// The empty pixels right around this shape.
+    func ring() -> [Int] {
+        pixels.indices.filter { index in
+            guard pixels[index] == nil else { return false }
+            let (x, y) = (index % width, index / width)
+            return (x > 0 && pixels[index - 1] != nil) || (x < width - 1 && pixels[index + 1] != nil)
+                || (y > 0 && pixels[index - width] != nil) || (y < height - 1 && pixels[index + width] != nil)
+        }
+    }
+
+    mutating func fill(_ indices: [Int], _ color: UInt32) {
+        for index in indices { pixels[index] = color }
+    }
+
+    mutating func fillEmpty(_ indices: [Int], _ color: UInt32) {
+        fill(indices.filter { pixels[$0] == nil }, color)
+    }
+
+    /// RGBA bytes with premultiplied alpha, ready for the screen.
     public var rgba: [UInt8] {
         pixels.flatMap { pixel -> [UInt8] in
             guard let pixel else { return [0, 0, 0, 0] }
-            return [UInt8(pixel >> 16 & 0xFF), UInt8(pixel >> 8 & 0xFF), UInt8(pixel & 0xFF), 255]
+            let alpha = 255 - (pixel >> 24)
+            return [16, 8, 0].map { UInt8((pixel >> $0 & 0xFF) * alpha / 255) } + [UInt8(alpha)]
         }
     }
 }
@@ -50,6 +74,17 @@ struct Sprite: Sendable {
         var copy = rows
         copy.remove(at: row)
         return Sprite(rows: [Array(repeating: ".", count: width)] + copy)
+    }
+
+    var mirrored: Sprite { Sprite(rows: rows.map { $0.reversed() }) }
+
+    /// The lower part blows to the left, one pixel more for every third row.
+    var swept: Sprite {
+        let extra = (height - 1) / 3
+        return Sprite(rows: rows.enumerated().map { row, keys in
+            let shift = row / 3
+            return Array(repeating: ".", count: extra - shift) + keys + Array(repeating: ".", count: shift)
+        })
     }
 
     /// Turned a quarter to the right, so up points right.

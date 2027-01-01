@@ -4,13 +4,17 @@
 
 - **One level.** The hero's level is the app's level, so the ranks stay as they are and old saves keep theirs. A full day of stage 1 tasks gives about 205 XP. Idle time gives 10 at most and steps 25.
 - **Run.** Each Monday starts a new run on floor 1. Floors clear by themselves and every fifth floor is a boss. A run starts with a choice of 1 of 3 boosts, and each boss gives another. The new week resets only the floor and boosts.
-- **Monsters.** Five floors share an area: forest, crypt, frozen north, volcano, then again. Each has its own monsters, attacks and boss, and the boss favors one kind of item. Every monster has a weakness to one class, which makes that fight 25% shorter. From floor 10 a boss has a 20% chance to be a dragon, which is tougher and always drops a rare item or better. The monster book counts what was beaten.
+- **Monsters.** Five floors share an area: forest, crypt, frozen north, volcano, then again. Each has its own monsters, attacks and boss, and the boss favors one kind of item. Every monster has a weakness to one class, which makes that fight 25% shorter. From floor 10 a boss has a 20% chance to be a dragon, which is tougher and always drops a rare item or better. Slimes, bats, skeletons, wolves and imps sometimes come in packs of 3, and rarely 5. A pack takes as long as one monster, and area skills hit all of it. The monster book counts what was beaten.
 - **Strikes.** Each built-in task saves up boss damage and gives essence. A boss that is too strong waits until enough strikes are saved. Nothing is lost by missing a day, and unused strikes carry over.
 - **Classes.** Warrior, Ranger, Mage, Monk and Engineer, free to change. Two specializations each at level 20, and each one grows into an advanced class at level 50.
-- **Gear.** Weapon, helmet, chest, gloves and boots in four rarities, each with its own look. Crafting upgrades the slot, so swapping items loses nothing.
+- **Skills.** Four for each class, at levels 2, 8, 20 and 50. The hero casts them by itself, and each adds a permanent bonus.
+- **Critical hits.** 5% chance for 150% damage to start with. Rangers, gloves, wings, some skills, boosts and stars add to it. Fights run on averages, and `Combat.swift` turns them into the numbers on the screen, the same for the picture, the sound and the buzz. Reduce Motion keeps the numbers still and turns the shaking and buzzing off.
+- **Gear.** Weapon, helmet, chest, gloves, boots, cape and wings in four rarities, each with its own look. Epic and better weapons are bigger, and wings only drop from dragons. Upgraded gear glows from +5, stronger at +10, and pulses at +15. Crafting upgrades the slot, so swapping items loses nothing.
 - **Life skills.** Send the hero logging or mining. The run waits meanwhile, which fits a boss that is still too strong. Time away counts up to 12 hours.
 - **Steps.** Core Motion's pedometer, so no HealthKit, watch or paid Apple account. A chest every 1,000 steps, 5 at most.
 
+- **Endgame, from level 100.** The endless tower is a separate climb of bosses and dragons that never resets. It uses the same strikes, so real tasks still decide how far the hero gets. Every fifth floor drops an epic item, and every tenth a mythic one, a fifth rarity found nowhere else. Every level from 100 on gives a star for a permanent bonus.
+- **Level curve.** A level costs 500 XP at most, which puts level 100 at about 46,000 XP: under 8 months at 200 XP a day. Saves can only move up from this.
 - **Pulls.** Each cleared day gives a pull, and every seventh one gives 2 more. A new level gives one, once a day at most, and a new stage gives 3. Pulls give looks only: outfit colors, hair, pets and titles. Odds are 60/27/10/3, with an epic or better within 10 pulls and a legendary within 40. Duplicates become shards, which craft any look.
 
 ## Guard rails
@@ -24,7 +28,7 @@
 
 ## Art
 
-Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero is drawn in layers with shared anchor points, so a new item is one new sprite and works in all six poses. To see everything as one sheet, run the `drawSheet` test with `ART_SHEET` set to a file path.
+Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero is drawn in layers with shared anchor points, so a new item is one new sprite and works in every pose. To see everything as one sheet, run the `drawSheet` test with `ART_SHEET` set to a file path.
 
 ## Later
 
