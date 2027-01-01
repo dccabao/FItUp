@@ -32,35 +32,63 @@ extension GameState {
             .map { TimeOfDay(minutes: wakeTime.minutes + $0) }
     }
 
-    public var reminderPlan: [PlannedReminder] {
+    /// Leaves out guided routines while the advice is to stop exercising. Plan again after each
+    /// check-in and when the app opens, because the advice lapses 3 days after the last check-in.
+    public func reminderPlan(today: DayKey, calendar: Calendar) -> [PlannedReminder] {
+        plan(pausingRoutines: routinesPaused(today: today, calendar: calendar))
+    }
+
+    @available(*, deprecated, message: "Ignores warning signs. Use reminderPlan(today:calendar:).")
+    public var reminderPlan: [PlannedReminder] { plan(pausingRoutines: false) }
+
+    private func routinesPaused(today: DayKey, calendar: Calendar) -> Bool {
+        advice(today: today, calendar: calendar) == .warningSigns
+    }
+
+    private func plan(pausingRoutines: Bool) -> [PlannedReminder] {
         guard remindersOn else { return [] }
-        var plan: [PlannedReminder] = []
-        for quest in unlockedQuests where !mutedQuests.contains(quest.id) {
-            guard let time = reminderTime(for: quest) else { continue }
-            let days: [Int?] = quest.weekdays.isEmpty ? [nil] : quest.weekdays.sorted()
-            for weekday in days {
-                // Times before the 4 AM rollover belong to the night of the scheduled day.
-                let fireDay = weekday.map { time.hour < DayKey.rolloverHour ? $0 % 7 + 1 : $0 }
-                plan.append(PlannedReminder(
-                    id: "quest.\(quest.id).\(weekday ?? 0)", questID: quest.id, title: quest.title,
-                    body: quest.id == Catalog.sleepID
-                        ? "Finish up now. Lights out in 30 minutes gives you 8 hours."
-                        : "\(quest.detail) +\(quest.xp) XP", time: time, weekday: fireDay))
-            }
-        }
-        if !mutedQuests.contains(Catalog.waterID) {
-            plan += waterTimes.map {
-                PlannedReminder(
-                    id: "water.\($0.minutes)", questID: Catalog.waterID, title: "Refill your mana",
-                    body: "Drink a glass of water. +5 XP", time: $0, weekday: nil)
-            }
-        }
+        var plan = Array(questReminders(pausingRoutines: pausingRoutines).prefix(Self.reminderLimit))
         for time in breakTimes.prefix(Self.reminderLimit - plan.count) {
             plan.append(PlannedReminder(
                 id: "break.\(time.minutes)", questID: Catalog.breaksID, title: "Respawn your back",
                 body: "Stand up and walk for 2 minutes. In a match? Go right after it. +5 XP", time: time, weekday: nil))
         }
         return plan
+    }
+
+    /// Quest reminders that don't fit in the limit. The app should warn when this is above 0.
+    public func droppedReminders(today: DayKey, calendar: Calendar) -> Int {
+        guard remindersOn else { return 0 }
+        let paused = routinesPaused(today: today, calendar: calendar)
+        return max(0, questReminders(pausingRoutines: paused).count - Self.reminderLimit)
+    }
+
+    private func questReminders(pausingRoutines: Bool) -> [PlannedReminder] {
+        // Water goes first, so the limit never drops it.
+        var plan: [PlannedReminder] = mutedQuests.contains(Catalog.waterID) ? [] : waterTimes.map {
+            PlannedReminder(
+                id: "water.\($0.minutes)", questID: Catalog.waterID, title: "Refill your mana",
+                body: "Drink a glass of water. +5 XP", time: $0, weekday: nil)
+        }
+        for quest in unlockedQuests where !mutedQuests.contains(quest.id) {
+            if pausingRoutines, case .routine = quest.kind { continue }
+            guard let time = reminderTime(for: quest) else { continue }
+            if quest.oneTime && completions.contains(where: { $0.questID == quest.id }) { continue }
+            let days: [Int?] = quest.weekdays.isEmpty ? [nil] : quest.weekdays.sorted()
+            for weekday in days {
+                // Times before the 4 AM rollover belong to the night of the scheduled day.
+                let fireDay = weekday.map { time.hour < DayKey.rolloverHour ? $0 % 7 + 1 : $0 }
+                plan.append(PlannedReminder(
+                    id: "quest.\(quest.id).\(weekday ?? 0)", questID: quest.id, title: quest.title,
+                    body: body(for: quest), time: time, weekday: fireDay))
+            }
+        }
+        return plan
+    }
+
+    private func body(for quest: Quest) -> String {
+        if quest.id == Catalog.sleepID { return "Finish up now. Lights out in 30 minutes gives you 8 hours." }
+        return quest.detail.isEmpty ? "+\(quest.xp) XP" : "\(quest.detail) +\(quest.xp) XP"
     }
 
     /// The window may cross midnight, for example 2 PM to 1 AM.

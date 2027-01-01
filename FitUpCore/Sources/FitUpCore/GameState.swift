@@ -59,6 +59,7 @@ public struct GameState: Codable, Equatable, Sendable {
     public internal(set) var clearedDays: Set<DayKey> = []
     public internal(set) var bodyLogs: [BodyLog] = []
     public internal(set) var weightLogs: [WeightLog] = []
+    public internal(set) var customQuests: [CustomQuest] = []
     public var remindersOn = false
     public var reminderTimes: [String: TimeOfDay] = [:]
     public var mutedQuests: Set<String> = []
@@ -78,6 +79,7 @@ public struct GameState: Codable, Equatable, Sendable {
         clearedDays = try c.decodeIfPresent(Set<DayKey>.self, forKey: .clearedDays) ?? []
         bodyLogs = try c.decodeIfPresent([BodyLog].self, forKey: .bodyLogs) ?? []
         weightLogs = try c.decodeIfPresent([WeightLog].self, forKey: .weightLogs) ?? []
+        customQuests = try c.decodeIfPresent([CustomQuest].self, forKey: .customQuests) ?? []
         remindersOn = try c.decodeIfPresent(Bool.self, forKey: .remindersOn) ?? false
         reminderTimes = try c.decodeIfPresent([String: TimeOfDay].self, forKey: .reminderTimes) ?? [:]
         mutedQuests = try c.decodeIfPresent(Set<String>.self, forKey: .mutedQuests) ?? []
@@ -90,7 +92,7 @@ public struct GameState: Codable, Equatable, Sendable {
 
     // MARK: Quests
 
-    public var unlockedQuests: [Quest] { Catalog.quests.filter { $0.stage <= stage && isOpen($0) } }
+    public var unlockedQuests: [Quest] { allQuests.filter { $0.stage <= stage && isOpen($0) } }
 
     /// A quest that was done before stays open, so an update never takes one away.
     private func isOpen(_ quest: Quest) -> Bool {
@@ -113,7 +115,7 @@ public struct GameState: Codable, Equatable, Sendable {
         return count(quest.id, on: day) >= quest.target
     }
 
-    /// The few quests that clear the day. Exercises are left out while there are warning signs.
+    /// The few quests that clear the day. Bonus and custom quests only earn XP, so they can't make a day harder. Exercises are left out while there are warning signs.
     public func coreQuests(on day: DayKey, calendar: Calendar) -> [Quest] {
         let resting = advice(today: day, calendar: calendar) == .warningSigns
         return quests(on: day, calendar: calendar).filter { $0.isCore && !(resting && !$0.steps.isEmpty) }

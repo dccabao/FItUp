@@ -96,20 +96,20 @@ private func clear(_ s: inout GameState, _ n: Int) {
 
 @Test func reminders() {
     var s = GameState(today: friday)
-    #expect(s.reminderPlan.isEmpty)
+    #expect(s.reminderPlan(today: friday, calendar: cal).isEmpty)
     s.remindersOn = true
     s.breaks.intervalMinutes = 60
     s.breaks.start = TimeOfDay(22)
     s.breaks.end = TimeOfDay(1)
     #expect(s.breakTimes == [TimeOfDay(23), TimeOfDay(0), TimeOfDay(1)])
-    #expect(s.reminderPlan.count == 13) // chin tucks, sleep, check-in, 7 water, 3 breaks
+    #expect(s.reminderPlan(today: friday, calendar: cal).count == 13) // chin tucks, sleep, check-in, 7 water, 3 breaks
     s.stage = 4
     s.reminderTimes["strength"] = TimeOfDay(0, 30)
-    #expect(s.reminderPlan.filter { $0.questID == "strength" }.map(\.weekday) == [3, 5, 7])
+    #expect(s.reminderPlan(today: friday, calendar: cal).filter { $0.questID == "strength" }.map(\.weekday) == [3, 5, 7])
     s.breaks.end = s.breaks.start
     s.breaks.intervalMinutes = 30
-    #expect(s.reminderPlan.count <= GameState.reminderLimit)
-    #expect(Set(s.reminderPlan.map(\.id)).count == s.reminderPlan.count)
+    #expect(s.reminderPlan(today: friday, calendar: cal).count <= GameState.reminderLimit)
+    #expect(Set(s.reminderPlan(today: friday, calendar: cal).map(\.id)).count == s.reminderPlan(today: friday, calendar: cal).count)
 }
 
 @Test func waterAndSleepAreDefaults() {
@@ -118,7 +118,7 @@ private func clear(_ s: inout GameState, _ n: Int) {
     s.complete("sleep", on: friday, calendar: cal)
     #expect(s.totalXP == 70)
 
-    func times(_ id: String) -> [TimeOfDay] { s.reminderPlan.filter { $0.questID == id }.map(\.time) }
+    func times(_ id: String) -> [TimeOfDay] { s.reminderPlan(today: friday, calendar: cal).filter { $0.questID == id }.map(\.time) }
     s.remindersOn = true
     #expect(times("water") == [8, 10, 12, 14, 16, 18, 20].map { TimeOfDay($0, 30) })
     #expect(times("sleep") == [TimeOfDay(23, 30)])
