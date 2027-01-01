@@ -99,6 +99,22 @@ private func clear(_ s: inout GameState, _ n: Int) {
     }
 }
 
+@Test func armorNeverHidesALookInThePreview() {
+    var hero = fresh().adventure!
+    for (n, slot) in ItemSlot.allCases.enumerated() {
+        hero.bag.append(Item(id: 100 + n, slot: slot, rarity: .legendary, floor: 1))
+        hero.equipped[slot.rawValue] = 100 + n
+    }
+    #expect(hero.look.gear[.helmet] == .legendary && hero.look.gear[.chest] == .legendary)
+    for slot in [CosmeticSlot.outfit, .hair] {
+        let plain = HeroArt.image(hero.look(trying: .starter(slot)), .idle).pixels
+        for cosmetic in Cosmetic.all where cosmetic.slot == slot && !cosmetic.isStarter {
+            let changed = zip(HeroArt.image(hero.look(trying: cosmetic), .idle).pixels, plain).count { $0 != $1 }
+            #expect(changed >= 20, "\(cosmetic.name)")
+        }
+    }
+}
+
 @Test func wardrobeSurvivesSavingAndOlderHeroesGetOne() throws {
     var s = fresh()
     clear(&s, 0)

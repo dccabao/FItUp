@@ -66,10 +66,15 @@ public struct Wardrobe: Codable, Equatable, Sendable {
 }
 
 extension Adventure {
-    /// The hero with a cosmetic on, owned or not.
+    /// The hero with a cosmetic on, owned or not. Armor that would cover it comes off.
     public func look(trying cosmetic: Cosmetic) -> HeroLook {
         var look = look
         look.style.worn[cosmetic.slot] = cosmetic.isStarter ? nil : cosmetic.id
+        switch cosmetic.slot {
+        case .hair: look.gear[.helmet] = nil
+        case .outfit: look.gear[.chest] = nil
+        case .pet, .title: break
+        }
         return look
     }
 
