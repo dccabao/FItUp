@@ -116,13 +116,14 @@ struct BattleScene: View {
         case .throwing, .breath: x -= 3 * blow
         }
         var monster = context
-        // Falls apart once, then gets up again.
-        if kind.risesAgain, !walking, !reduceMotion, (0.6..<0.72).contains(fight) {
-            monster.translateBy(x: 0, y: Self.ground + 1)
-            monster.scaleBy(x: 1, y: 0.25)
-            monster.translateBy(x: 0, y: -Self.ground - 1)
+        // Sinks into the snow once until only the head shows, then climbs out again.
+        let down = kind.risesAgain && !walking && !reduceMotion && (0.6..<0.72).contains(fight)
+        if down {
+            let depth = min(1, (fight - 0.6) / 0.02, (0.72 - fight) / 0.05)
+            monster.clip(to: Path(CGRect(x: 0, y: 0, width: Self.size.width, height: Self.ground + 1)))
+            y += (body.height * 0.6 * depth).rounded()
         }
-        monster.draw(PixelCache.enemy(kind, frame: reduceMotion ? 0 : Int(time * 2) % 2, style: enemyHit ? .hurt : .normal), in: CGRect(
+        monster.draw(PixelCache.enemy(kind, frame: reduceMotion ? 0 : Int(time * 2) % 2, style: enemyHit && !down ? .hurt : .normal), in: CGRect(
             x: x, y: y, width: body.width, height: body.height))
         if hitsBack { drawShot(kind, from: CGPoint(x: x, y: y + body.height * 0.4), flown: (beat - 0.15) / 0.25, in: context) }
 
@@ -160,10 +161,15 @@ struct BattleScene: View {
             default: [.orange, .yellow]
             }
             // A cone of blocks that widens toward the hero.
-            for block in 0..<Int(10 * flown) {
-                let spread = CGFloat((block * 5) % 7 - 3) * CGFloat(block) * 0.18
-                context.fill(Path(CGRect(x: mouth.x - 3 - CGFloat(block) * 3, y: mouth.y + CGFloat(block) * 0.6 + spread, width: 3, height: 3)),
-                             with: .color(colors[block % 2]))
+            for column in 0..<Int(11 * flown) {
+                let rows = 1 + column / 3
+                let top = mouth.y + CGFloat(column) * 0.6 - CGFloat(rows - 1) * 1.5
+                for row in 0..<rows {
+                    // Stays above the road.
+                    let y = min(top + CGFloat(row) * 3, Self.ground - 3)
+                    context.fill(Path(CGRect(x: mouth.x - 3 - CGFloat(column) * 3, y: y, width: 3, height: 3)),
+                                 with: .color(colors[(column + row) % 2]))
+                }
             }
         }
     }
