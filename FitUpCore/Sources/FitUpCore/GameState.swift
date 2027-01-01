@@ -63,6 +63,9 @@ public struct GameState: Codable, Equatable, Sendable {
     public var reminderTimes: [String: TimeOfDay] = [:]
     public var mutedQuests: Set<String> = []
     public var breaks = BreakSettings()
+    /// Water, sleep and wind-down reminders are placed around this.
+    public var wakeTime = TimeOfDay(8)
+    public var waterIntervalMinutes = 120
 
     public init(today: DayKey) { stageStarted = today }
 
@@ -79,6 +82,8 @@ public struct GameState: Codable, Equatable, Sendable {
         reminderTimes = try c.decodeIfPresent([String: TimeOfDay].self, forKey: .reminderTimes) ?? [:]
         mutedQuests = try c.decodeIfPresent(Set<String>.self, forKey: .mutedQuests) ?? []
         breaks = try c.decodeIfPresent(BreakSettings.self, forKey: .breaks) ?? BreakSettings()
+        wakeTime = try c.decodeIfPresent(TimeOfDay.self, forKey: .wakeTime) ?? TimeOfDay(8)
+        waterIntervalMinutes = try c.decodeIfPresent(Int.self, forKey: .waterIntervalMinutes) ?? 120
     }
 
     // MARK: Quests

@@ -15,6 +15,7 @@ private func date(_ d: Int, _ h: Int, _ m: Int = 0) -> Date {
 private func clear(_ s: inout GameState, _ n: Int) {
     s.complete("neck-reset", on: day(n), calendar: cal)
     s.complete("back-core", on: day(n), calendar: cal)
+    s.complete("sleep", on: day(n), calendar: cal)
 }
 
 @Test func dayRollsOverAtFour() {
@@ -102,7 +103,7 @@ private func clear(_ s: inout GameState, _ n: Int) {
     s.breaks.start = TimeOfDay(22)
     s.breaks.end = TimeOfDay(1)
     #expect(s.breakTimes == [TimeOfDay(23), TimeOfDay(0), TimeOfDay(1)])
-    #expect(s.reminderPlan.count == 6)
+    #expect(s.reminderPlan.count == 14) // 3 quests, sleep, 7 water, 3 breaks
     s.stage = 4
     s.reminderTimes["strength"] = TimeOfDay(0, 30)
     #expect(s.reminderPlan.filter { $0.questID == "strength" }.map(\.weekday) == [3, 5, 7])
@@ -110,6 +111,34 @@ private func clear(_ s: inout GameState, _ n: Int) {
     s.breaks.intervalMinutes = 30
     #expect(s.reminderPlan.count <= GameState.reminderLimit)
     #expect(Set(s.reminderPlan.map(\.id)).count == s.reminderPlan.count)
+}
+
+@Test func waterAndSleepAreDefaults() {
+    var s = GameState(today: friday)
+    for _ in 0..<10 { s.complete("water", on: friday, calendar: cal) }
+    s.complete("sleep", on: friday, calendar: cal)
+    #expect(s.totalXP == 70)
+
+    func times(_ id: String) -> [TimeOfDay] { s.reminderPlan.filter { $0.questID == id }.map(\.time) }
+    s.remindersOn = true
+    #expect(times("water") == [8, 10, 12, 14, 16, 18, 20].map { TimeOfDay($0, 30) })
+    #expect(times("sleep") == [TimeOfDay(23, 30)])
+
+    // A late schedule moves everything, also past midnight.
+    s.wakeTime = TimeOfDay(11)
+    #expect(s.bedtime == TimeOfDay(3))
+    #expect(times("water").first == TimeOfDay(11, 30) && times("water").last == TimeOfDay(23, 30))
+    #expect(times("sleep") == [TimeOfDay(2, 30)])
+    s.reminderTimes["sleep"] = TimeOfDay(1)
+    #expect(times("sleep") == [TimeOfDay(1)])
+
+    s.mutedQuests = ["water", "sleep"]
+    #expect(times("water").isEmpty && times("sleep").isEmpty)
+}
+
+@Test func olderSaveGetsNewDefaults() throws {
+    let old = #"{"stageStarted":{"year":2027,"month":1,"day":1}}"#
+    #expect(try JSONDecoder().decode(GameState.self, from: Data(old.utf8)) == GameState(today: friday))
 }
 
 @Test func saveRoundTripAndBrokenFile() throws {

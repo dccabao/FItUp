@@ -2,6 +2,9 @@ public enum Catalog {
     public static let breaksID = "breaks"
     public static let checkInID = "check-in"
     public static let weighInID = "weigh-in"
+    public static let waterID = "water"
+    public static let sleepID = "sleep"
+    public static let windDownID = "wind-down"
 
     public static let stages: [Stage] = [
         Stage(id: 1, title: "Fix the base", goal: "Calm down neck, shoulder and back pain.", symbol: "figure.mind.and.body", daysToClear: 7),
@@ -11,6 +14,10 @@ public enum Catalog {
     ]
 
     public static let quests: [Quest] = [
+        // Defaults, open from day one. Their reminder times follow `GameState.wakeTime`.
+        Quest(id: waterID, title: "Drink water", detail: "8 glasses of about 250 ml through the day.", symbol: "drop.fill", kind: .habit, stage: 1, xp: 5, target: 8),
+        Quest(id: sleepID, title: "Sleep 8 hours", detail: "Tick it after you wake up.", symbol: "bed.double.fill", kind: .habit, stage: 1, xp: 30),
+
         // Stage 1
         Quest(id: "desk-setup", title: "Set up your base", detail: "One-time quest. Fix the desk once and your neck gets help all day.", symbol: "desktopcomputer", kind: .routine([
             ExerciseStep("Raise your chair", dose: "2-4 cm", cue: "Hips slightly above knees, feet flat on the floor.", seconds: 60),
@@ -41,7 +48,7 @@ public enum Catalog {
 
         // Stage 3
         Quest(id: "caffeine", title: "Caffeine before 2 PM", detail: "Last energy drink or coffee before 2 PM.", symbol: "cup.and.saucer.fill", kind: .habit, stage: 3, xp: 20, reminder: TimeOfDay(13, 30)),
-        Quest(id: "wind-down", title: "Wind down", detail: "Last match done, lights low, same bedtime as yesterday.", symbol: "moon.stars.fill", kind: .habit, stage: 3, xp: 30, reminder: TimeOfDay(22, 30)),
+        Quest(id: windDownID, title: "Wind down", detail: "Last match done, lights low, same bedtime as yesterday.", symbol: "moon.stars.fill", kind: .habit, stage: 3, xp: 30),
 
         // Stage 4
         Quest(id: "walk", title: "20-minute walk", detail: "Easy pace. Split it in two if your feet hurt.", symbol: "figure.walk.motion", kind: .habit, stage: 4, xp: 40, reminder: TimeOfDay(18)),
