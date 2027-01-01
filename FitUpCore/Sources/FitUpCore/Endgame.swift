@@ -2,7 +2,7 @@ import Foundation
 
 /// Permanent bonuses for stars. Every level from 100 on gives one star, without an end.
 public enum StarPerk: String, CaseIterable, Identifiable, Sendable {
-    case might, slayer, focus, harvest, fortune
+    case might, slayer, precision, focus, harvest, fortune
 
     public var id: Self { self }
     public var title: String { rawValue.capitalized }
@@ -11,6 +11,7 @@ public enum StarPerk: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .might: "bolt.fill"
         case .slayer: "hammer.fill"
+        case .precision: "scope"
         case .focus: "drop.fill"
         case .harvest: "leaf.fill"
         case .fortune: "dice.fill"
@@ -22,6 +23,7 @@ public enum StarPerk: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .might: Bonuses(power: 2)
         case .slayer: Bonuses(boss: 3)
+        case .precision: Bonuses(critDamage: 5)
         case .focus: Bonuses(charge: 3)
         case .harvest: Bonuses(gather: 5)
         case .fortune: Bonuses(luck: 4)

@@ -6,11 +6,19 @@ import SwiftUI
 enum PixelCache {
     private struct HeroKey: Hashable { let look: HeroLook, pose: HeroPose, job: LifeSkill?, shine: Bool }
     private struct EnemyKey: Hashable { let kind: EnemyKind, frame: Int, style: EnemyArt.Style }
+    private struct NumberKey: Hashable { let text: String, style: NumberArt.Style }
     private static var images: [AnyHashable: Image] = [:]
 
     static func hero(_ look: HeroLook, _ pose: HeroPose, job: LifeSkill? = nil, shine: Bool = false) -> Image {
         image(HeroKey(look: look, pose: pose, job: job, shine: shine)) { HeroArt.image(look, pose, job: job, shine: shine) }
     }
+
+    static func number(_ text: String, _ style: NumberArt.Style) -> (image: Image, size: CGSize) {
+        let art = NumberArt.image(text, style)
+        return (image(NumberKey(text: text, style: style)) { art }, CGSize(width: art.width, height: art.height))
+    }
+
+    static var burst: Image { image("burst") { NumberArt.burst } }
 
     static func job(_ job: LifeSkill) -> Image { image(job) { JobArt.image(job) } }
 
@@ -62,6 +70,8 @@ struct BattleScene: View {
     private static let size = CGSize(width: 104, height: 52)
     private static let ground: CGFloat = 46
 
+    @State private var crits = 0
+
     var body: some View {
         let level = store.state.level.level
         TimelineView(.animation(minimumInterval: reduceMotion ? 2 : 1 / 12)) { timeline in
@@ -74,38 +84,68 @@ struct BattleScene: View {
         .aspectRatio(Self.size.width / Self.size.height, contentMode: .fit)
         .clipShape(.rect(cornerRadius: 14))
         .accessibilityHidden(true)
+        .sensoryFeedback(.impact(weight: .medium), trigger: crits)
+        .task(id: reduceMotion) {
+            // Buzzes and rings on critical hits. It stops when the Hero tab is closed.
+            while !Task.isCancelled, !reduceMotion {
+                let now = Date.now.timeIntervalSinceReferenceDate
+                let hit = now.rounded(.down) + 0.72
+                try? await Task.sleep(for: .seconds(hit > now ? hit - now : hit + 1 - now))
+                guard !Task.isCancelled, landsCritical(at: .now) else { continue }
+                crits += 1
+                SoundPlayer.shared.play(.crit, volume: 0.35)
+            }
+        }
+    }
+
+    private func landsCritical(at date: Date) -> Bool {
+        let level = store.state.level.level
+        guard let hero = store.state.adventure(at: date, level: level), hero.activity.skill == nil,
+              hero.isStuck(level: level) || Self.fight(hero) >= Self.walkPart else { return false }
+        return hero.blow(second: Int(date.timeIntervalSinceReferenceDate), level: level).isCritical
+    }
+
+    /// The first part of each enemy is the walk to it.
+    private static let walkPart = 0.3
+
+    /// How far into the current enemy, from 0 to 1.
+    private static func fight(_ hero: Adventure) -> Double {
+        (hero.fightProgress * (hero.isBossFight ? 1 : Double(Adventure.enemiesPerFloor))).truncatingRemainder(dividingBy: 1)
     }
 
     private func draw(_ hero: Adventure, level: Int, stuck: Bool, time: Double, in context: GraphicsContext) {
         if let job = hero.activity.skill { return drawJob(job, hero: hero, time: time, in: context) }
 
-        // How far into the current enemy. The first part of each one is the walk to it.
-        let enemies = hero.isBossFight ? 1 : Double(Adventure.enemiesPerFloor)
-        let total = hero.fightProgress * enemies
-        let fight = total.truncatingRemainder(dividingBy: 1)
-        let walkPart = 0.3
+        let fight = Self.fight(hero)
+        let walkPart = Self.walkPart
         let walked = stuck ? 1 : min(1, fight / walkPart)
         let walking = walked < 1
-        let steps = Double((hero.inTower ? hero.towerFloor : hero.floor) * Adventure.enemiesPerFloor) + total.rounded(.down) + walked
+        let steps = Double((hero.inTower ? hero.towerFloor : hero.floor) * Adventure.enemiesPerFloor) 
+            + (hero.isBossFight ? 0 : (hero.fightProgress * Double(Adventure.enemiesPerFloor)).rounded(.down)) + walked
         let gap: CGFloat = 64
-        backdrop(hero.area, distance: reduceMotion ? 0 : steps * gap, in: context)
 
         let beat = reduceMotion || walking ? 0 : time.truncatingRemainder(dividingBy: 1)
-        // Every fourth beat the enemy hits back.
-        let hitsBack = !walking && !reduceMotion && Int(time) % 4 == 3 && (0.15..<0.4).contains(beat)
+        let blow = hero.blow(second: Int(time), level: level)
+        var context = context
+        if blow.isCritical, !walking, (0.72..<0.9).contains(beat) {
+            context.translateBy(x: Int(time * 12) % 2 == 0 ? 1 : -1, y: 0)
+        }
+        backdrop(hero.area, distance: reduceMotion ? 0 : steps * gap, in: context)
+
+        // A miss still shows the attack, but the hero doesn't flinch.
+        let hitsBack = !walking && !reduceMotion && blow.monsterAttacks && (0.15..<0.4).contains(beat)
         // Skills take turns, one every fourth beat.
-        let skills = hero.heroClass.unlockedSkills(level: level)
-        let casting = !walking && !reduceMotion && Int(time) % 4 == 1 && !skills.isEmpty
-        let skill = casting ? skills[Int(time) / 4 % skills.count] : nil
+        let skill = walking || reduceMotion ? nil : blow.skill
+        let casting = skill != nil
         let pose: HeroPose = if walking { Int(time * 6) % 2 == 0 ? .walk : .idle }
-            else if hitsBack { .hurt }
+            else if hitsBack, blow.taken != nil { .hurt }
             else if casting { .win }
             else if (0.5..<0.7).contains(beat) { .windup }
             else if (0.7..<0.9).contains(beat) { .strike }
             else { beat < 0.25 ? .idle : .breathe }
         // Where the enemy stands. Every melee weapon reaches about 42 pixels when the hero lunges.
         let near: CGFloat = hero.isBossFight ? 62 : 64
-        let blow = hitsBack ? sin((beat - 0.15) / 0.25 * .pi) : 0
+        let swing = hitsBack ? sin((beat - 0.15) / 0.25 * .pi) : 0
         let look = hero.look
         // Strong glow pulses twice a second.
         let shine = look.shimmers && !reduceMotion && Int(time * 4) % 2 == 0
@@ -117,21 +157,24 @@ struct BattleScene: View {
         var (x, y) = (near + gap * (1 - walked) + (enemyHit ? 2 : 0), Self.ground - body.height + 1)
         if kind.flies { y -= 10 + (reduceMotion ? 0 : sin(time * 4)) }
         switch kind.attack {
-        case .lunge: x -= 16 * blow
-        case .hop: (x, y) = (x - 16 * blow, y - 12 * blow)
-        case .swoop: (x, y) = (x - 20 * blow, y + 6 * blow)
-        case .throwing, .breath: x -= 3 * blow
+        case .lunge: x -= 16 * swing
+        case .hop: (x, y) = (x - 16 * swing, y - 12 * swing)
+        case .swoop: (x, y) = (x - 20 * swing, y + 6 * swing)
+        case .throwing, .breath: x -= 3 * swing
         }
-        var monster = context
-        // Sinks into the snow once until only the head shows, then climbs out again.
-        let down = kind.risesAgain && !walking && !reduceMotion && (0.6..<0.72).contains(fight)
-        if down {
-            let depth = min(1, (fight - 0.6) / 0.02, (0.72 - fight) / 0.05)
-            monster.clip(to: Path(CGRect(x: 0, y: 0, width: Self.size.width, height: Self.ground + 1)))
-            y += (body.height * 0.6 * depth).rounded()
+        // The front ones of a pack fall first, and the rest step up.
+        let health = stuck ? 1 : 1 - (max(fight, walkPart) - walkPart) / (1 - walkPart)
+        let pack = hero.packSize
+        let alive = max(1, Int((health * Double(pack)).rounded(.up)))
+        let spacing: CGFloat = pack == 5 ? 9 : 13
+        for member in (0..<alive).reversed() {
+            let front = member == 0
+            let hit = enemyHit && (front || skill?.effect.hitsPack == true)
+            // Members stand a little apart in depth and don't move in step.
+            let spot = CGPoint(x: front ? x : near + gap * (1 - walked) + spacing * CGFloat(member), y: (front ? y : Self.ground - body.height + 1 - (kind.flies ? 10 : 0)) - CGFloat(member % 2) * 2)
+            drawMonster(kind, at: spot, size: body, frame: reduceMotion ? 0 : (Int(time * 2) + member) % 2, hit: hit,
+                        rise: kind.risesAgain && !walking && !reduceMotion ? fight : nil, in: context)
         }
-        monster.draw(PixelCache.enemy(kind, frame: reduceMotion ? 0 : Int(time * 2) % 2, style: enemyHit && !down ? .hurt : .normal), in: CGRect(
-            x: x, y: y, width: body.width, height: body.height))
         if hitsBack { drawShot(kind, from: CGPoint(x: x, y: y + body.height * 0.4), flown: (beat - 0.15) / 0.25, in: context) }
 
         if let skill {
@@ -149,11 +192,78 @@ struct BattleScene: View {
         }
 
         guard !walking else { return }
-        let health = stuck ? 1 : 1 - (fight - walkPart) / (1 - walkPart)
+        drawNumbers(blow, previous: hero.blow(second: Int(time) - 1, level: level), beat: reduceMotion ? 0.8 : beat,
+                    over: CGPoint(x: near + body.width / 2, y: max(14, y)),
+                    others: (1..<max(1, alive)).map { near + body.width / 2 + spacing * CGFloat($0) }, in: context)
         let barWidth: CGFloat = hero.isBossFight ? 36 : 22
         let bar = CGRect(x: near + (body.width - barWidth) / 2, y: 4, width: barWidth, height: 3)
         context.fill(Path(bar), with: .color(.black.opacity(0.5)))
         context.fill(Path(CGRect(x: bar.minX, y: bar.minY, width: bar.width * health, height: bar.height)), with: .color(.red))
+    }
+
+    /// `rise` is how far into the fight, for monsters that go down once and come back.
+    private func drawMonster(
+        _ kind: EnemyKind, at spot: CGPoint, size: (width: Double, height: Double), frame: Int, hit: Bool, rise: Double?, in context: GraphicsContext
+    ) {
+        var (monster, y, down) = (context, spot.y, false)
+        // Sinks into the snow until only the head shows, then climbs out again.
+        if let rise, (0.6..<0.72).contains(rise) {
+            down = true
+            monster.clip(to: Path(CGRect(x: 0, y: 0, width: Self.size.width, height: Self.ground + 1)))
+            y += (size.height * 0.6 * min(1, (rise - 0.6) / 0.02, (0.72 - rise) / 0.05)).rounded()
+        }
+        monster.draw(PixelCache.enemy(kind, frame: frame, style: hit && !down ? .hurt : .normal),
+                     in: CGRect(x: spot.x, y: y, width: size.width, height: size.height))
+    }
+
+    /// Damage jumps off the target, arcs and fades. Numbers live for most of a second, so they can run into the next beat.
+    private func drawNumbers(_ blow: Blow, previous: Blow, beat: Double, over target: CGPoint, others: [CGFloat], in context: GraphicsContext) {
+        func number(_ text: String, _ style: NumberArt.Style, x: CGFloat, y: CGFloat, age: Double, scale: CGFloat = 1, drift: CGFloat = 8) {
+            guard (0..<0.8).contains(age) else { return }
+            let life = age / 0.8
+            let art = PixelCache.number(text, style)
+            // Up fast, then down, and sideways all the way.
+            let rise = reduceMotion ? 4 : 30 * life * (1 - life) * 1.6
+            let center = CGPoint(x: x + (reduceMotion ? 0 : drift * life), y: max(5, y - rise))
+            // Starts big and snaps to its size.
+            let size = scale * (reduceMotion ? 1 : 1 + 0.8 * max(0, 1 - age / 0.12))
+            var layer = context
+            layer.opacity = reduceMotion ? 1 : min(1, (1 - life) * 2.5)
+            if style == .critical {
+                layer.draw(PixelCache.burst, in: CGRect(
+                    x: center.x - 15.5 * size * 0.8, y: center.y - 10.5 * size * 0.8, width: 31 * size * 0.8, height: 21 * size * 0.8))
+            }
+            layer.draw(art.image, in: CGRect(
+                x: center.x - art.size.width * size / 2, y: center.y - art.size.height * size / 2,
+                width: art.size.width * size, height: art.size.height * size))
+        }
+
+        for (blow, late) in [(previous, 1.0), (blow, 0.0)] {
+            if reduceMotion, late > 0 { continue }
+            if blow.skill != nil {
+                for (index, damage) in blow.damage.enumerated() {
+                    number(NumberArt.text(damage), .normal, x: target.x - 6 + CGFloat(index * 6), y: target.y + CGFloat(index * 2),
+                           age: beat + late - 0.6 - Double(index) * 0.1, drift: CGFloat(index * 6 - 6))
+                }
+                // The rest of the pack gets its own numbers.
+                if blow.skill?.effect.hitsPack == true {
+                    for (index, x) in others.prefix(4).enumerated() {
+                        number(NumberArt.text(blow.damage[index % blow.damage.count]), .normal, x: x, y: target.y + 6 + CGFloat(index % 2 * 5),
+                               age: beat + late - 0.65 - Double(index) * 0.06, drift: 4)
+                    }
+                }
+                // The sum sits on top of the small hits.
+                number(NumberArt.text(blow.damage.reduce(0, +)), blow.isCritical ? .critical : .total, x: target.x, y: target.y - 6,
+                       age: beat + late - 0.88, scale: 1.4, drift: 0)
+            } else if let damage = blow.damage.first {
+                number(NumberArt.text(damage), blow.isCritical ? .critical : .normal, x: target.x, y: target.y + 2, age: beat + late - 0.72,
+                       scale: blow.isCritical ? 1.5 : 1)
+            }
+            if blow.monsterAttacks {
+                number(blow.taken.map(NumberArt.text) ?? "MISS", blow.taken == nil ? .miss : .taken, x: 24, y: 16, age: beat + late - 0.3, drift: -8)
+            }
+            if let healed = blow.healed { number(NumberArt.text(healed), .healed, x: 24, y: 16, age: beat + late - 0.5, drift: 0) }
+        }
     }
 
     /// Thrown fire and dragon breath.

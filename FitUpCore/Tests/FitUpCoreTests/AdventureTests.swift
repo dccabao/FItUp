@@ -190,6 +190,38 @@ private extension GameState {
     #expect(floors[0] < 25 && floors[89] > floors[29])
 }
 
+@Test func criticalHitsMatchTheirChance() {
+    let s = hero(.ranger)
+    let a = s.adventure!
+    #expect(a.critChance(level: 1) == 15 && a.critDamage(level: 1) == 150)
+    let blows = (0..<4000).map { a.blow(second: $0, level: 10) }
+    let crits = blows.count { $0.isCritical }
+    #expect((520...680).contains(crits))
+    #expect(blows[7] == a.blow(second: 7, level: 10))
+    #expect(blows[1].skill?.name == "Triple Shot" && blows[1].damage.count == 3 && blows[5].skill?.name == "Arrow Rain")
+    #expect(blows[3].monsterAttacks && blows[2].damage.count == 1)
+    #expect(NumberArt.text(99_999) == "99999" && NumberArt.text(123_456) == "123K")
+}
+
+@Test func packsShowUpAndCountEveryMonster() {
+    var a = hero().adventure!
+    var sizes: [Int] = []
+    for floor in [1, 2, 3, 4, 6, 7, 8, 9] {
+        a.floor = floor
+        for number in 0..<Adventure.enemiesPerFloor {
+            let size = a.packSize(number: number)
+            #expect(size == 1 || a.enemy(number: number).formsPacks)
+            sizes.append(size)
+        }
+    }
+    #expect(Set(sizes) == [1, 3, 5])
+    a.floor = 5
+    #expect(a.packSize == 1)
+    var s = hero()
+    s.sync(at(1, 12))
+    #expect(s.adventure!.beaten.values.reduce(0, +) > Adventure.enemiesPerFloor * 4)
+}
+
 @Test func gatheringPausesTheFight() {
     var s = hero(.engineer)
     s.send(to: .mining)

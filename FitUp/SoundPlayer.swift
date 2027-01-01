@@ -3,7 +3,7 @@ import os
 import UserNotifications
 
 enum SoundEffect: String {
-    case task, badge, levelUp = "level-up", rankUp = "rank-up", step, finish
+    case task, badge, levelUp = "level-up", rankUp = "rank-up", step, finish, crit
 }
 
 /// Short effects that follow the silent switch and mix with music or a game that is already playing.

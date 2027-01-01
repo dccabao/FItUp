@@ -70,6 +70,7 @@ let monsters = EnemyKind.allCases.map { EnemyArt.image($0, frame: 0) }
             HeroArt.image(HeroLook(heroClass: heroClass, gear: [.weapon: .mythic, .cape: .epic, .wings: heroClass == .mage ? .mythic : .epic, .helmet: .legendary]), pose)
         })
     }
+    rows.append(NumberArt.Style.allCases.map { NumberArt.image($0 == .miss ? "MISS" : "1234567890K".prefix($0 == .normal ? 8 : 5) + "", $0) } + [NumberArt.burst])
     let plain = HeroLook(heroClass: .mage, gear: [.chest: .rare, .boots: .rare])
     rows.append(LifeSkill.allCases.flatMap { job in
         [HeroArt.image(plain, .windup, job: job), HeroArt.image(plain, .strike, job: job), JobArt.image(job)]

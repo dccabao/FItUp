@@ -94,6 +94,14 @@ public enum EnemyKind: String, CaseIterable, Identifiable, Sendable {
     }
 
     public var flies: Bool { self == .bat || self == .ghost }
+    /// Comes in groups now and then. Each one is weaker, so a pack takes as long as a single monster.
+    var formsPacks: Bool {
+        switch self {
+        case .slime, .bat, .skeleton, .wolf, .imp: true
+        default: false
+        }
+    }
+
     /// Gets up again in the middle of the fight.
     public var risesAgain: Bool { self == .frostbound }
 
@@ -141,6 +149,18 @@ extension Adventure {
     }
 
     func enemy(number: Int) -> EnemyKind { area.monsters[(number + floor) % area.monsters.count] }
+
+    /// 1 for most monsters, sometimes 3 and rarely 5.
+    func packSize(number: Int) -> Int {
+        guard enemy(number: number).formsPacks else { return 1 }
+        let luck = roll("pack.\(week.year)-\(week.month)-\(week.day).\(floor).\(number)")
+        return luck < 0.1 ? 5 : luck < 0.4 ? 3 : 1
+    }
+
+    /// How many monsters stand in the current fight. Bosses are always alone.
+    public var packSize: Int {
+        isBossFight ? 1 : packSize(number: Int(progress * Double(Self.enemiesPerFloor)))
+    }
 
     public func beatenCount(_ kind: EnemyKind) -> Int { beaten[kind.rawValue] ?? 0 }
 }

@@ -183,6 +183,7 @@ public struct Adventure: Codable, Equatable, Sendable {
     func bonuses(level: Int) -> Bonuses {
         var total = boosts.map(\.bonuses).reduce(heroClass.bonuses + starBonuses, +)
         total = heroClass.unlockedSkills(level: level).map(\.bonuses).reduce(total, +)
+        total = ItemSlot.allCases.compactMap { item(in: $0)?.bonuses }.reduce(total, +)
         if let spec = specialization(level: level) {
             total = total + spec.bonuses
             if level >= HeroClass.advancedLevel { total = total + HeroClass.advancedBonus }
@@ -200,7 +201,7 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     /// Seconds the hero needs for this boss.
     func bossTime(level: Int) -> Double {
-        (inTower ? towerHealth : 10 * enemyHealth) * enemy.toughness(against: heroClass) / (Double(power(level: level)) * (1 + Double(bonuses(level: level).boss) / 100))
+        (inTower ? towerHealth : 10 * enemyHealth) * enemy.toughness(against: heroClass) / (damage(level: level) * (1 + Double(bonuses(level: level).boss) / 100))
     }
 
     /// Strike seconds still missing to beat this boss. Zero when the hero can win.
@@ -232,7 +233,7 @@ public struct Adventure: Codable, Equatable, Sendable {
                 if isStuck(level: level) { break }
                 needed = min(bossTime(level: level), Self.bossSeconds)
             } else {
-                let each = max(3, enemyHealth / Double(power(level: level)))
+                let each = max(3, enemyHealth / damage(level: level))
                 let toughness = (0..<Self.enemiesPerFloor).reduce(0) { $0 + enemy(number: $1).toughness(against: heroClass) }
                 needed = toughness * each / (1 + Double(bonuses(level: level).speed) / 100)
             }
@@ -248,7 +249,7 @@ public struct Adventure: Codable, Equatable, Sendable {
                 events.append(.bossBeaten(floor: floor, loot: dropLoot(
                     luck: bonuses(level: level).luck, floor: floor, atLeast: enemy.isDragon ? .rare : .common)))
             } else {
-                for number in 0..<Self.enemiesPerFloor { beaten[enemy(number: number).rawValue, default: 0] += 1 }
+                for number in 0..<Self.enemiesPerFloor { beaten[enemy(number: number).rawValue, default: 0] += packSize(number: number) }
             }
             floor += 1
             progress = 0

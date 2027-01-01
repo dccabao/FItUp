@@ -224,6 +224,8 @@ private struct BattleCard: View {
             Text("LEVEL \(level)").font(.caption.bold()).foregroundStyle(Color.accentColor)
             Text(hero.title(level: level)).font(.title2.bold()).fontDesign(.rounded)
             Label("\(hero.power(level: level)) power", systemImage: "bolt.fill").font(.subheadline.monospacedDigit())
+            Label("\(hero.critChance(level: level))% crit, \(hero.critDamage(level: level))% damage", systemImage: "scope")
+                .font(.subheadline.monospacedDigit())
         }
         .accessibilityElement(children: .combine)
     }
@@ -407,6 +409,7 @@ private struct ItemRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name(for: hero.heroClass)).font(.subheadline.bold())
                 Text("\(item.rarity.title), \(item.power) power").font(.caption).foregroundStyle(item.rarity.color)
+                if !item.bonuses.summary.isEmpty { Text(item.bonuses.summary).font(.caption) }
                 if !hero.isEquipped(item), change != 0 {
                     Text(change > 0 ? "+\(change) stronger" : "\(-change) weaker").font(.caption.bold())
                         .foregroundStyle(change > 0 ? Color.accentColor : .secondary)

@@ -3,6 +3,14 @@ public struct Skill: Identifiable, Equatable, Sendable {
     /// How the cast looks.
     public enum Effect: Sendable {
         case slashWave, spikes, aura, meteor, volley, rain, lightning, frostRing, bomb, beam
+
+        /// Lands on every monster of a pack at once.
+        public var hitsPack: Bool {
+            switch self {
+            case .slashWave, .spikes, .meteor, .rain, .frostRing, .bomb: true
+            case .aura, .volley, .lightning, .beam: false
+            }
+        }
     }
 
     public let name: String
@@ -31,7 +39,7 @@ extension HeroClass {
         case .ranger: [
             Skill("Triple Shot", "arrow.right", .volley, level: 2, Bonuses(power: 6)),
             Skill("Arrow Rain", "cloud.rain.fill", .rain, level: 8, Bonuses(speed: 15)),
-            Skill("Hunter's Focus", "scope", .aura, level: 20, Bonuses(power: 6, boss: 10)),
+            Skill("Hunter's Focus", "scope", .aura, level: 20, Bonuses(crit: 10, critDamage: 25)),
             Skill("Sunpiercer", "sun.max.fill", .beam, level: 50, Bonuses(power: 20)),
         ]
         case .mage: [
