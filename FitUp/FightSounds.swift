@@ -41,6 +41,7 @@ struct FightSounds: ViewModifier {
                 guard scenePhase == .active else { return }
                 showing = true
                 defer { showing = false }
+                await SoundPlayer.shared.prepare()
                 await follow()
             }
             .onChange(of: store.newLoot) { old, new in

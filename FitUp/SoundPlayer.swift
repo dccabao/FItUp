@@ -28,6 +28,20 @@ final class SoundPlayer {
         }
     }
 
+    /// Starts the audio system ahead of the first sound, away from the main thread, so the picture doesn't stutter.
+    func prepare() async {
+        guard isOn else { return }
+        let problem = await Task.detached {
+            do {
+                try AVAudioSession.sharedInstance().setActive(true)
+                return nil as String?
+            } catch {
+                return error.localizedDescription
+            }
+        }.value
+        if let problem { logger.error("Could not start audio: \(problem, privacy: .public)") }
+    }
+
     func play(_ effect: SoundEffect, volume: Float = 1) {
         guard isOn else { return }
         start(effect.rawValue, volume: volume, in: &players)
