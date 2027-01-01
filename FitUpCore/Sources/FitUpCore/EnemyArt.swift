@@ -1,50 +1,73 @@
-public enum EnemyKind: CaseIterable, Sendable {
-    case slime, bat, golem
-
-    public var title: String {
-        switch self {
-        case .slime: "Couch Slime"
-        case .bat: "Night Flutter"
-        case .golem: "Slouch Golem"
-        }
-    }
-}
-
-extension Adventure {
-    /// Bosses are golems. Other floors take turns.
-    public var enemy: EnemyKind { isBossFloor ? .golem : floor.isMultiple(of: 2) ? .bat : .slime }
-    /// Every five floors look different.
-    public var zone: Int { (floor - 1) / Self.bossEvery }
-}
-
 /// Enemies face left, toward the hero.
 public enum EnemyArt {
-    public static func image(_ kind: EnemyKind, zone: Int, frame: Int, hurt: Bool = false) -> PixelImage {
-        let sprite = sprites(kind)[frame % 2]
+    /// A hurt enemy flashes white. A shadow is for monsters that were not beaten yet.
+    public enum Style: Sendable { case normal, hurt, shadow }
+
+    public static func image(_ kind: EnemyKind, frame: Int, style: Style = .normal) -> PixelImage {
+        let sprite = frames(kind)[frame % 2]
         var image = PixelImage(width: sprite.width, height: sprite.height)
-        let tone = tones[zone % tones.count]
-        var colors: [Character: UInt32] = [
-            "k": 0x1B1830, "w": 0xFFFFFF, "a": tone.0, "b": tone.1, "c": tone.2, "r": 0xFF5A4E, "g": 0x8B8FA3, "G": 0x5D6077, "l": 0xB9BDCE,
-        ]
-        if hurt { for key in colors.keys where key != "k" { colors[key] = 0xFFFFFF } }
+        var colors = colors(kind)
+        switch style {
+        case .normal: break
+        case .hurt: for key in colors.keys where key != "k" { colors[key] = 0xFFFFFF }
+        case .shadow: for key in colors.keys { colors[key] = 0x5A5F78 }
+        }
         image.draw(sprite, x: 0, y: 0, colors: colors)
         return image
     }
 
-    private static let tones: [(UInt32, UInt32, UInt32)] = [
-        (0x5CC46A, 0x35904F, 0xB6F2A8), (0x4FA8E0, 0x2D6FA8, 0xB2E4FF), (0xE0774F, 0xA84A32, 0xFFC79E),
-        (0xB070E0, 0x7743A8, 0xE8C2FF), (0xE0C04F, 0xA88632, 0xFFF0A8), (0xE05C8E, 0xA83462, 0xFFB8D2),
-    ]
+    public static func size(_ kind: EnemyKind) -> (width: Double, height: Double) {
+        let sprite = frames(kind)[0]
+        return (Double(sprite.width), Double(sprite.height))
+    }
 
-    static func sprites(_ kind: EnemyKind) -> [Sprite] {
+    static func frames(_ kind: EnemyKind) -> [Sprite] {
         switch kind {
         case .slime: slime
         case .bat: bat
         case .golem: golem
+        case .mushroom: [mushroom, mushroom.sunk(at: 11)]
+        case .skeleton: [skeleton, skeleton.sunk(at: 18)]
+        case .ghost: [ghost, ghost.sunk(at: 11)]
+        case .frostbound: [frostbound, frostbound.sunk(at: 17)]
+        case .wolf: [wolf, wolf.sunk(at: 13)]
+        case .imp: [imp, imp.sunk(at: 13)]
+        case .salamander: [salamander, salamander.sunk(at: 10)]
+        case .boneKing: [boneking, boneking.sunk(at: 24)]
+        case .snowBrute: [yeti, yeti.sunk(at: 17)]
+        case .magmaCrab: [crab, crab.sunk(at: 16)]
+        case .mossDragon, .graveDragon, .frostDragon, .emberDragon: [dragon, dragon.sunk(at: 24)]
         }
     }
 
-    private static let slime = [
+    private static func colors(_ kind: EnemyKind) -> [Character: UInt32] {
+        // Main, dark and light, then what each monster needs on top.
+        let (tones, extra): ((UInt32, UInt32, UInt32), [Character: UInt32]) = switch kind {
+        case .slime: ((0x5CC46A, 0x35904F, 0xB6F2A8), [:])
+        case .mushroom: ((0xD8503F, 0x9C2F35, 0xFFE3C2), ["w": 0xF4E3C8, "l": 0xCDB48F])
+        case .bat: ((0x7C6BD0, 0x4B3F93, 0xB9A9FF), [:])
+        case .golem: ((0x5CC46A, 0x35904F, 0xB6F2A8), ["r": 0xFFC84E])
+        case .skeleton: ((0, 0, 0), ["w": 0xECE6D2, "l": 0xB5AB92, "e": 0xFF5A4E, "g": 0xA7AFC0])
+        case .ghost: ((0, 0, 0), ["w": 0xD9D2F5, "l": 0xA79CD6, "e": 0xFFE46B])
+        case .boneKing: ((0, 0, 0), ["w": 0xECE6D2, "l": 0xB5AB92, "e": 0x9CFF6A, "y": 0xF0B030, "d": 0x6A3D9A, "D": 0x43246B, "g": 0xB9F27A])
+        case .frostbound: ((0x9DB8C9, 0x6A8499, 0xC9DCE6), ["w": 0xE8EEF2, "e": 0x35D6FF, "d": 0x4B5063, "D": 0x323648])
+        case .wolf: ((0xA9BCD0, 0x6F839C, 0xEDF4FA), ["e": 0x35D6FF])
+        case .snowBrute: ((0x6F9CC9, 0x446C99, 0xC8DDF0), ["w": 0xEDF4FA, "l": 0xB4C8DB, "e": 0xFFE46B, "g": 0x8C7A66, "G": 0x655747])
+        case .imp: ((0xE2503A, 0x9A2C34, 0xFFB347), ["e": 0xFFF08A])
+        case .salamander: ((0x6B3440, 0x45212E, 0xFFB347), ["e": 0xFF6A2B])
+        case .magmaCrab: ((0x5A3A44, 0x3B2530, 0xFFB347), ["e": 0xFF6A2B])
+        case .mossDragon: ((0x4FA65A, 0x2C6B45, 0xDDE8A0), ["d": 0x86C66B, "e": 0xFFE46B])
+        case .graveDragon: ((0x8878A8, 0x54466F, 0xE0D6EA), ["d": 0x5B3F80, "e": 0x9CFF6A])
+        case .frostDragon: ((0x6FB6E4, 0x3A74AC, 0xE4F5FF), ["d": 0xA9DDF7, "e": 0xFFFFFF])
+        case .emberDragon: ((0xD4432F, 0x85222C, 0xFFCB70), ["d": 0xF08A3C, "e": 0xFFF08A])
+        }
+        return [
+            "k": 0x1B1830, "w": 0xFFFFFF, "a": tones.0, "b": tones.1, "c": tones.2, "r": 0xFF5A4E, "n": 0x8A5A35,
+            "g": 0x8B8FA3, "G": 0x5D6077, "l": 0xB9BDCE,
+        ].merging(extra) { $1 }
+    }
+
+    static let slime = [
         Sprite("""
         ....................
         ....................
@@ -79,7 +102,7 @@ public enum EnemyArt {
         """),
     ]
 
-    private static let bat = [
+    static let bat = [
         Sprite("""
         .kk......k..k......kk.
         kbbkk...kakkak...kkbbk
@@ -127,7 +150,7 @@ public enum EnemyArt {
     ....kGgkkkkkkgggggggGGGGGk..
     .kkkkGgkwkwkkggggggGGGGGGkk.
     """
-    private static let golem = [
+    static let golem = [
         Sprite(golemBody + "\n" + """
         kllgkkGGGGGGGkkgggGGGGGkllgk
         kgggGkkkkkkkkgggggGGGGkggggk
@@ -156,13 +179,6 @@ public enum EnemyArt {
         .......kkkkkk..kkkkkk.......
         """),
     ]
-}
-
-extension EnemyArt {
-    public static func size(_ kind: EnemyKind) -> (width: Double, height: Double) {
-        let sprite = sprites(kind)[0]
-        return (Double(sprite.width), Double(sprite.height))
-    }
 }
 
 /// What the hero works on while gathering.

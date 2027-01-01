@@ -4,6 +4,7 @@
 
 - **One level.** The hero's level is the app's level, so the ranks stay as they are and old saves keep theirs. A full day of stage 1 tasks gives about 205 XP. Idle time gives 10 at most and steps 25.
 - **Run.** Each Monday starts a new run on floor 1. Floors clear by themselves and every fifth floor is a boss. A run starts with a choice of 1 of 3 boosts, and each boss gives another. The new week resets only the floor and boosts.
+- **Monsters.** Five floors share an area: forest, crypt, frozen north, volcano, then again. Each has its own monsters, attacks and boss, and the boss favors one kind of item. Every monster has a weakness to one class, which makes that fight 25% shorter. From floor 10 a boss has a 20% chance to be a dragon, which is tougher and always drops a rare item or better. The monster book counts what was beaten.
 - **Strikes.** Each built-in task saves up boss damage and gives essence. A boss that is too strong waits until enough strikes are saved. Nothing is lost by missing a day, and unused strikes carry over.
 - **Classes.** Warrior, Ranger, Mage, Monk and Engineer, free to change. Two specializations each at level 20, and each one grows into an advanced class at level 50.
 - **Gear.** Weapon, helmet, chest, gloves and boots in four rarities, each with its own look. Crafting upgrades the slot, so swapping items loses nothing.
@@ -23,4 +24,4 @@ Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero
 
 ## Later
 
-Fishing, cooking, more enemies and gear sets, sounds. Multiplayer needs a server and accounts. The paused daily run and pulls on `claude/project-thread-lvoihg` can join this: this weekly run takes the place of the daily one, and pulls can give cosmetics.
+Fishing, cooking, more gear sets, sounds. Multiplayer needs a server and accounts. The paused daily run and pulls on `claude/project-thread-lvoihg` can join this: this weekly run takes the place of the daily one, and pulls can give cosmetics.
