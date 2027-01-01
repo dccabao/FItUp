@@ -15,6 +15,7 @@
 
 - **Endgame, from level 100.** The endless tower is a separate climb of bosses and dragons that never resets. It uses the same strikes, so real tasks still decide how far the hero gets. Every fifth floor drops an epic item, and every tenth a mythic one, a fifth rarity found nowhere else. Every level from 100 on gives a star for a permanent bonus.
 - **Level curve.** A level costs 500 XP at most, which puts level 100 at about 46,000 XP: under 8 months at 200 XP a day. Saves can only move up from this.
+- **Pulls.** Each cleared day gives a pull, and every seventh one gives 2 more. A new level gives one, once a day at most, and a new stage gives 3. Pulls give looks only: outfit colors, hair, pets and titles. Odds are 60/27/10/3, with an epic or better within 10 pulls and a legendary within 40. Duplicates become shards, which craft any look.
 
 ## Guard rails
 
@@ -23,6 +24,7 @@
 - Sports give up to 60 XP a day together, which also turns into strikes and essence. On a rest day they give the hero nothing.
 - On high-pain or warning-sign days, exercise and steps give the hero nothing. A check-in gives rest rewards instead.
 - An undone task never pays twice.
+- Pulls can't be bought, never expire and never give power.
 
 ## Art
 
@@ -30,4 +32,4 @@ Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero
 
 ## Later
 
-Fishing, cooking, more gear sets, sounds. Multiplayer needs a server and accounts. The paused daily run and pulls on `claude/project-thread-lvoihg` can join this: this weekly run takes the place of the daily one, and pulls can give cosmetics.
+Fishing, cooking, more gear sets, sounds. Multiplayer needs a server and accounts.

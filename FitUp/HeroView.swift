@@ -6,6 +6,7 @@ struct HeroView: View {
     @State private var choosingClass = false
     @State private var slot: ItemSlot?
     @State private var showingMonsters = false
+    @State private var showingWardrobe = false
 
     var body: some View {
         NavigationStack {
@@ -16,6 +17,7 @@ struct HeroView: View {
             .navigationTitle("Hero")
             .toolbar {
                 if store.state.adventure != nil {
+                    Button("Wardrobe", systemImage: "gift.fill") { showingWardrobe = true }
                     Button("Monsters", systemImage: "book.closed.fill") { showingMonsters = true }
                     Button("Change class", systemImage: "arrow.triangle.2.circlepath") { choosingClass = true }
                 }
@@ -32,6 +34,7 @@ struct HeroView: View {
         }
         .sheet(item: $slot) { SlotSheet(slot: $0) }
         .sheet(isPresented: $showingMonsters) { MonsterBook() }
+        .sheet(isPresented: $showingWardrobe) { WardrobeView() }
         .task {
             // Keeps the numbers in step with the fight while this screen is open.
             while !Task.isCancelled {
@@ -46,6 +49,10 @@ struct HeroView: View {
             VStack(spacing: 12) {
                 BattleCard(hero: hero)
                 if !store.newLoot.isEmpty { LootCard(hero: hero) }
+                if hero.wardrobe.pulls > 0 {
+                    Button("Use ^[\(hero.wardrobe.pulls) pull](inflect: true)", systemImage: "gift.fill") { showingWardrobe = true }
+                        .buttonStyle(PrimaryButtonStyle())
+                }
                 if store.state.canSpecialize { SpecializationCard(hero: hero) }
                 if let offer = store.state.boostOffer { BoostCard(offer: offer) }
                 GearCard(hero: hero) { slot = $0 }
@@ -223,6 +230,8 @@ private struct BattleCard: View {
         VStack(alignment: .leading, spacing: 2) {
             Text("LEVEL \(level)").font(.caption.bold()).foregroundStyle(Color.accentColor)
             Text(hero.title(level: level)).font(.title2.bold()).fontDesign(.rounded)
+            let worn = hero.wardrobe.cosmetic(in: .title)
+            if !worn.isStarter { Text(worn.name).font(.subheadline.bold()).foregroundStyle(worn.rarity.color) }
             Label("\(hero.power(level: level)) power", systemImage: "bolt.fill").font(.subheadline.monospacedDigit())
             Label("\(hero.critChance(level: level))% crit, \(hero.critDamage(level: level))% damage", systemImage: "scope")
                 .font(.subheadline.monospacedDigit())
