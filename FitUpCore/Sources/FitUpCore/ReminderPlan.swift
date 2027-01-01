@@ -32,7 +32,7 @@ extension GameState {
             .map { TimeOfDay(minutes: wakeTime.minutes + $0) }
     }
 
-    /// Leaves out guided routines while the advice is to stop exercising. Plan again after each
+    /// Leaves out guided routines and sports while the advice is to stop exercising. Plan again after each
     /// check-in and when the app opens, because the advice lapses 3 days after the last check-in.
     public func reminderPlan(today: DayKey, calendar: Calendar) -> [PlannedReminder] {
         plan(pausingRoutines: routinesPaused(today: today, calendar: calendar))
@@ -71,7 +71,10 @@ extension GameState {
                 body: "Drink a glass of water. +5 XP", time: $0, weekday: nil)
         }
         for quest in unlockedQuests where !mutedQuests.contains(quest.id) {
-            if pausingRoutines, case .routine = quest.kind { continue }
+            if pausingRoutines {
+                if case .routine = quest.kind { continue }
+                if quest.kind == .sport { continue }
+            }
             guard let time = reminderTime(for: quest) else { continue }
             if quest.oneTime && completions.contains(where: { $0.questID == quest.id }) { continue }
             let days: [Int?] = quest.weekdays.isEmpty ? [nil] : quest.weekdays.sorted()
@@ -88,6 +91,10 @@ extension GameState {
 
     private func body(for quest: Quest) -> String {
         if quest.id == Catalog.sleepID { return "Finish up now. Lights out in 30 minutes gives you 8 hours." }
+        if quest.kind == .sport {
+            let tip = "Warm up first, then log it for up to +\(SportSession.dailyXPLimit) XP."
+            return quest.detail.isEmpty ? tip : "\(quest.detail) \(tip)"
+        }
         return quest.detail.isEmpty ? "+\(quest.xp) XP" : "\(quest.detail) +\(quest.xp) XP"
     }
 

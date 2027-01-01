@@ -65,7 +65,11 @@ struct TodayView: View {
         }
         .fullScreenCover(item: $routine) { RoutineView(quest: $0) }
         .sheet(item: $form) { quest in
-            if quest.kind == .weighIn { WeightSheet() } else { CheckInView() }
+            switch quest.kind {
+            case .weighIn: WeightSheet()
+            case .sport: SportLogView(quest: quest)
+            default: CheckInView()
+            }
         }
         .sheet(item: $editing) { TaskEditor(quest: $0.quest, isNew: $0.isNew) }
         .sheet(isPresented: $showingTasks) { MyTasksView() }
@@ -104,7 +108,7 @@ struct TodayView: View {
 
     private func open(_ quest: Quest) {
         switch quest.kind {
-        case .checkIn, .weighIn: form = quest
+        case .checkIn, .weighIn, .sport: form = quest
         case .routine where !quest.steps.isEmpty: routine = quest
         case .routine, .habit, .breaks: store.complete(quest)
         }
@@ -117,7 +121,7 @@ extension Quest {
         switch kind {
         case .habit, .breaks: true
         case .routine(let steps): steps.isEmpty
-        case .checkIn, .weighIn: false
+        case .checkIn, .weighIn, .sport: false
         }
     }
 }
@@ -185,7 +189,10 @@ struct QuestRow: View {
         let count = store.state.count(quest.id, on: store.today)
         let done = store.state.isDone(quest, on: store.today)
         let canEdit = quest.kind == .checkIn || quest.kind == .weighIn
-        let xp = done ? quest.xp : store.state.reward(for: quest, on: store.today)
+        let session = store.state.session(quest.id, on: store.today)
+        // A finished sport shows what it earned, because that depends on the minutes.
+        let xp = !done ? store.state.reward(for: quest, on: store.today)
+            : session == nil ? quest.xp : store.state.earned(quest.id, on: store.today)
 
         HStack(spacing: 8) {
             Button(action: action) {
@@ -201,11 +208,14 @@ struct QuestRow: View {
                         if !done && !quest.detail.isEmpty {
                             Text(quest.detail).font(.subheadline).foregroundStyle(.secondary)
                         }
+                        if let session {
+                            Text("\(session.minutes) min, \(session.effort.title.lowercased())").font(.subheadline).foregroundStyle(.secondary)
+                        }
                         if quest.target > 1 {
                             MeterBar(fraction: Double(count) / Double(quest.target))
                             Text("\(count)/\(quest.target)\(goalNote(count: count, done: done))").font(.caption.bold().monospacedDigit())
                         }
-                        Text(xp == 0 ? "Task XP is full for today" : quest.target > 1 ? "+\(xp) XP each" : "+\(xp) XP")
+                        Text(xpNote(xp, done: done))
                             .font(.caption.bold()).foregroundStyle(Color.accentColor)
                     }
                     .multilineTextAlignment(.leading)
@@ -241,8 +251,17 @@ struct QuestRow: View {
         return count >= minimum ? ", enough for today" : ", \(minimum - count) more is enough"
     }
 
+    private func xpNote(_ xp: Int, done: Bool) -> String {
+        if xp == 0 { return quest.kind == .sport ? "Sport XP is full for today" : "Task XP is full for today" }
+        if quest.kind == .sport && !done { return "Up to +\(xp) XP" }
+        return quest.target > 1 ? "+\(xp) XP each" : "+\(xp) XP"
+    }
+
     private func value(count: Int, done: Bool, xp: Int) -> String {
-        var parts = [done ? "Done" : "\(xp) XP"]
+        var parts = [done ? "Done" : quest.kind == .sport ? "Up to \(xp) XP" : "\(xp) XP"]
+        if let session = store.state.session(quest.id, on: store.today) {
+            parts.append("\(session.minutes) minutes, \(session.effort.title.lowercased())")
+        }
         if quest.target > 1 { parts.append("\(count) of \(quest.target)\(goalNote(count: count, done: done))") }
         return parts.joined(separator: ", ")
     }
