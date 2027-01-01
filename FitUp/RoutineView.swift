@@ -81,6 +81,7 @@ struct RoutineView: View {
             }
         }
         .sensoryFeedback(.impact(weight: .heavy), trigger: clock.index)
+        .onChange(of: clock.index) { SoundPlayer.shared.play(clock.isFinished ? .finish : .step) }
         .onChange(of: clock.isRunning) { _, running in UIApplication.shared.isIdleTimerDisabled = running }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }

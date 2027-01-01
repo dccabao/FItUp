@@ -58,7 +58,7 @@ final class ReminderCenter {
             let content = UNMutableNotificationContent()
             content.title = item.title
             content.body = item.body
-            content.sound = .default
+            content.sound = .reminder
             content.threadIdentifier = item.questID
             content.categoryIdentifier = needsApp.contains(item.questID) ? Self.openCategory : Self.quickCategory
             content.userInfo = [Self.questKey: item.questID]
@@ -78,7 +78,7 @@ final class ReminderCenter {
         let content = UNMutableNotificationContent()
         content.title = original.title
         content.body = original.body
-        content.sound = .default
+        content.sound = .reminder
         content.threadIdentifier = original.questID
         content.categoryIdentifier = original.category
         content.userInfo = [Self.questKey: original.questID]
