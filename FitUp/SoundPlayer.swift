@@ -27,7 +27,7 @@ final class SoundPlayer {
         guard UserDefaults.standard.object(forKey: Self.settingKey) as? Bool ?? true,
               let player = player(for: effect) else { return }
         player.currentTime = 0
-        player.play()
+        if !player.play() { logger.error("Could not play \(effect.rawValue, privacy: .public)") }
     }
 
     private func player(for effect: SoundEffect) -> AVAudioPlayer? {
