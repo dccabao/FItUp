@@ -5,6 +5,8 @@ struct TodayView: View {
     @Environment(GameStore.self) private var store
     @State private var routine: Quest?
     @State private var form: Quest?
+    @State private var editing: TaskEdit?
+    @State private var showingTasks = false
 
     var body: some View {
         let quests = store.quests
@@ -20,11 +22,11 @@ struct TodayView: View {
 
                     if !due.isEmpty {
                         header("Quests")
-                        ForEach(due) { quest in QuestRow(quest: quest) { open(quest) } }
+                        ForEach(due) { row($0) }
                     }
                     if !done.isEmpty {
                         header(due.isEmpty ? "All done. GG." : "Done")
-                        ForEach(done) { quest in QuestRow(quest: quest) { open(quest) } }
+                        ForEach(done) { row($0) }
                     }
                 }
                 .padding(.horizontal)
@@ -33,11 +35,21 @@ struct TodayView: View {
             }
             .arenaBackground()
             .navigationTitle("Today")
+            .toolbar {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if !store.state.customQuests.isEmpty {
+                        Button("My tasks", systemImage: "list.bullet") { showingTasks = true }
+                    }
+                    Button("New task", systemImage: "plus") { editing = .new }.disabled(!store.state.canAddCustom)
+                }
+            }
         }
         .fullScreenCover(item: $routine) { RoutineView(quest: $0) }
         .sheet(item: $form) { quest in
             if quest.kind == .weighIn { WeightSheet() } else { CheckInView() }
         }
+        .sheet(item: $editing) { TaskEditor(quest: $0.quest, isNew: $0.isNew) }
+        .sheet(isPresented: $showingTasks) { MyTasksView() }
         .onChange(of: store.questToOpen, initial: true) { _, id in
             guard let id else { return }
             store.questToOpen = nil
@@ -50,6 +62,18 @@ struct TodayView: View {
 
     private func header(_ text: String) -> some View {
         Text(text).font(.title3.bold()).padding(.top, 8).accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private func row(_ quest: Quest) -> some View {
+        let row = QuestRow(quest: quest) { open(quest) }
+        if quest.isCustom {
+            row.contextMenu {
+                Button("Edit task", systemImage: "pencil") { editing = store.edit(quest.id) }
+            }
+        } else {
+            row
+        }
     }
 
     private func open(_ quest: Quest) {
@@ -140,7 +164,7 @@ struct QuestRow: View {
                         .background(done ? Color.accentColor : Color.track, in: .circle)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(quest.title).font(.headline)
-                        if !done {
+                        if !done && !quest.detail.isEmpty {
                             Text(quest.detail).font(.subheadline).foregroundStyle(.secondary)
                         }
                         if quest.target > 1 {

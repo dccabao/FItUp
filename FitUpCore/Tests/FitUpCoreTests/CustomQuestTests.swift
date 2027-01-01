@@ -73,9 +73,12 @@ private let saturday = DayKey(year: 2027, month: 1, day: 2)
     s.reminderTimes[original.id] = TimeOfDay(22)
     var draft = try #require(s.customQuest(original.id))
     #expect(draft.reminder == TimeOfDay(22))
+    s.mutedQuests.insert(original.id)
+    #expect(s.customQuest(original.id)?.reminder == nil)
     draft.xp = 30
     draft.reminder = nil
     s.updateCustom(draft)
+    #expect(s.mutedQuests.isEmpty)
     #expect(s.totalXP == 20 && s.quest(original.id)?.xp == 30)
     #expect(!s.reminderPlan(today: friday, calendar: cal).contains { $0.questID == original.id })
     s.moveCustom(original.id, to: 99)

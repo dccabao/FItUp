@@ -127,10 +127,10 @@ extension GameState {
 
     public var canAddCustom: Bool { customQuests.count < CustomQuest.maxCount }
 
-    /// The quest as the edit screen should show it, with any reminder time changed in Settings.
+    /// The quest as the edit screen should show it, with any reminder change made in Settings.
     public func customQuest(_ id: String) -> CustomQuest? {
         guard var found = customQuests.first(where: { $0.id == id }) else { return nil }
-        found.reminder = reminderTimes[id] ?? found.reminder
+        found.reminder = mutedQuests.contains(id) ? nil : reminderTimes[id] ?? found.reminder
         return found
     }
 
@@ -147,7 +147,9 @@ extension GameState {
     public mutating func updateCustom(_ quest: CustomQuest) -> Bool {
         guard quest.isValid, let index = customQuests.firstIndex(where: { $0.id == quest.id }) else { return false }
         customQuests[index] = quest.normalized
+        // The saved quest now holds the reminder choice.
         reminderTimes[quest.id] = nil
+        mutedQuests.remove(quest.id)
         return true
     }
 
