@@ -10,6 +10,7 @@ struct TaskEditor: View {
 
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft: CustomQuest
     @State private var schedule: Schedule
     @State private var confirmingDelete = false
@@ -112,6 +113,7 @@ struct TaskEditor: View {
                     let selected = draft.symbol == symbol
                     Button { draft.symbol = symbol } label: {
                         Image(systemName: symbol)
+                            .font(.system(size: 18)) // The circle does not grow with the text size.
                             .frame(width: 44, height: 44)
                             .foregroundStyle(selected ? Color.onAccent : Color.accentColor)
                             .background(selected ? Color.accentColor : Color.track, in: .circle)
@@ -161,9 +163,10 @@ struct TaskEditor: View {
     }
 
     private var steps: some View {
-        Section {
+        let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        return Section {
             ForEach($draft.steps) { $step in
-                HStack {
+                row {
                     TextField("Step name", text: $step.name)
                     Picker("Length", selection: $step.seconds) {
                         ForEach(Self.lengths(including: step.seconds), id: \.self) { Text(Self.label($0)).tag($0) }
