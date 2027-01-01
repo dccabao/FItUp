@@ -25,9 +25,16 @@ struct SettingsView: View {
 
                 if store.state.remindersOn {
                     breaks
-                    Section("Quests") {
+                    Section {
                         ForEach(store.state.unlockedQuests.filter { $0.kind != .breaks && !$0.oneTime }) {
                             QuestReminderRow(quest: $0)
+                        }
+                    } header: {
+                        Text("Quests")
+                    } footer: {
+                        let dropped = store.state.droppedReminders(today: store.today, calendar: store.calendar)
+                        if dropped > 0 {
+                            Text("Too many reminders for iOS: ^[\(dropped) reminder](inflect: true) will not go off. Switch some off, or use every day instead of single days.")
                         }
                     }
                     .listRowBackground(Color.card)
@@ -118,7 +125,7 @@ private struct QuestReminderRow: View {
     }
 }
 
-private extension Binding where Value == TimeOfDay {
+extension Binding where Value == TimeOfDay {
     @MainActor var asDate: Binding<Date> {
         Binding<Date> {
             Calendar.current.date(bySettingHour: wrappedValue.hour, minute: wrappedValue.minute, second: 0, of: .now) ?? .now
