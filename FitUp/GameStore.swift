@@ -31,7 +31,8 @@ final class GameStore {
     var questToOpen: String?
     /// Boss loot the player hasn't looked at yet.
     private(set) var newLoot: [Item] = []
-    private(set) var tapped: Tap?
+    /// The latest casts by hand, one for each second.
+    private(set) var taps: [Tap] = []
     private(set) var stepAccess = StepCounter.access
 
     @ObservationIgnored private let file: SaveFile
@@ -207,14 +208,28 @@ final class GameStore {
     struct Tap: Equatable {
         let skill: Skill
         let second: Int
+        /// The monster it lands on, which the scene keeps in reach.
+        let enemy: Int?
     }
 
     func tap(_ skill: Skill) {
         let now = Date.now
         guard let events = update({ $0.tap(skill, now: now) }) else { return }
-        tapped = Tap(skill: skill, second: Int(now.timeIntervalSinceReferenceDate) + 1)
+        // Quick taps line up, so every cast shows.
+        let second = max(Int(now.timeIntervalSinceReferenceDate), taps.last?.second ?? 0) + 1
+        let hero = state.adventure(at: Date(timeIntervalSinceReferenceDate: Double(second)), level: state.level.level)
+        taps = taps.suffix(3) + [Tap(skill: skill, second: second, enemy: hero?.enemyNumber)]
         collect(events)
         save()
+    }
+
+    /// Works out a ready-made build without freezing the screen. Drops it when the player moved on meanwhile.
+    func use(_ recipe: BuildRecipe) async {
+        guard let hero = state.adventure else { return }
+        let level = state.level.level
+        let build = await Task.detached(priority: .userInitiated) { hero.recipe(recipe, level: level) }.value
+        guard let now = state.adventure, now.heroClass == hero.heroClass, now.activeBuild == hero.activeBuild, now.build == hero.build else { return }
+        update { $0.replaceBuild(with: build) }
     }
 
     func clearLoot() { newLoot = [] }

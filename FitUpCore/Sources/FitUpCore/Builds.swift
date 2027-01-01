@@ -137,7 +137,8 @@ extension Adventure {
 
     // MARK: Ready-made builds
 
-    func recipe(_ recipe: BuildRecipe, level: Int) -> Build {
+    /// Tries thousands of combinations, so the app works it out in the background.
+    public func recipe(_ recipe: BuildRecipe, level: Int) -> Build {
         var trial = self
         trial.changeBuild { $0 = Build(name: recipe.title(heroClass), spec: $0.spec, skills: []) }
         func score(_ hero: Adventure) -> Double {
@@ -278,8 +279,10 @@ extension GameState {
 
     public mutating func use(_ recipe: BuildRecipe) {
         guard let build = adventure?.recipe(recipe, level: level.level) else { return }
-        adventure?.changeBuild { $0 = build }
+        replaceBuild(with: build)
     }
+
+    public mutating func replaceBuild(with build: Build) { adventure?.changeBuild { $0 = build } }
 
     /// A tap on a skill during a fight: a few extra seconds of fighting. It can't beat a boss that needs real tasks.
     public mutating func tap(_ skill: Skill, now: Date) -> [AdventureEvent]? {

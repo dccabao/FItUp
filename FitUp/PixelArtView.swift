@@ -62,6 +62,13 @@ struct HeroPortrait: View {
     }
 }
 
+extension Adventure {
+    /// Counts every monster of a run, so the scene can tell them apart.
+    var enemyNumber: Int {
+        (inTower ? towerFloor : floor) * Self.enemiesPerFloor + (isBossFight ? 0 : Int(fightProgress * Double(Self.enemiesPerFloor)))
+    }
+}
+
 /// The fight, drawn from the real progress of the run.
 struct BattleScene: View {
     @Environment(GameStore.self) private var store
@@ -101,12 +108,18 @@ struct BattleScene: View {
     private func landsCritical(at date: Date) -> Bool {
         let level = store.state.level.level
         guard let hero = store.state.adventure(at: date, level: level), hero.activity.skill == nil,
-              hero.isStuck(level: level) || Self.fight(hero) >= Self.walkPart else { return false }
+              hero.isStuck(level: level) || Self.fight(hero) >= Self.walkPart || isTapped(hero, time: date.timeIntervalSinceReferenceDate)
+        else { return false }
         return blow(hero, second: Int(date.timeIntervalSinceReferenceDate), level: level).isCritical
     }
 
+    /// A cast by hand needs its monster in reach, so that one skips the rest of its walk.
+    private func isTapped(_ hero: Adventure, time: Double) -> Bool {
+        store.taps.contains { $0.second == Int(time) || (Double($0.second) <= time && $0.enemy == hero.enemyNumber) }
+    }
+
     private func blow(_ hero: Adventure, second: Int, level: Int) -> Blow {
-        hero.blow(second: second, level: level, tapped: store.tapped?.second == second ? store.tapped?.skill : nil)
+        hero.blow(second: second, level: level, tapped: store.taps.first { $0.second == second }?.skill)
     }
 
     /// The first part of each enemy is the walk to it.
@@ -122,10 +135,9 @@ struct BattleScene: View {
 
         let fight = Self.fight(hero)
         let walkPart = Self.walkPart
-        let walked = stuck ? 1 : min(1, fight / walkPart)
+        let walked = stuck || isTapped(hero, time: time) ? 1 : min(1, fight / walkPart)
         let walking = walked < 1
-        let steps = Double((hero.inTower ? hero.towerFloor : hero.floor) * Adventure.enemiesPerFloor) 
-            + (hero.isBossFight ? 0 : (hero.fightProgress * Double(Adventure.enemiesPerFloor)).rounded(.down)) + walked
+        let steps = Double(hero.enemyNumber) + walked
         let gap: CGFloat = 64
 
         let beat = reduceMotion || walking ? 0 : time.truncatingRemainder(dividingBy: 1)
@@ -250,6 +262,10 @@ struct BattleScene: View {
 
         for (blow, late) in [(previous, 1.0), (blow, 0.0)] {
             if reduceMotion, late > 0 { continue }
+            // Low and behind, so it never covers a hit.
+            if let ailment = blow.ailment {
+                number(NumberArt.text(ailment), .ailment, x: target.x + 14, y: min(target.y + 22, Self.ground), age: beat + late - 0.35, scale: 0.9, pop: 0.2, drift: 4)
+            }
             if blow.skill != nil {
                 let hitsPack = blow.hitsPack && !others.isEmpty
                 if hitsPack {
@@ -258,7 +274,7 @@ struct BattleScene: View {
                         number(NumberArt.text(blow.damage[index % blow.damage.count]), .normal, x: x, y: target.y + (index % 2 == 0 ? 8 : -1),
                                age: beat + late - 0.6 - Double(index) * 0.05, pop: 0.2, drift: 2)
                     }
-                } else {
+                } else if blow.damage.count > 1 {
                     for (index, damage) in blow.damage.enumerated() {
                         number(NumberArt.text(damage), .normal, x: target.x - 6 + CGFloat(index * 6), y: target.y + CGFloat(index * 2),
                                age: beat + late - 0.6 - Double(index) * 0.1, drift: CGFloat(index * 6 - 6))
@@ -270,9 +286,6 @@ struct BattleScene: View {
             } else if let damage = blow.damage.first {
                 number(NumberArt.text(damage), blow.isCritical ? .critical : .normal, x: target.x, y: target.y + 2, age: beat + late - 0.72,
                        scale: blow.isCritical ? 1.5 : 1)
-            }
-            if let ailment = blow.ailment {
-                number(NumberArt.text(ailment), .ailment, x: target.x + 10, y: target.y + 10, age: beat + late - 0.35, scale: 0.9, pop: 0.2, drift: 6)
             }
             if blow.monsterAttacks {
                 number(blow.taken.map(NumberArt.text) ?? "MISS", blow.taken == nil ? .miss : .taken, x: 24, y: 16, age: beat + late - 0.3, drift: -8)
