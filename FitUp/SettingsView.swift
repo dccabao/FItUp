@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(GameStore.self) private var store
     @Environment(\.openURL) private var openURL
     @AppStorage("appearance") private var appearance = Appearance.dark
+    @AppStorage(SoundPlayer.settingKey) private var soundEffects = true
     @State private var blocked = false
 
     private var remindersOn: Binding<Bool> {
@@ -41,6 +42,14 @@ struct SettingsView: View {
                     }
                     .listRowBackground(Color.card)
                 }
+
+                Section {
+                    Toggle("Sound effects", isOn: $soundEffects)
+                        .onChange(of: soundEffects) { SoundPlayer.shared.play(.task) }
+                } footer: {
+                    Text("Silent mode mutes them, and your music keeps playing. Reminder sounds are set in iPhone Settings.")
+                }
+                .listRowBackground(Color.card)
 
                 Section("Look") {
                     Picker("Appearance", selection: $appearance) {
