@@ -57,7 +57,9 @@ private let saturday = DayKey(year: 2027, month: 1, day: 2)
     let mine = (0..<10).map { CustomQuest(title: "\($0)") }
     for q in mine { s.addCustom(q); s.complete(q.id, on: friday, calendar: cal) }
     #expect(s.clearedDays.isEmpty)
-    for q in Catalog.quests where !q.oneTime && q.target == 1 { s.complete(q.id, on: saturday, calendar: cal) }
+    for q in s.coreQuests(on: saturday, calendar: cal) {
+        for _ in 0..<(q.minimum ?? 0) { s.complete(q.id, on: saturday, calendar: cal) }
+    }
     #expect(s.clearedDays == [saturday])
     s.complete(mine[0].id, on: saturday, calendar: cal)
     #expect(s.clearedDays == [saturday])
@@ -93,7 +95,7 @@ private let saturday = DayKey(year: 2027, month: 1, day: 2)
 @Test func tooManyRemindersAreCappedAndReported() {
     var s = GameState(today: friday)
     s.remindersOn = true
-    let builtIn = s.reminderPlan(today: friday, calendar: cal).count { $0.id.hasPrefix("quest.") }
+    let builtIn = s.reminderPlan(today: friday, calendar: cal).count { !$0.id.hasPrefix("break.") }
     for n in 0..<15 { s.addCustom(CustomQuest(title: "\(n)", weekdays: [1, 2, 3, 4, 5], reminder: TimeOfDay(9))) }
     #expect(s.reminderPlan(today: friday, calendar: cal).count == GameState.reminderLimit)
     #expect(s.droppedReminders(today: friday, calendar: cal) == builtIn + 75 - 60)
@@ -120,7 +122,7 @@ private let saturday = DayKey(year: 2027, month: 1, day: 2)
     s.addCustom(routine)
     s.addCustom(habit)
     let normal = s.reminderPlan(today: friday, calendar: cal)
-    #expect(Set(normal.map(\.questID)).isSuperset(of: ["neck-reset", "back-core", routine.id]))
+    #expect(Set(normal.map(\.questID)).isSuperset(of: ["chin-tucks", routine.id]))
 
     s.log(BodyLog(day: friday, neck: 1, shoulders: 1, back: 1, warningSigns: true), calendar: cal)
     let routines = Set(s.allQuests.filter { !$0.steps.isEmpty }.map(\.id))

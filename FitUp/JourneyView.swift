@@ -10,7 +10,7 @@ struct JourneyView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     ForEach(Catalog.stages) { card($0) }
-                    Text("A day is cleared when you finish at least half of its quests.")
+                    Text("A day is cleared when you finish the short daily list on Today. Bonus quests only add XP.")
                         .font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
                 }
                 .padding(.horizontal)
