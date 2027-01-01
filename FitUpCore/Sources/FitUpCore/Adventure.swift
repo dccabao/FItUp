@@ -108,6 +108,8 @@ public struct Adventure: Codable, Equatable, Sendable {
     /// How many of each monster were beaten, by its raw value.
     var beaten: [String: Int] = [:]
     public internal(set) var lastSeen: Date
+    /// Looks from pulls.
+    public internal(set) var wardrobe = Wardrobe()
 
     init(heroClass: HeroClass, seed: UInt64, week: DayKey, day: DayKey, now: Date) {
         self.heroClass = heroClass
@@ -146,6 +148,7 @@ public struct Adventure: Codable, Equatable, Sendable {
         stars = try c.decodeIfPresent([String: Int].self, forKey: .stars) ?? [:]
         beaten = try c.decodeIfPresent([String: Int].self, forKey: .beaten) ?? [:]
         days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
+        wardrobe = try c.decodeIfPresent(Wardrobe.self, forKey: .wardrobe) ?? Wardrobe()
     }
 
     // MARK: Luck
@@ -511,7 +514,12 @@ extension GameState {
         guard adventure != nil else { return [] }
         let today = DayKey(now, calendar: calendar)
         var events: [AdventureEvent] = []
-        for back in (0...7).reversed() { events += payDay(today.adding(-back, calendar: calendar), calendar: calendar) }
+        for back in (0...7).reversed() {
+            let day = today.adding(-back, calendar: calendar)
+            events += payDay(day, calendar: calendar)
+            payClearedDay(day)
+        }
+        payLevel(on: today)
 
         let heroLevel = level.level
         guard var hero = adventure else { return events }
