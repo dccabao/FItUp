@@ -31,6 +31,7 @@ final class GameStore {
     var questToOpen: String?
     /// Boss loot the player hasn't looked at yet.
     private(set) var newLoot: [Item] = []
+    private(set) var tapped: Tap?
     private(set) var stepAccess = StepCounter.access
 
     @ObservationIgnored private let file: SaveFile
@@ -180,7 +181,8 @@ final class GameStore {
 
     // MARK: Hero
 
-    var heroNeedsYou: Bool { state.boostOffer != nil || state.canSpecialize || (state.adventure?.freeStars(level: state.level.level) ?? 0) > 0 }
+    var heroNeedsYou: Bool { state.boostOffer != nil || state.canSpecialize || (state.adventure?.freeStars(level: state.level.level) ?? 0) > 0
+        || (state.adventure?.freePassives(level: state.level.level) ?? 0) > 0 }
 
     /// Moves the hero up to now. Time is replayed from the last save, so only real events need a new one.
     func syncAdventure() {
@@ -199,6 +201,20 @@ final class GameStore {
 
     func chooseClass(_ heroClass: HeroClass) {
         update { $0.chooseClass(heroClass, now: .now, calendar: self.calendar) }
+    }
+
+    /// A skill cast by hand, and the second of the fight in which it shows.
+    struct Tap: Equatable {
+        let skill: Skill
+        let second: Int
+    }
+
+    func tap(_ skill: Skill) {
+        let now = Date.now
+        guard let events = update({ $0.tap(skill, now: now) }) else { return }
+        tapped = Tap(skill: skill, second: Int(now.timeIntervalSinceReferenceDate) + 1)
+        collect(events)
+        save()
     }
 
     func clearLoot() { newLoot = [] }

@@ -154,6 +154,8 @@ private extension GameState {
     for _ in 0..<9 { s.spendStar(on: .might) }
     #expect(s.adventure!.stars(in: .might) == stars && s.adventure!.freeStars(level: s.level.level) == 0)
 
+    s.specialize(0)
+    s.use(.slayer)
     s.send(to: .tower)
     #expect(s.adventure!.activity == .tower)
     s.adventure!.charge = 5000
@@ -175,6 +177,8 @@ private extension GameState {
         s.adventure!.add(item); s.equip(item)
         s.adventure!.upgrades[slot.rawValue] = 30
     }
+    s.specialize(1)
+    s.use(.slayer)
     s.send(to: .tower)
     var floors: [Int] = []
     for d in 0..<90 {
@@ -187,7 +191,7 @@ private extension GameState {
         floors.append(s.adventure!.towerFloor)
     }
     print("tower", floors[0], floors[6], floors[29], floors[89], "power", s.adventure!.power(level: s.level.level))
-    #expect(floors[0] < 25 && floors[89] > floors[29])
+    #expect(floors[0] < 35 && floors[89] > floors[29])
 }
 
 @Test func criticalHitsMatchTheirChance() {
@@ -198,8 +202,8 @@ private extension GameState {
     let crits = blows.count { $0.isCritical }
     #expect((520...680).contains(crits))
     #expect(blows[7] == a.blow(second: 7, level: 10))
-    #expect(blows[1].skill?.name == "Triple Shot" && blows[1].damage.count == 3 && blows[5].skill?.name == "Arrow Rain")
-    #expect(blows[3].monsterAttacks && blows[2].damage.count == 1)
+    #expect(blows[0].skill?.name == "Triple Shot" && blows[0].damage.count == 3 && blows[2].skill?.name == "Arrow Rain")
+    #expect(blows[3].monsterAttacks && blows[3].damage.count == 1)
     #expect(NumberArt.text(99_999) == "99999" && NumberArt.text(123_456) == "123K")
 }
 

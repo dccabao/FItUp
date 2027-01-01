@@ -6,6 +6,7 @@ struct HeroView: View {
     @State private var choosingClass = false
     @State private var slot: ItemSlot?
     @State private var showingMonsters = false
+    @State private var showingBuilds = false
 
     var body: some View {
         NavigationStack {
@@ -31,6 +32,7 @@ struct HeroView: View {
             }
         }
         .sheet(item: $slot) { SlotSheet(slot: $0) }
+        .sheet(isPresented: $showingBuilds) { BuildsView() }
         .sheet(isPresented: $showingMonsters) { MonsterBook() }
         .task {
             // Keeps the numbers in step with the fight while this screen is open.
@@ -48,11 +50,11 @@ struct HeroView: View {
                 if !store.newLoot.isEmpty { LootCard(hero: hero) }
                 if store.state.canSpecialize { SpecializationCard(hero: hero) }
                 if let offer = store.state.boostOffer { BoostCard(offer: offer) }
+                BuildCard(hero: hero) { showingBuilds = true }
                 GearCard(hero: hero) { slot = $0 }
                 if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {
                     StarsCard(hero: hero)
                 }
-                SkillsCard(hero: hero)
                 CampCard(hero: hero)
                 TrailCard(hero: hero)
                 if !hero.boosts.isEmpty { RunBoostsCard(hero: hero) }
@@ -181,6 +183,7 @@ private struct BattleCard: View {
             }
             BattleScene()
             if hero.activity.skill == nil {
+                if !hero.loadout(level: level).isEmpty { SkillBar(hero: hero) }
                 let weak = hero.enemy.weakTo.map(\.title).joined(separator: " and ")
                 Text("\(hero.area.title). \(hero.enemy.isDragon ? "A rare dragon! " : "")\(hero.enemy.title) is weak to \(weak).")
                     .font(.subheadline.bold())
@@ -271,29 +274,6 @@ private struct RunBoostsCard: View {
             ForEach(Array(hero.boosts.enumerated()), id: \.offset) { _, boost in
                 Label("\(boost.title): \(boost.detail)", systemImage: boost.symbol).font(.subheadline)
             }
-        }
-        .cardStyle()
-    }
-}
-
-// MARK: Skills
-
-private struct SkillsCard: View {
-    @Environment(GameStore.self) private var store
-    let hero: Adventure
-
-    var body: some View {
-        let level = store.state.level.level
-        VStack(alignment: .leading, spacing: 12) {
-            CardTitle("Skills")
-            ForEach(hero.heroClass.skills) { skill in
-                let open = skill.level <= level
-                ChoiceRow(symbol: open ? skill.symbol : "lock.fill", title: skill.name,
-                          detail: open ? skill.bonuses.summary : "Opens at level \(skill.level). \(skill.bonuses.summary)",
-                          color: open ? .accentColor : .secondary)
-                    .accessibilityElement(children: .combine)
-            }
-            Text("Your hero casts these by itself in fights.").font(.footnote).foregroundStyle(.secondary)
         }
         .cardStyle()
     }

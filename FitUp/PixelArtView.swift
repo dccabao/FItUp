@@ -102,7 +102,11 @@ struct BattleScene: View {
         let level = store.state.level.level
         guard let hero = store.state.adventure(at: date, level: level), hero.activity.skill == nil,
               hero.isStuck(level: level) || Self.fight(hero) >= Self.walkPart else { return false }
-        return hero.blow(second: Int(date.timeIntervalSinceReferenceDate), level: level).isCritical
+        return blow(hero, second: Int(date.timeIntervalSinceReferenceDate), level: level).isCritical
+    }
+
+    private func blow(_ hero: Adventure, second: Int, level: Int) -> Blow {
+        hero.blow(second: second, level: level, tapped: store.tapped?.second == second ? store.tapped?.skill : nil)
     }
 
     /// The first part of each enemy is the walk to it.
@@ -125,7 +129,7 @@ struct BattleScene: View {
         let gap: CGFloat = 64
 
         let beat = reduceMotion || walking ? 0 : time.truncatingRemainder(dividingBy: 1)
-        let blow = hero.blow(second: Int(time), level: level)
+        let blow = blow(hero, second: Int(time), level: level)
         var context = context
         if blow.isCritical, !walking, (0.72..<0.9).contains(beat) {
             context.translateBy(x: Int(time * 12) % 2 == 0 ? 1 : -1, y: 0)
@@ -134,7 +138,7 @@ struct BattleScene: View {
 
         // A miss still shows the attack, but the hero doesn't flinch.
         let hitsBack = !walking && !reduceMotion && blow.monsterAttacks && (0.15..<0.4).contains(beat)
-        // Skills take turns, one every fourth beat.
+        // The build decides which skill is cast in which second.
         let skill = walking || reduceMotion ? nil : blow.skill
         let casting = skill != nil
         let pose: HeroPose = if walking { Int(time * 6) % 2 == 0 ? .walk : .idle }
@@ -173,7 +177,7 @@ struct BattleScene: View {
         let stepUp = alive < pack ? spacing * max(0, 1 - (Double(alive) - standing) / 0.25) : 0
         for member in (0..<alive).reversed() {
             let front = member == 0
-            let hit = enemyHit && (front || skill?.effect.hitsPack == true)
+            let hit = enemyHit && (front || (skill != nil && blow.hitsPack))
             // Members stand a little apart in depth and don't move in step.
             let spot = CGPoint(x: (front ? x : near + gap * (1 - walked) + spacing * CGFloat(member)) + stepUp, y: (front ? y : Self.ground - body.height + 1 - (kind.flies ? 10 : 0)) - CGFloat(member % 2) * 2)
             drawMonster(kind, at: spot, size: body, frame: reduceMotion ? 0 : (Int(time * 2) + member) % 2, hit: hit,
@@ -200,7 +204,7 @@ struct BattleScene: View {
         let bar = CGRect(x: near + (body.width - barWidth) / 2, y: 4, width: barWidth, height: 3)
         context.fill(Path(bar), with: .color(.black.opacity(0.5)))
         context.fill(Path(CGRect(x: bar.minX, y: bar.minY, width: bar.width * health, height: bar.height)), with: .color(.red))
-        drawNumbers(blow, previous: hero.blow(second: Int(time) - 1, level: level), beat: reduceMotion ? 0.8 : beat,
+        drawNumbers(blow, previous: self.blow(hero, second: Int(time) - 1, level: level), beat: reduceMotion ? 0.8 : beat,
                     over: CGPoint(x: near + body.width / 2, y: max(14, y)),
                     others: (1..<max(1, alive)).map { near + body.width / 2 + spacing * CGFloat($0) }, in: context)
     }
@@ -247,7 +251,7 @@ struct BattleScene: View {
         for (blow, late) in [(previous, 1.0), (blow, 0.0)] {
             if reduceMotion, late > 0 { continue }
             if blow.skill != nil {
-                let hitsPack = blow.skill?.effect.hitsPack == true && !others.isEmpty
+                let hitsPack = blow.hitsPack && !others.isEmpty
                 if hitsPack {
                     // One number on each of the pack, in two rows so neighbors don't cover each other.
                     for (index, x) in ([target.x] + others).enumerated() {
@@ -266,6 +270,9 @@ struct BattleScene: View {
             } else if let damage = blow.damage.first {
                 number(NumberArt.text(damage), blow.isCritical ? .critical : .normal, x: target.x, y: target.y + 2, age: beat + late - 0.72,
                        scale: blow.isCritical ? 1.5 : 1)
+            }
+            if let ailment = blow.ailment {
+                number(NumberArt.text(ailment), .ailment, x: target.x + 10, y: target.y + 10, age: beat + late - 0.35, scale: 0.9, pop: 0.2, drift: 6)
             }
             if blow.monsterAttacks {
                 number(blow.taken.map(NumberArt.text) ?? "MISS", blow.taken == nil ? .miss : .taken, x: 24, y: 16, age: beat + late - 0.3, drift: -8)

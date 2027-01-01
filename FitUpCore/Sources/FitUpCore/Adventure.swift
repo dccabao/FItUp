@@ -107,6 +107,10 @@ public struct Adventure: Codable, Equatable, Sendable {
     var stars: [String: Int] = [:]
     /// How many of each monster were beaten, by its raw value.
     var beaten: [String: Int] = [:]
+    /// Saved builds of each class.
+    var shelves: [String: BuildShelf] = [:]
+    /// When each skill can be tapped again.
+    var taps: [String: Date] = [:]
     public internal(set) var lastSeen: Date
 
     init(heroClass: HeroClass, seed: UInt64, week: DayKey, day: DayKey, now: Date) {
@@ -145,6 +149,8 @@ public struct Adventure: Codable, Equatable, Sendable {
         towerProgress = try c.decodeIfPresent(Double.self, forKey: .towerProgress) ?? 0
         stars = try c.decodeIfPresent([String: Int].self, forKey: .stars) ?? [:]
         beaten = try c.decodeIfPresent([String: Int].self, forKey: .beaten) ?? [:]
+        shelves = try c.decodeIfPresent([String: BuildShelf].self, forKey: .shelves) ?? [:]
+        taps = try c.decodeIfPresent([String: Date].self, forKey: .taps) ?? [:]
         days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
     }
 
@@ -173,8 +179,7 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     /// Nil until it is chosen at the class change level.
     public func specialization(level: Int) -> Specialization? {
-        guard level >= HeroClass.specLevel, let index = specs[heroClass.rawValue] else { return nil }
-        return heroClass.specializations[index]
+        specIndex(level: level).map { heroClass.specializations[$0] }
     }
 
     public func title(level: Int) -> String {
@@ -184,7 +189,7 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     func bonuses(level: Int) -> Bonuses {
         var total = boosts.map(\.bonuses).reduce(heroClass.bonuses + starBonuses, +)
-        total = heroClass.unlockedSkills(level: level).map(\.bonuses).reduce(total, +)
+        total = total + passiveBonuses(level: level)
         total = ItemSlot.allCases.compactMap { item(in: $0)?.bonuses }.reduce(total, +)
         if let spec = specialization(level: level) {
             total = total + spec.bonuses
@@ -194,16 +199,18 @@ public struct Adventure: Codable, Equatable, Sendable {
         return total
     }
 
-    public func power(level: Int) -> Int {
+    public func power(level: Int) -> Int { power(level: level, bonuses: bonuses(level: level)) }
+
+    func power(level: Int, bonuses: Bonuses) -> Int {
         let gear = ItemSlot.allCases.reduce(0) { $0 + (item(in: $1)?.power ?? 0) + 2 * upgradeLevel($1) }
-        return (8 + 4 * level + gear) * (100 + bonuses(level: level).power) / 100
+        return (8 + 4 * level + gear) * max(10, 100 + bonuses.power) / 100
     }
 
     private var enemyHealth: Double { 20 * pow(1.15, Double(floor - 1)) }
 
     /// Seconds the hero needs for this boss.
     func bossTime(level: Int) -> Double {
-        (inTower ? towerHealth : 10 * enemyHealth) * enemy.toughness(against: heroClass) / (damage(level: level) * (1 + Double(bonuses(level: level).boss) / 100))
+        (inTower ? towerHealth : 10 * enemyHealth) * enemy.toughness(against: heroClass) / bossDamage(level: level)
     }
 
     /// Strike seconds still missing to beat this boss. Zero when the hero can win.
