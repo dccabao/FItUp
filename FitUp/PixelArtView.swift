@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 enum PixelCache {
     private struct HeroKey: Hashable { let look: HeroLook, pose: HeroPose, job: LifeSkill? }
-    private struct EnemyKey: Hashable { let kind: EnemyKind, zone: Int, frame: Int, hurt: Bool }
+    private struct EnemyKey: Hashable { let kind: EnemyKind, frame: Int, style: EnemyArt.Style }
     private static var images: [AnyHashable: Image] = [:]
 
     static func hero(_ look: HeroLook, _ pose: HeroPose, job: LifeSkill? = nil) -> Image {
@@ -14,9 +14,9 @@ enum PixelCache {
 
     static func job(_ job: LifeSkill) -> Image { image(job) { JobArt.image(job) } }
 
-    static func enemy(_ kind: EnemyKind, zone: Int, frame: Int, hurt: Bool) -> Image {
-        image(EnemyKey(kind: kind, zone: zone, frame: frame, hurt: hurt)) {
-            EnemyArt.image(kind, zone: zone, frame: frame, hurt: hurt)
+    static func enemy(_ kind: EnemyKind, frame: Int = 0, style: EnemyArt.Style = .normal) -> Image {
+        image(EnemyKey(kind: kind, frame: frame, style: style)) {
+            EnemyArt.image(kind, frame: frame, style: style)
         }
     }
 
@@ -88,7 +88,7 @@ struct BattleScene: View {
         let walking = walked < 1
         let steps = Double(hero.floor * Adventure.enemiesPerFloor) + total.rounded(.down) + walked
         let gap: CGFloat = 64
-        backdrop(zone: hero.zone, distance: reduceMotion ? 0 : steps * gap, in: context)
+        backdrop(hero.area, distance: reduceMotion ? 0 : steps * gap, in: context)
 
         let beat = reduceMotion || walking ? 0 : time.truncatingRemainder(dividingBy: 1)
         // Every fourth beat the enemy hits back.
@@ -100,25 +100,38 @@ struct BattleScene: View {
             else { beat < 0.25 ? .idle : .breathe }
         // Where the enemy stands. Every melee weapon reaches about 42 pixels when the hero lunges.
         let near: CGFloat = hero.isBossFloor ? 62 : 64
+        let blow = hitsBack ? sin((beat - 0.15) / 0.25 * .pi) : 0
         let look = hero.look
         let enemyHit = look.heroClass.isRanged ? (0.82..<0.95).contains(beat) : (0.72..<0.88).contains(beat)
         draw(PixelCache.hero(look, pose), x: pose == .strike && !look.heroClass.isRanged ? near - 42 : 6, in: context)
 
         let kind = hero.enemy
         let body = EnemyArt.size(kind)
-        let x = near + gap * (1 - walked) + (hitsBack ? -16 : 0) + (enemyHit ? 2 : 0)
-        context.draw(PixelCache.enemy(kind, zone: hero.zone, frame: reduceMotion ? 0 : Int(time * 2) % 2, hurt: enemyHit), in: CGRect(
-            x: x, y: Self.ground - body.height - (kind == .bat ? 10 : 0) + 1, width: body.width, height: body.height))
+        var (x, y) = (near + gap * (1 - walked) + (enemyHit ? 2 : 0), Self.ground - body.height + 1)
+        if kind.flies { y -= 10 + (reduceMotion ? 0 : sin(time * 4)) }
+        switch kind.attack {
+        case .lunge: x -= 16 * blow
+        case .hop: (x, y) = (x - 16 * blow, y - 12 * blow)
+        case .swoop: (x, y) = (x - 20 * blow, y + 6 * blow)
+        case .throwing, .breath: x -= 3 * blow
+        }
+        var monster = context
+        // Sinks into the snow once until only the head shows, then climbs out again.
+        let down = kind.risesAgain && !walking && !reduceMotion && (0.6..<0.72).contains(fight)
+        if down {
+            let depth = min(1, (fight - 0.6) / 0.02, (0.72 - fight) / 0.05)
+            monster.clip(to: Path(CGRect(x: 0, y: 0, width: Self.size.width, height: Self.ground + 1)))
+            y += (body.height * 0.6 * depth).rounded()
+        }
+        monster.draw(PixelCache.enemy(kind, frame: reduceMotion ? 0 : Int(time * 2) % 2, style: enemyHit && !down ? .hurt : .normal), in: CGRect(
+            x: x, y: y, width: body.width, height: body.height))
+        if hitsBack { drawShot(kind, from: CGPoint(x: x, y: y + body.height * 0.4), flown: (beat - 0.15) / 0.25, in: context) }
 
         if look.heroClass.isRanged, pose == .strike, beat < 0.82 {
             let magic = look.heroClass == .mage
             let flown = (beat - 0.7) / 0.12
             // From the bow or staff down to the body, so a low slime is not shot over.
-            let target: CGFloat = switch kind {
-            case .slime: 6
-            case .bat: 15
-            case .golem: 12
-            }
+            let target = kind.flies ? 15 : min(body.height * 0.45, 13)
             context.fill(
                 Path(CGRect(x: 38 + (near - 38) * flown, y: Self.ground - 13 + (13 - target) * flown, width: magic ? 4 : 8, height: magic ? 4 : 1)),
                 with: .color(magic ? .purple : .white))
@@ -132,8 +145,37 @@ struct BattleScene: View {
         context.fill(Path(CGRect(x: bar.minX, y: bar.minY, width: bar.width * health, height: bar.height)), with: .color(.red))
     }
 
+    /// Thrown fire and dragon breath.
+    private func drawShot(_ kind: EnemyKind, from mouth: CGPoint, flown: Double, in context: GraphicsContext) {
+        switch kind.attack {
+        case .lunge, .hop, .swoop: break
+        case .throwing:
+            let center = CGPoint(x: mouth.x - 30 * flown, y: mouth.y - 8 * sin(flown * .pi))
+            context.fill(Path(CGRect(x: center.x - 2, y: center.y - 2, width: 4, height: 4)), with: .color(.orange))
+            context.fill(Path(CGRect(x: center.x - 1, y: center.y - 1, width: 2, height: 2)), with: .color(.yellow))
+        case .breath:
+            let colors: [Color] = switch kind {
+            case .frostDragon: [.cyan, .white]
+            case .graveDragon: [.purple, .mint]
+            case .mossDragon: [.green, .yellow]
+            default: [.orange, .yellow]
+            }
+            // A cone of blocks that widens toward the hero.
+            for column in 0..<Int(11 * flown) {
+                let rows = 1 + column / 3
+                let top = mouth.y + CGFloat(column) * 0.6 - CGFloat(rows - 1) * 1.5
+                for row in 0..<rows {
+                    // Stays above the road.
+                    let y = min(top + CGFloat(row) * 3, Self.ground - 3)
+                    context.fill(Path(CGRect(x: mouth.x - 3 - CGFloat(column) * 3, y: y, width: 3, height: 3)),
+                                 with: .color(colors[(column + row) % 2]))
+                }
+            }
+        }
+    }
+
     private func drawJob(_ job: LifeSkill, hero: Adventure, time: Double, in context: GraphicsContext) {
-        backdrop(zone: 0, distance: 0, in: context)
+        backdrop(.forest, distance: 0, in: context)
         let beat = reduceMotion ? 0 : time.truncatingRemainder(dividingBy: 1)
         let pose: HeroPose = (0.4..<0.7).contains(beat) ? .windup : (0.7..<0.95).contains(beat) ? .strike : .idle
         let hit = (0.7..<0.8).contains(beat)
@@ -159,19 +201,35 @@ struct BattleScene: View {
     }
 
     /// Far hills move slower than the road, which gives the scroll some depth.
-    private func backdrop(zone: Int, distance: Double, in context: GraphicsContext) {
-        let skies: [(UInt32, UInt32, UInt32, UInt32)] = [
-            (0x2C3E63, 0x2A4A6B, 0x24506A, 0x2F7A57), (0x1F2A52, 0x263564, 0x2B3F7A, 0x3C5FA0), (0x4A2A3C, 0x5C333B, 0x6E3B3A, 0x9A5A3A),
-            (0x2B1F4A, 0x35285C, 0x40306E, 0x5E4796), (0x3A3550, 0x4A4055, 0x5A4A5A, 0x8A7350), (0x35203F, 0x46284D, 0x58305A, 0x7E4470),
-        ]
-        let (sky, far, near, grass) = skies[zone % skies.count]
+    private func backdrop(_ area: Area, distance: Double, in context: GraphicsContext) {
+        let (sky, far, near, road): (UInt32, UInt32, UInt32, UInt32) = switch area {
+        case .forest: (0x2C3E63, 0x2A4A6B, 0x24506A, 0x2F7A57)
+        case .crypt: (0x1E1A33, 0x2A2546, 0x352F57, 0x4A4560)
+        case .north: (0x34507A, 0x6C8DB4, 0x9DB9D6, 0xE3EEF7)
+        case .volcano: (0x3A1A28, 0x54222B, 0x3B1F29, 0x6B3A33)
+        }
         context.fill(Path(CGRect(origin: .zero, size: Self.size)), with: .color(Color(hex: sky)))
-        hills(color: far, shift: distance * 0.2, base: 20, seed: zone + 3, in: context)
-        hills(color: near, shift: distance * 0.5, base: 9, seed: zone, in: context)
-        context.fill(Path(CGRect(x: 0, y: Self.ground, width: Self.size.width, height: 6)), with: .color(Color(hex: grass)))
-        // Tufts on the road
-        let first = Int(distance / 13)
-        for tuft in first...(first + 9) {
+        hills(color: far, shift: distance * 0.2, base: 20, seed: area.rawValue + 3, in: context)
+        hills(color: near, shift: distance * 0.5, base: 9, seed: area.rawValue, in: context)
+
+        // Things along the way: bushes, gravestones, icicle rocks or lava vents
+        let first = Int(distance * 0.8 / 31)
+        for number in first...(first + 4) {
+            let x = Double(number * 31 + number * 11 % 9) - distance * 0.8
+            let height = CGFloat(7 + number * 5 % 4)
+            let (body, top): (UInt32, UInt32) = switch area {
+            case .forest: (0x1F5B45, 0x3F9A52)
+            case .crypt: (0x5B5772, 0x7C7896)
+            case .north: (0x6FA9D4, 0xFFFFFF)
+            case .volcano: (0x2A1620, 0xFF7A2E)
+            }
+            context.fill(Path(CGRect(x: x, y: Self.ground - height, width: 6, height: height)), with: .color(Color(hex: body)))
+            context.fill(Path(CGRect(x: x + 1, y: Self.ground - height - 1, width: 4, height: 2)), with: .color(Color(hex: top)))
+        }
+
+        context.fill(Path(CGRect(x: 0, y: Self.ground, width: Self.size.width, height: 6)), with: .color(Color(hex: road)))
+        let tufts = Int(distance / 13)
+        for tuft in tufts...(tufts + 9) {
             let x = Double(tuft * 13 + tuft * 7 % 5) - distance
             context.fill(Path(CGRect(x: x, y: Self.ground + 2, width: 3, height: 1)), with: .color(.black.opacity(0.25)))
         }

@@ -5,6 +5,7 @@ struct HeroView: View {
     @Environment(GameStore.self) private var store
     @State private var choosingClass = false
     @State private var slot: ItemSlot?
+    @State private var showingMonsters = false
 
     var body: some View {
         NavigationStack {
@@ -15,6 +16,7 @@ struct HeroView: View {
             .navigationTitle("Hero")
             .toolbar {
                 if store.state.adventure != nil {
+                    Button("Monsters", systemImage: "book.closed.fill") { showingMonsters = true }
                     Button("Change class", systemImage: "arrow.triangle.2.circlepath") { choosingClass = true }
                 }
             }
@@ -29,6 +31,7 @@ struct HeroView: View {
             }
         }
         .sheet(item: $slot) { SlotSheet(slot: $0) }
+        .sheet(isPresented: $showingMonsters) { MonsterBook() }
         .task {
             // Keeps the numbers in step with the fight while this screen is open.
             while !Task.isCancelled {
@@ -172,6 +175,11 @@ private struct BattleCard: View {
                 VStack(alignment: .leading, spacing: 8) { name(level); floor(.leading) }
             }
             BattleScene()
+            if hero.activity == .fighting {
+                let weak = hero.enemy.weakTo.map(\.title).joined(separator: " and ")
+                Text("\(hero.area.title). \(hero.enemy.isDragon ? "A rare dragon! " : "")\(hero.enemy.title) is weak to \(weak).")
+                    .font(.subheadline.bold())
+            }
             Picker("What your hero does", selection: Binding { hero.activity } set: { job in store.update { $0.send(to: job) } }) {
                 ForEach(Activity.allCases) { Text($0.title).tag($0) }
             }
@@ -252,6 +260,58 @@ private struct RunBoostsCard: View {
             }
         }
         .cardStyle()
+    }
+}
+
+// MARK: Monsters
+
+private struct MonsterBook: View {
+    @Environment(GameStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let hero = store.state.adventure
+        let met = EnemyKind.allCases.count { (hero?.beatenCount($0) ?? 0) > 0 }
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("\(met) of \(EnemyKind.allCases.count) found").foregroundStyle(.secondary)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12, alignment: .top)], spacing: 12) {
+                        ForEach(EnemyKind.allCases) { MonsterCell(kind: $0, count: hero?.beatenCount($0) ?? 0) }
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 24)
+            }
+            .arenaBackground()
+            .navigationTitle("Monsters")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+}
+
+private struct MonsterCell: View {
+    let kind: EnemyKind
+    let count: Int
+
+    var body: some View {
+        let size = EnemyArt.size(kind)
+        VStack(spacing: 6) {
+            PixelCache.enemy(kind, style: count > 0 ? .normal : .shadow)
+                .resizable()
+                .frame(width: size.width * 2.5, height: size.height * 2.5)
+                .frame(height: 84, alignment: .bottom)
+            Text(count > 0 ? kind.title : "???").font(.subheadline.bold())
+            Text(count > 0 ? "\(count) beaten" : "Not met yet").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            if count > 0 {
+                Text("Weak to \(kind.weakTo.map(\.title).joined(separator: ", "))").font(.caption).foregroundStyle(Color.accentColor)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .cardStyle()
+        .accessibilityElement(children: .combine)
     }
 }
 

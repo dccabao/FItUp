@@ -115,6 +115,35 @@ private extension GameState {
     #expect(a.adventure!.wood == wood)
 }
 
+@Test func monstersVaryByAreaAndGetCounted() {
+    var s = hero(.mage)
+    s.sync(at(1, 21))
+    let hero = s.adventure!
+    #expect(hero.beatenCount(.golem) == 1)
+    #expect(hero.beatenCount(.slime) + hero.beatenCount(.mushroom) + hero.beatenCount(.bat) >= 80)
+    #expect(Set(Area.allCases.flatMap(\.monsters) + Area.allCases.flatMap { [$0.boss, $0.dragon] }) == Set(EnemyKind.allCases))
+    #expect(EnemyKind.ghost.toughness(against: .mage) < EnemyKind.ghost.toughness(against: .warrior))
+}
+
+@Test func dragonsAreRareAndDropBetterLoot() {
+    var (dragons, bosses) = (0, 0)
+    for seed in 0..<40 {
+        var s = GameState(today: friday)
+        s.chooseClass(.ranger, now: at(1, 9), calendar: cal, seed: UInt64(seed))
+        s.adventure!.charge = 1e9
+        let start = s.adventure!
+        for case .bossBeaten(let floor, let loot) in s.sync(at(1, 20)) {
+            var there = start
+            there.floor = floor
+            bosses += 1
+            guard there.enemy.isDragon else { continue }
+            dragons += 1
+            #expect(floor > 5 && loot.rarity >= .rare)
+        }
+    }
+    #expect((0.1...0.3).contains(Double(dragons) / Double(bosses)))
+}
+
 @Test func gatheringPausesTheFight() {
     var s = hero(.engineer)
     s.send(to: .mining)

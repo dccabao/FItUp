@@ -45,6 +45,13 @@ struct Sprite: Sendable {
     var height: Int { rows.count }
     var isRectangular: Bool { rows.allSatisfy { $0.count == width } }
 
+    /// One row shorter at `row`, with an empty row on top so the size stays the same.
+    func sunk(at row: Int) -> Sprite {
+        var copy = rows
+        copy.remove(at: row)
+        return Sprite(rows: [Array(repeating: ".", count: width)] + copy)
+    }
+
     /// Turned a quarter to the right, so up points right.
     var turnedRight: Sprite {
         Sprite(rows: (0..<width).map { x in (0..<height).reversed().map { rows[$0][x] } })
