@@ -11,9 +11,14 @@ enum SoundEffect: String {
 final class SoundPlayer {
     static let shared = SoundPlayer()
     nonisolated static let settingKey = "soundEffects"
+    nonisolated static let fightVolumeKey = "fightVolume"
+    nonisolated static let fightVolumeDefault = 0.6
+    /// More at once turns into noise.
+    private static let fightVoices = 3
 
     private let logger = Logger(subsystem: "com.dccabao.fitup", category: "sounds")
-    private var players: [SoundEffect: AVAudioPlayer] = [:]
+    private var players: [String: AVAudioPlayer] = [:]
+    private var fightPlayers: [String: AVAudioPlayer] = [:]
 
     private init() {
         do {
@@ -24,21 +29,33 @@ final class SoundPlayer {
     }
 
     func play(_ effect: SoundEffect, volume: Float = 1) {
-        guard UserDefaults.standard.object(forKey: Self.settingKey) as? Bool ?? true,
-              let player = player(for: effect) else { return }
-        player.volume = volume
-        player.currentTime = 0
-        if !player.play() { logger.error("Could not play \(effect.rawValue, privacy: .public)") }
+        guard isOn else { return }
+        start(effect.rawValue, volume: volume, in: &players)
     }
 
-    private func player(for effect: SoundEffect) -> AVAudioPlayer? {
-        if let player = players[effect] { return player }
-        guard let url = Bundle.main.url(forResource: effect.rawValue, withExtension: "wav"),
+    /// Sounds of the Hero tab, which have their own volume. `always` is for rare moments that must not be skipped.
+    func playFight(_ name: String, volume: Float, always: Bool = false) {
+        let setting = Float(UserDefaults.standard.object(forKey: Self.fightVolumeKey) as? Double ?? Self.fightVolumeDefault)
+        guard isOn, setting > 0, always || fightPlayers.values.count(where: \.isPlaying) < Self.fightVoices else { return }
+        start(name, volume: volume * setting, in: &fightPlayers)
+    }
+
+    private var isOn: Bool { UserDefaults.standard.object(forKey: Self.settingKey) as? Bool ?? true }
+
+    private func start(_ name: String, volume: Float, in players: inout [String: AVAudioPlayer]) {
+        guard let player = players[name] ?? load(name) else { return }
+        players[name] = player
+        player.volume = volume
+        player.currentTime = 0
+        if !player.play() { logger.error("Could not play \(name, privacy: .public)") }
+    }
+
+    private func load(_ name: String) -> AVAudioPlayer? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
               let player = try? AVAudioPlayer(contentsOf: url) else {
-            logger.error("Could not load \(effect.rawValue, privacy: .public)")
+            logger.error("Could not load \(name, privacy: .public)")
             return nil
         }
-        players[effect] = player
         return player
     }
 }

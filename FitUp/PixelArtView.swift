@@ -85,15 +85,15 @@ struct BattleScene: View {
         .clipShape(.rect(cornerRadius: 14))
         .accessibilityHidden(true)
         .sensoryFeedback(.impact(weight: .medium), trigger: crits)
+        .modifier(FightSounds())
         .task(id: reduceMotion) {
-            // Buzzes and rings on critical hits. It stops when the Hero tab is closed.
+            // Buzzes on critical hits. It stops when the Hero tab is closed.
             while !Task.isCancelled, !reduceMotion {
                 let now = Date.now.timeIntervalSinceReferenceDate
                 let hit = now.rounded(.down) + 0.72
                 try? await Task.sleep(for: .seconds(hit > now ? hit - now : hit + 1 - now))
                 guard !Task.isCancelled, landsCritical(at: .now) else { continue }
                 crits += 1
-                SoundPlayer.shared.play(.crit, volume: 0.35)
             }
         }
     }
@@ -106,10 +106,10 @@ struct BattleScene: View {
     }
 
     /// The first part of each enemy is the walk to it.
-    private static let walkPart = 0.3
+    static let walkPart = 0.3
 
     /// How far into the current enemy, from 0 to 1.
-    private static func fight(_ hero: Adventure) -> Double {
+    static func fight(_ hero: Adventure) -> Double {
         (hero.fightProgress * (hero.isBossFight ? 1 : Double(Adventure.enemiesPerFloor))).truncatingRemainder(dividingBy: 1)
     }
 
