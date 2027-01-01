@@ -7,6 +7,8 @@ struct HeroView: View {
     @State private var slot: ItemSlot?
     @State private var showingMonsters = false
     @State private var showingBuilds = false
+    @State private var showingInventory = false
+    @State private var showingChests = false
 
     var body: some View {
         NavigationStack {
@@ -32,6 +34,8 @@ struct HeroView: View {
             }
         }
         .sheet(item: $slot) { SlotSheet(slot: $0) }
+        .sheet(isPresented: $showingInventory) { InventoryView() }
+        .sheet(isPresented: $showingChests) { ChestsView() }
         .sheet(isPresented: $showingBuilds) { BuildsView() }
         .sheet(isPresented: $showingMonsters) { MonsterBook() }
         .task {
@@ -47,7 +51,7 @@ struct HeroView: View {
         ScrollView {
             VStack(spacing: 12) {
                 BattleCard(hero: hero)
-                if !store.newLoot.isEmpty { LootCard(hero: hero) }
+                InventoryCard(hero: hero, openInventory: { showingInventory = true }, openChests: { showingChests = true })
                 if store.state.canSpecialize { SpecializationCard(hero: hero) }
                 if let offer = store.state.boostOffer { BoostCard(offer: offer) }
                 BuildCard(hero: hero) { showingBuilds = true }
@@ -358,25 +362,6 @@ private struct MonsterCell: View {
 
 // MARK: Gear
 
-private struct LootCard: View {
-    @Environment(GameStore.self) private var store
-    let hero: Adventure
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                CardTitle("Boss loot!")
-                Spacer()
-                Button("Done") { store.clearLoot() }.frame(minHeight: 44)
-            }
-            // The newest few. The rest waits in the bag.
-            ForEach(store.newLoot.suffix(5).reversed()) { ItemRow(hero: hero, item: $0) }
-        }
-        .cardStyle()
-        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Color.ember, lineWidth: 2) }
-    }
-}
-
 private struct ItemRow: View {
     @Environment(GameStore.self) private var store
     let hero: Adventure
@@ -386,6 +371,7 @@ private struct ItemRow: View {
     var body: some View {
         let change = item.power - (hero.item(in: item.slot)?.power ?? 0)
         HStack(spacing: 8) {
+            ItemIcon(hero: hero, item: item).frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name(for: hero.heroClass)).font(.subheadline.bold())
                 Text("\(item.rarity.title), \(item.power) power").font(.caption).foregroundStyle(item.rarity.color)
@@ -399,7 +385,7 @@ private struct ItemRow: View {
             if hero.isEquipped(item) {
                 Label("On", systemImage: "checkmark").font(.subheadline.bold()).foregroundStyle(Color.accentColor)
             } else {
-                if canSalvage {
+                if canSalvage, !hero.isLocked(item) {
                     Button { store.update { $0.salvage(item) } } label: {
                         Image(systemName: "hammer").frame(width: 44, height: 44).contentShape(.rect)
                     }
@@ -425,6 +411,11 @@ private struct GearCard: View {
                 HStack(spacing: 8) {
                     Button { open(slot) } label: {
                         HStack {
+                            if let item = hero.item(in: slot) {
+                                ItemIcon(hero: hero, item: item).frame(width: 48, height: 48)
+                            } else {
+                                RoundedRectangle(cornerRadius: 10).fill(Color.track).frame(width: 48, height: 48)
+                            }
                             VStack(alignment: .leading, spacing: 2) {
                                 if let item = hero.item(in: slot) {
                                     Text("\(item.name(for: hero.heroClass))\(hero.upgradeLevel(slot) > 0 ? " +\(hero.upgradeLevel(slot))" : "")")

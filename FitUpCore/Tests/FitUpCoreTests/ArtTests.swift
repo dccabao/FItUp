@@ -71,6 +71,10 @@ let monsters = EnemyKind.allCases.map { EnemyArt.image($0, frame: 0) }
         })
     }
     rows.append(NumberArt.Style.allCases.map { NumberArt.image($0 == .miss ? "MISS" : "1234567890K".prefix($0 == .normal ? 8 : 5) + "", $0) } + [NumberArt.burst])
+    for (rarity, heroClass) in zip(Rarity.allCases, HeroClass.allCases) {
+        rows.append(ItemSlot.allCases.map { HeroArt.icon($0, rarity, heroClass, glow: min(3, rarity.rawValue)) })
+    }
+    rows.append([HeroArt.chest(open: false), HeroArt.chest(open: true)])
     let plain = HeroLook(heroClass: .mage, gear: [.chest: .rare, .boots: .rare])
     rows.append(LifeSkill.allCases.flatMap { job in
         [HeroArt.image(plain, .windup, job: job), HeroArt.image(plain, .strike, job: job), JobArt.image(job)]

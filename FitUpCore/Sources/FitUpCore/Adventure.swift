@@ -57,7 +57,7 @@ public enum AdventureEvent: Equatable, Sendable {
 public struct Adventure: Codable, Equatable, Sendable {
     public static let bossEvery = 5
     public static let enemiesPerFloor = 20
-    public static let bagLimit = 30
+    public static let bagLimit = 60
     public static let stepsPerChest = 1000
     /// Steps past this give nothing more, so there is no reason to overdo it.
     public static let chestsPerDay = 5
@@ -91,6 +91,10 @@ public struct Adventure: Codable, Equatable, Sendable {
     /// Seconds of extra boss damage saved up from real tasks.
     public internal(set) var charge = 0.0
     public internal(set) var bag: [Item] = []
+    /// Loot the player hasn't opened yet.
+    var chests: [Item] = []
+    /// Items that can't be salvaged, by id.
+    var locked: Set<Int> = []
     var equipped: [String: Int] = [:]
     var upgrades: [String: Int] = [:]
     public internal(set) var wood = 0.0
@@ -144,11 +148,13 @@ public struct Adventure: Codable, Equatable, Sendable {
         essence = try c.decodeIfPresent(Int.self, forKey: .essence) ?? 0
         activity = try c.decodeIfPresent(Activity.self, forKey: .activity) ?? .fighting
         gathered = try c.decodeIfPresent([String: Double].self, forKey: .gathered) ?? [:]
-        lastItem = try c.decodeIfPresent(Int.self, forKey: .lastItem) ?? bag.map(\.id).max() ?? 0
+        lastItem = try c.decodeIfPresent(Int.self, forKey: .lastItem) ?? (bag + chests).map(\.id).max() ?? 0
         towerFloor = try c.decodeIfPresent(Int.self, forKey: .towerFloor) ?? 1
         towerProgress = try c.decodeIfPresent(Double.self, forKey: .towerProgress) ?? 0
         stars = try c.decodeIfPresent([String: Int].self, forKey: .stars) ?? [:]
         beaten = try c.decodeIfPresent([String: Int].self, forKey: .beaten) ?? [:]
+        chests = try c.decodeIfPresent([Item].self, forKey: .chests) ?? []
+        locked = try c.decodeIfPresent(Set<Int>.self, forKey: .locked) ?? []
         shelves = try c.decodeIfPresent([String: BuildShelf].self, forKey: .shelves) ?? [:]
         taps = try c.decodeIfPresent([String: Date].self, forKey: .taps) ?? [:]
         days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
@@ -300,30 +306,43 @@ public struct Adventure: Codable, Equatable, Sendable {
         // Empty slots fill first, so a new hero gets a full outfit quickly.
         // Wings only come from dragons.
         let wingless = ItemSlot.allCases.filter { $0 != .wings }
-        let empty = enemy.isDragon && item(in: .wings) == nil ? [.wings] : wingless.filter { item(in: $0) == nil }
+        func isEmpty(_ slot: ItemSlot) -> Bool { item(in: slot) == nil && !chests.contains { $0.slot == slot } }
+        let empty = enemy.isDragon && isEmpty(.wings) ? [.wings] : wingless.filter(isEmpty)
         // Each area's boss often carries the same kind of item.
         let usual = roll("usual.\(number)") < 0.5 ? [enemy.isDragon ? .wings : area.bossLoot] : enemy.isDragon ? ItemSlot.allCases : wingless
         let pool = empty.isEmpty ? usual : empty
         let slot = pool[Int(roll("slot.\(number)") * Double(pool.count))]
         let loot = Item(id: number, slot: slot, rarity: max(.pick(roll("rarity.\(number)"), luck: luck), atLeast), floor: floor)
-        add(loot)
+        lastItem = number
+        chests.append(loot)
         return loot
     }
 
     mutating func add(_ item: Item) {
-        lastItem = item.id
+        lastItem = max(lastItem, item.id)
         bag.append(item)
         if self.item(in: item.slot) == nil { equipped[item.slot.rawValue] = item.id }
-        if bag.count > Self.bagLimit, let weakest = bag.filter({ !isEquipped($0) }).min(by: { $0.power < $1.power }) {
-            salvage(weakest)
-        }
     }
 
     mutating func salvage(_ item: Item) {
-        guard !isEquipped(item), let index = bag.firstIndex(of: item) else { return }
+        guard !isEquipped(item), !isLocked(item), let index = bag.firstIndex(of: item) else { return }
         bag.remove(at: index)
         wood += Double(item.salvage)
         ore += Double(item.salvage)
+    }
+
+    public func isLocked(_ item: Item) -> Bool { locked.contains(item.id) }
+
+    /// Unopened chests wait here for as long as the player likes. A full bag only stops the opening.
+    public var chestCount: Int { chests.count }
+    public var bagRoom: Int { max(0, Self.bagLimit - bag.count) }
+
+    /// Oldest first, up to the room in the bag.
+    mutating func openChests(_ count: Int) -> [Item] {
+        let opened = Array(chests.prefix(min(count, bagRoom)))
+        chests.removeFirst(opened.count)
+        for item in opened { add(item) }
+        return opened
     }
 
     public struct Cost: Equatable, Sendable {
@@ -408,6 +427,17 @@ extension GameState {
     }
 
     public mutating func salvage(_ item: Item) { adventure?.salvage(item) }
+
+    /// Salvages several at once. Worn and locked ones stay.
+    public mutating func salvage(_ items: [Item]) { for item in items { adventure?.salvage(item) } }
+
+    public mutating func toggleLock(_ item: Item) {
+        guard let hero = adventure, hero.bag.contains(item) else { return }
+        if hero.isLocked(item) { adventure?.locked.remove(item.id) } else { adventure?.locked.insert(item.id) }
+    }
+
+    /// Opens the oldest chests and returns what was inside. Stops when the bag is full.
+    public mutating func openChests(_ count: Int = 1) -> [Item] { adventure?.openChests(count) ?? [] }
     public mutating func send(to activity: Activity) {
         guard activity != .tower || isEndgame else { return }
         adventure?.activity = activity

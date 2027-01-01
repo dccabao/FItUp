@@ -29,8 +29,6 @@ final class GameStore {
     var celebration: Celebration?
     /// Quest to open after a tap on its notification.
     var questToOpen: String?
-    /// Boss loot the player hasn't looked at yet.
-    private(set) var newLoot: [Item] = []
     private(set) var tapped: Tap?
     private(set) var stepAccess = StepCounter.access
 
@@ -59,13 +57,12 @@ final class GameStore {
     func update<T>(_ change: (inout GameState) -> T) -> T {
         var next = state
         // Time that already passed counts with the old gear, then the change gets its rewards.
-        var events = next.syncAdventure(now: .now, calendar: calendar)
+        next.syncAdventure(now: .now, calendar: calendar)
         let result = change(&next)
-        events += next.syncAdventure(now: .now, calendar: calendar)
+        next.syncAdventure(now: .now, calendar: calendar)
         guard next != state else { return result }
         let remindersChanged = plan(for: next) != plan(for: state)
         state = next
-        collect(events)
         save()
         if remindersChanged { syncReminders() }
         return result
@@ -190,13 +187,7 @@ final class GameStore {
         let events = next.syncAdventure(now: .now, calendar: calendar)
         guard next != state else { return }
         state = next
-        collect(events)
         if !events.isEmpty { save() }
-    }
-
-    private func collect(_ events: [AdventureEvent]) {
-        for case .bossBeaten(_, let loot) in events { newLoot.append(loot) }
-        newLoot.removeAll { state.adventure?.bag.contains($0) != true }
     }
 
     func chooseClass(_ heroClass: HeroClass) {
@@ -211,13 +202,9 @@ final class GameStore {
 
     func tap(_ skill: Skill) {
         let now = Date.now
-        guard let events = update({ $0.tap(skill, now: now) }) else { return }
+        guard update({ $0.tap(skill, now: now) }) != nil else { return }
         tapped = Tap(skill: skill, second: Int(now.timeIntervalSinceReferenceDate) + 1)
-        collect(events)
-        save()
     }
-
-    func clearLoot() { newLoot = [] }
 
     /// Asks for Motion access the first time.
     func turnOnSteps() async {
