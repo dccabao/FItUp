@@ -67,6 +67,8 @@ public struct GameState: Codable, Equatable, Sendable {
     /// Water, sleep and wind-down reminders are placed around this.
     public var wakeTime = TimeOfDay(8)
     public var waterIntervalMinutes = 120
+    /// Nil until the player picks a class.
+    public internal(set) var adventure: Adventure?
 
     public init(today: DayKey) { stageStarted = today }
 
@@ -88,6 +90,7 @@ public struct GameState: Codable, Equatable, Sendable {
         if !c.contains(.wakeTime), breaks == BreakSettings(intervalMinutes: 60) { breaks = BreakSettings() }
         wakeTime = try c.decodeIfPresent(TimeOfDay.self, forKey: .wakeTime) ?? TimeOfDay(8)
         waterIntervalMinutes = try c.decodeIfPresent(Int.self, forKey: .waterIntervalMinutes) ?? 120
+        adventure = try c.decodeIfPresent(Adventure.self, forKey: .adventure)
     }
 
     // MARK: Quests
@@ -146,9 +149,19 @@ public struct GameState: Codable, Equatable, Sendable {
     public mutating func complete(_ questID: String, on day: DayKey, calendar: Calendar) -> Int {
         guard let quest = quests(on: day, calendar: calendar).first(where: { $0.id == questID }),
               !isDone(quest, on: day), !isPaused(quest, on: day, calendar: calendar) else { return 0 }
-        completions.append(Completion(questID: questID, day: day, xp: quest.xp))
+        let xp = reward(for: quest, on: day)
+        completions.append(Completion(questID: questID, day: day, xp: xp))
         if meetsCore(day, calendar: calendar) { clearedDays.insert(day) }
-        return quest.xp
+        return xp
+    }
+
+    /// XP for doing the quest once now. Custom tasks share a daily limit, so levels can't be farmed with them.
+    public func reward(for quest: Quest, on day: DayKey) -> Int {
+        guard quest.isCustom else { return quest.xp }
+        let earned = completions.reduce(0) {
+            $0 + ($1.day == day && $1.questID.hasPrefix(CustomQuest.idPrefix) ? $1.xp : 0)
+        }
+        return min(quest.xp, max(0, CustomQuest.dailyXPLimit - earned))
     }
 
     public mutating func undo(_ questID: String, on day: DayKey, calendar: Calendar) {
@@ -163,9 +176,11 @@ public struct GameState: Codable, Equatable, Sendable {
 
     // MARK: Score
 
-    public var totalXP: Int { completions.reduce(0) { $0 + $1.xp } }
+    public var totalXP: Int { completions.reduce(0) { $0 + $1.xp } + (adventure?.earnedXP ?? 0) }
     public var level: LevelProgress { LevelProgress(totalXP: totalXP) }
-    public func xp(on day: DayKey) -> Int { completions.reduce(0) { $0 + ($1.day == day ? $1.xp : 0) } }
+    public func xp(on day: DayKey) -> Int { 
+        completions.reduce(0) { $0 + ($1.day == day ? $1.xp : 0) } + (adventure?.earnedXP(on: day) ?? 0)
+    }
 
     /// Cleared days in a row. One missed day is forgiven in any 7 days, and today never breaks a streak.
     public func streak(today: DayKey, calendar: Calendar) -> Int {

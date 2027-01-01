@@ -29,6 +29,9 @@ final class GameStore {
     var celebration: Celebration?
     /// Quest to open after a tap on its notification.
     var questToOpen: String?
+    /// Boss loot the player hasn't looked at yet.
+    private(set) var newLoot: [Item] = []
+    private(set) var stepAccess = StepCounter.access
 
     @ObservationIgnored private let file: SaveFile
 
@@ -54,10 +57,14 @@ final class GameStore {
     @discardableResult
     func update<T>(_ change: (inout GameState) -> T) -> T {
         var next = state
+        // Time that already passed counts with the old gear, then the change gets its rewards.
+        var events = next.syncAdventure(now: .now, calendar: calendar)
         let result = change(&next)
+        events += next.syncAdventure(now: .now, calendar: calendar)
         guard next != state else { return result }
         let remindersChanged = plan(for: next) != plan(for: state)
         state = next
+        collect(events)
         save()
         if remindersChanged { syncReminders() }
         return result
@@ -144,6 +151,8 @@ final class GameStore {
     /// A quiet change shows no banner, unless it raised the level or cleared the day.
     private func celebrating(_ title: String, quiet: Bool = false, _ change: (inout GameState) -> Void) {
         refreshDay()
+        // Idle XP up to now must not show up as part of this task.
+        syncAdventure()
         let before = state
         update(change)
         let earned = state.totalXP - before.totalXP
@@ -163,6 +172,54 @@ final class GameStore {
         if party.newLevel != nil { return .levelUp }
         let newBadge = state.badges.count(where: \.earned) > before.badges.count(where: \.earned)
         return newBadge || party.dayCleared ? .badge : .task
+    }
+
+    // MARK: Hero
+
+    var heroNeedsYou: Bool { state.boostOffer != nil || state.canSpecialize }
+
+    /// Moves the hero up to now. Time is replayed from the last save, so only real events need a new one.
+    func syncAdventure() {
+        var next = state
+        let events = next.syncAdventure(now: .now, calendar: calendar)
+        guard next != state else { return }
+        state = next
+        collect(events)
+        if !events.isEmpty { save() }
+    }
+
+    private func collect(_ events: [AdventureEvent]) {
+        for case .bossBeaten(_, let loot) in events { newLoot.append(loot) }
+        newLoot.removeAll { state.adventure?.bag.contains($0) != true }
+    }
+
+    func chooseClass(_ heroClass: HeroClass) {
+        update { $0.chooseClass(heroClass, now: .now, calendar: self.calendar) }
+    }
+
+    func clearLoot() { newLoot = [] }
+
+    /// Asks for Motion access the first time.
+    func turnOnSteps() async {
+        await readSteps()
+        stepAccess = StepCounter.access
+    }
+
+    func refreshSteps() async {
+        stepAccess = StepCounter.access
+        if stepAccess == .on { await readSteps() }
+    }
+
+    private func readSteps() async {
+        guard state.adventure != nil else { return }
+        // The iPhone keeps a week of steps, so days without opening the app still count.
+        for back in 0..<7 {
+            let day = today.adding(-back, calendar: calendar)
+            guard let steps = await StepCounter.steps(on: day, calendar: calendar) else { continue }
+            var next = state
+            next.recordSteps(steps, on: day)
+            if next != state { update { $0.recordSteps(steps, on: day) } }
+        }
     }
 
     // MARK: Reminders
