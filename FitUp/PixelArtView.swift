@@ -50,7 +50,7 @@ struct HeroPortrait: View {
     var body: some View {
         Canvas { context, size in
             // The body sits in this part of the picture.
-            let crop = CGRect(x: 3, y: 1, width: 34, height: 34)
+            let crop = CGRect(x: 3, y: 1, width: 34, height: 35)
             let pixel = min(size.width / crop.width, size.height / crop.height)
             context.draw(PixelCache.hero(look, pose), in: CGRect(
                 x: size.width / 2 - crop.midX * pixel, y: size.height - crop.maxY * pixel,
@@ -144,7 +144,9 @@ struct BattleScene: View {
             else if (0.7..<0.9).contains(beat) { .strike }
             else { beat < 0.25 ? .idle : .breathe }
         // Where the enemy stands. Every melee weapon reaches about 42 pixels when the hero lunges.
-        let near: CGFloat = hero.isBossFight ? 62 : 64
+        // Packs stand closer, so the last one still fits in the picture.
+        let pack = hero.packSize
+        let near: CGFloat = hero.isBossFight ? 62 : pack == 5 ? 50 : pack == 3 ? 56 : 64
         let swing = hitsBack ? sin((beat - 0.15) / 0.25 * .pi) : 0
         let look = hero.look
         // Strong glow pulses twice a second.
@@ -164,14 +166,16 @@ struct BattleScene: View {
         }
         // The front ones of a pack fall first, and the rest step up.
         let health = stuck ? 1 : 1 - (max(fight, walkPart) - walkPart) / (1 - walkPart)
-        let pack = hero.packSize
-        let alive = max(1, Int((health * Double(pack)).rounded(.up)))
-        let spacing: CGFloat = pack == 5 ? 9 : 13
+        let standing = health * Double(pack)
+        let alive = max(1, Int(standing.rounded(.up)))
+        let spacing = min(pack == 5 ? 10 : 15, (Self.size.width - 2 - near - body.width) / CGFloat(max(1, pack - 1)))
+        // Right after one falls, its place is empty for a moment.
+        let stepUp = alive < pack ? spacing * max(0, 1 - (Double(alive) - standing) / 0.25) : 0
         for member in (0..<alive).reversed() {
             let front = member == 0
             let hit = enemyHit && (front || skill?.effect.hitsPack == true)
             // Members stand a little apart in depth and don't move in step.
-            let spot = CGPoint(x: front ? x : near + gap * (1 - walked) + spacing * CGFloat(member), y: (front ? y : Self.ground - body.height + 1 - (kind.flies ? 10 : 0)) - CGFloat(member % 2) * 2)
+            let spot = CGPoint(x: (front ? x : near + gap * (1 - walked) + spacing * CGFloat(member)) + stepUp, y: (front ? y : Self.ground - body.height + 1 - (kind.flies ? 10 : 0)) - CGFloat(member % 2) * 2)
             drawMonster(kind, at: spot, size: body, frame: reduceMotion ? 0 : (Int(time * 2) + member) % 2, hit: hit,
                         rise: kind.risesAgain && !walking && !reduceMotion ? fight : nil, in: context)
         }
@@ -192,13 +196,13 @@ struct BattleScene: View {
         }
 
         guard !walking else { return }
-        drawNumbers(blow, previous: hero.blow(second: Int(time) - 1, level: level), beat: reduceMotion ? 0.8 : beat,
-                    over: CGPoint(x: near + body.width / 2, y: max(14, y)),
-                    others: (1..<max(1, alive)).map { near + body.width / 2 + spacing * CGFloat($0) }, in: context)
         let barWidth: CGFloat = hero.isBossFight ? 36 : 22
         let bar = CGRect(x: near + (body.width - barWidth) / 2, y: 4, width: barWidth, height: 3)
         context.fill(Path(bar), with: .color(.black.opacity(0.5)))
         context.fill(Path(CGRect(x: bar.minX, y: bar.minY, width: bar.width * health, height: bar.height)), with: .color(.red))
+        drawNumbers(blow, previous: hero.blow(second: Int(time) - 1, level: level), beat: reduceMotion ? 0.8 : beat,
+                    over: CGPoint(x: near + body.width / 2, y: max(14, y)),
+                    others: (1..<max(1, alive)).map { near + body.width / 2 + spacing * CGFloat($0) }, in: context)
     }
 
     /// `rise` is how far into the fight, for monsters that go down once and come back.
@@ -218,15 +222,17 @@ struct BattleScene: View {
 
     /// Damage jumps off the target, arcs and fades. Numbers live for most of a second, so they can run into the next beat.
     private func drawNumbers(_ blow: Blow, previous: Blow, beat: Double, over target: CGPoint, others: [CGFloat], in context: GraphicsContext) {
-        func number(_ text: String, _ style: NumberArt.Style, x: CGFloat, y: CGFloat, age: Double, scale: CGFloat = 1, drift: CGFloat = 8) {
+        func number(_ text: String, _ style: NumberArt.Style, x: CGFloat, y: CGFloat, age: Double, scale: CGFloat = 1, pop: CGFloat = 0.8, drift: CGFloat = 8) {
             guard (0..<0.8).contains(age) else { return }
             let life = age / 0.8
             let art = PixelCache.number(text, style)
             // Up fast, then down, and sideways all the way.
             let rise = reduceMotion ? 4 : 30 * life * (1 - life) * 1.6
-            let center = CGPoint(x: x + (reduceMotion ? 0 : drift * life), y: max(5, y - rise))
             // Starts big and snaps to its size.
-            let size = scale * (reduceMotion ? 1 : 1 + 0.8 * max(0, 1 - age / 0.12))
+            let size = scale * (reduceMotion ? 1 : 1 + pop * max(0, 1 - age / 0.12))
+            // Stays inside the picture, star included.
+            let halfHeight = (style == .critical ? 21 * 0.8 : art.size.height) * size / 2
+            let center = CGPoint(x: min(x + (reduceMotion ? 0 : drift * life), Self.size.width - art.size.width * size / 2), y: max(halfHeight, y - rise))
             var layer = context
             layer.opacity = reduceMotion ? 1 : min(1, (1 - life) * 2.5)
             if style == .critical {
@@ -241,19 +247,21 @@ struct BattleScene: View {
         for (blow, late) in [(previous, 1.0), (blow, 0.0)] {
             if reduceMotion, late > 0 { continue }
             if blow.skill != nil {
-                for (index, damage) in blow.damage.enumerated() {
-                    number(NumberArt.text(damage), .normal, x: target.x - 6 + CGFloat(index * 6), y: target.y + CGFloat(index * 2),
-                           age: beat + late - 0.6 - Double(index) * 0.1, drift: CGFloat(index * 6 - 6))
-                }
-                // The rest of the pack gets its own numbers.
-                if blow.skill?.effect.hitsPack == true {
-                    for (index, x) in others.prefix(4).enumerated() {
-                        number(NumberArt.text(blow.damage[index % blow.damage.count]), .normal, x: x, y: target.y + 6 + CGFloat(index % 2 * 5),
-                               age: beat + late - 0.65 - Double(index) * 0.06, drift: 4)
+                let hitsPack = blow.skill?.effect.hitsPack == true && !others.isEmpty
+                if hitsPack {
+                    // One number on each of the pack, in two rows so neighbors don't cover each other.
+                    for (index, x) in ([target.x] + others).enumerated() {
+                        number(NumberArt.text(blow.damage[index % blow.damage.count]), .normal, x: x, y: target.y + (index % 2 == 0 ? 8 : -1),
+                               age: beat + late - 0.6 - Double(index) * 0.05, pop: 0.2, drift: 2)
+                    }
+                } else {
+                    for (index, damage) in blow.damage.enumerated() {
+                        number(NumberArt.text(damage), .normal, x: target.x - 6 + CGFloat(index * 6), y: target.y + CGFloat(index * 2),
+                               age: beat + late - 0.6 - Double(index) * 0.1, drift: CGFloat(index * 6 - 6))
                     }
                 }
                 // The sum sits on top of the small hits.
-                number(NumberArt.text(blow.damage.reduce(0, +)), blow.isCritical ? .critical : .total, x: target.x, y: target.y - 6,
+                number(NumberArt.text(blow.damage.reduce(0, +)), blow.isCritical ? .critical : .total, x: target.x, y: target.y - (hitsPack ? 14 : 6),
                        age: beat + late - 0.88, scale: 1.4, drift: 0)
             } else if let damage = blow.damage.first {
                 number(NumberArt.text(damage), blow.isCritical ? .critical : .normal, x: target.x, y: target.y + 2, age: beat + late - 0.72,
