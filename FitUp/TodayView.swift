@@ -12,9 +12,9 @@ struct TodayView: View {
         let quests = store.quests
         let core = store.state.coreQuests(on: store.today, calendar: store.calendar)
         let bonus = quests.filter { !core.contains($0) }
-        let open = bonus.filter { !store.state.isDone($0, on: store.today) }
-        let paused = open.filter { store.state.isPaused($0, on: store.today, calendar: store.calendar) }
-        let due = open.filter { !paused.contains($0) }
+        let left = bonus.filter { !store.state.isDone($0, on: store.today) }
+        let paused = left.filter { store.state.isPaused($0, on: store.today, calendar: store.calendar) }
+        let due = left.filter { !paused.contains($0) }
         let done = bonus.filter { store.state.isDone($0, on: store.today) }
 
         NavigationStack {
@@ -75,7 +75,8 @@ struct TodayView: View {
             store.refreshDay()
             // Opening a habit from a notification must not complete it by itself.
             if let quest = store.quests.first(where: { $0.id == id }),
-               !store.state.isDone(quest, on: store.today), !quest.isOneTap { open(quest) }
+               !store.state.isDone(quest, on: store.today), !quest.isOneTap,
+               !store.state.isPaused(quest, on: store.today, calendar: store.calendar) { open(quest) }
         }
     }
 
