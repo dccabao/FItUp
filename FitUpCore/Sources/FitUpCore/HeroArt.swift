@@ -4,6 +4,7 @@ public enum HeroPose: CaseIterable, Sendable { case idle, breathe, walk, windup,
 public struct HeroLook: Hashable, Sendable {
     public var heroClass: HeroClass
     public var gear: [ItemSlot: Rarity]
+    public var style = HeroStyle()
     /// Glow from upgrades: 1 from +5, 2 from +10, 3 from +15.
     public var glow: [ItemSlot: Int]
 
@@ -19,10 +20,12 @@ public struct HeroLook: Hashable, Sendable {
 
 extension Adventure {
     public var look: HeroLook {
-        HeroLook(heroClass: heroClass, gear: Dictionary(
+        var look = HeroLook(heroClass: heroClass, gear: Dictionary(
             uniqueKeysWithValues: ItemSlot.allCases.compactMap { slot in item(in: slot).map { (slot, $0.rarity) } }),
             glow: Dictionary(uniqueKeysWithValues: ItemSlot.allCases.filter { item(in: $0) != nil && upgradeLevel($0) >= 5 }
                 .map { ($0, min(3, upgradeLevel($0) / 5)) }))
+        look.style = wardrobe.style
+        return look
     }
 }
 
@@ -49,7 +52,9 @@ public enum HeroArt {
             image.draw(layer)
             if look.glow[slot, default: 0] > 0 { glows.append((layer, slot, rarity)) }
         }
-        let cloth = clothColors(look.heroClass)
+        var cloth = clothColors(look.heroClass)
+        if let dye = look.style.cloth { (cloth["d"], cloth["D"]) = (dye.main, dye.dark) }
+        if let hair = look.style.hair { cloth["h"] = hair }
         let p = Placement(pose, ranged: job == nil && look.heroClass.isRanged)
 
         let moving = pose == .walk || pose == .strike || pose == .hurt
@@ -64,6 +69,12 @@ public enum HeroArt {
         wear(.cape) { layer, rarity in
             let cape = moving ? capes[rarity.rawValue].swept : capes[rarity.rawValue]
             layer.draw(cape, x: p.x + 6 - cape.width, y: p.y + 19, colors: armor(rarity))
+        }
+
+        if let (pet, colors) = look.style.pet {
+            // In front of the cape. Hops along a little, and stays on the ground otherwise.
+            let hop = pose == .breathe || pose == .walk || pose == .win ? 1 : 0
+            image.draw(pet, x: 6, y: 34 - pet.height - hop, colors: colors)
         }
 
         var legs = cloth
