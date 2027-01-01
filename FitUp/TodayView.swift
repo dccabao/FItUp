@@ -193,6 +193,7 @@ struct QuestRow: View {
                     Image(systemName: done ? "checkmark" : quest.symbol)
                         .font(.title3.bold())
                         .foregroundStyle(done ? Color.onAccent : Color.accentColor)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge) // The circle does not grow with the text size.
                         .frame(width: 46, height: 46)
                         .background(done ? Color.accentColor : Color.track, in: .circle)
                     VStack(alignment: .leading, spacing: 4) {
@@ -229,6 +230,9 @@ struct QuestRow: View {
             }
         }
         .cardStyle()
+        .sensoryFeedback(.impact(weight: .light), trigger: count) { old, new in
+            quest.id == Catalog.waterID && new > old && !done
+        }
     }
 
     /// Tells how little is needed on quests where the minimum is below the full target.

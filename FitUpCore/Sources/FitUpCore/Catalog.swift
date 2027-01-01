@@ -2,6 +2,7 @@ public enum Catalog {
     public static let breaksID = "breaks"
     public static let checkInID = "check-in"
     public static let weighInID = "weigh-in"
+    public static let deskSetupID = "desk-setup"
     public static let waterID = "water"
     public static let sleepID = "sleep"
     public static let windDownID = "wind-down"
@@ -25,7 +26,7 @@ public enum Catalog {
         Quest(id: sleepID, title: "Sleep 8 hours", detail: "Tick it after you wake up.", symbol: "bed.double.fill", kind: .habit, stage: 1, xp: 30),
 
         // Stage 1 bonus. The longer routines open after a few cleared days.
-        Quest(id: "desk-setup", title: "Set up your base", detail: "One-time quest. Fix the desk once and your neck gets help all day.", symbol: "desktopcomputer", kind: .routine([
+        Quest(id: deskSetupID, title: "Set up your base", detail: "One-time quest. Fix the desk once and your neck gets help all day.", symbol: "desktopcomputer", kind: .routine([
             ExerciseStep("Raise your chair", dose: "2-4 cm", cue: "Hips slightly above knees, feet flat on the floor.", seconds: 60),
             ExerciseStep("Raise your monitor", dose: "Top third at eye level", cue: "Use books or a box if you have no stand.", seconds: 120),
             ExerciseStep("Pull in keyboard and mouse", dose: "Elbows by your sides", cue: "Shoulders stay relaxed, no reaching.", seconds: 60),

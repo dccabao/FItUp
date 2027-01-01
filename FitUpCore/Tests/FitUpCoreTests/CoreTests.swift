@@ -165,7 +165,12 @@ private func clear(_ s: inout GameState, _ n: Int) {
     s.log(BodyLog(day: friday, neck: 5, shoulders: 5, back: 5, warningSigns: true), calendar: cal)
     #expect(s.clearedDays == [friday])
     #expect(s.coreQuests(on: friday, calendar: cal).map(\.id) == ["water", "breaks"])
-    #expect(s.quests(on: friday, calendar: cal).filter { s.isPaused($0, on: friday, calendar: cal) }.map(\.id) == ["chin-tucks", "desk-setup"])
+    #expect(s.quests(on: friday, calendar: cal).filter { s.isPaused($0, on: friday, calendar: cal) }.map(\.id) == ["chin-tucks"])
+    // For example from Done on an older reminder.
+    let paused = s.complete("chin-tucks", on: friday, calendar: cal)
+    #expect(paused == 0)
+    let desk = s.complete("desk-setup", on: friday, calendar: cal)
+    #expect(desk == 100)
 }
 
 @Test func updateKeepsEarlierProgress() throws {
