@@ -368,6 +368,7 @@ private struct MonsterCell: View {
             }
         }
         .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
         .cardStyle()
         .accessibilityElement(children: .combine)
     }
