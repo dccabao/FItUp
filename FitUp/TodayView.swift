@@ -222,6 +222,9 @@ struct QuestRow: View {
             }
         }
         .cardStyle()
+        .sensoryFeedback(.impact(weight: .light), trigger: count) { old, new in
+            quest.id == Catalog.waterID && new > old && !done
+        }
     }
 
     /// Tells how little is needed on quests where the minimum is below the full target.
