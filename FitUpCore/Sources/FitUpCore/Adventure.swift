@@ -99,6 +99,8 @@ public struct Adventure: Codable, Equatable, Sendable {
     var gathered: [String: Double] = [:]
     var lastItem = 0
     var days: [HeroDay] = []
+    /// How many of each monster were beaten, by its raw value.
+    var beaten: [String: Int] = [:]
     public internal(set) var lastSeen: Date
 
     init(heroClass: HeroClass, seed: UInt64, week: DayKey, day: DayKey, now: Date) {
@@ -133,6 +135,7 @@ public struct Adventure: Codable, Equatable, Sendable {
         activity = try c.decodeIfPresent(Activity.self, forKey: .activity) ?? .fighting
         gathered = try c.decodeIfPresent([String: Double].self, forKey: .gathered) ?? [:]
         lastItem = try c.decodeIfPresent(Int.self, forKey: .lastItem) ?? bag.map(\.id).max() ?? 0
+        beaten = try c.decodeIfPresent([String: Int].self, forKey: .beaten) ?? [:]
         days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
     }
 
@@ -185,7 +188,7 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     /// Seconds the hero needs for this boss.
     func bossTime(level: Int) -> Double {
-        10 * enemyHealth / (Double(power(level: level)) * (1 + Double(bonuses(level: level).boss) / 100))
+        10 * enemyHealth * enemy.toughness(against: heroClass) / (Double(power(level: level)) * (1 + Double(bonuses(level: level).boss) / 100))
     }
 
     /// Strike seconds still missing to beat this boss. Zero when the hero can win.
@@ -217,7 +220,8 @@ public struct Adventure: Codable, Equatable, Sendable {
                 needed = min(bossTime(level: level), Self.bossSeconds)
             } else {
                 let each = max(3, enemyHealth / Double(power(level: level)))
-                needed = Double(Self.enemiesPerFloor) * each / (1 + Double(bonuses(level: level).speed) / 100)
+                let toughness = (0..<Self.enemiesPerFloor).reduce(0) { $0 + enemy(number: $1).toughness(against: heroClass) }
+                needed = toughness * each / (1 + Double(bonuses(level: level).speed) / 100)
             }
             let toGo = needed * (1 - progress)
             guard left >= toGo else {
@@ -227,7 +231,10 @@ public struct Adventure: Codable, Equatable, Sendable {
             left -= toGo
             if isBossFloor {
                 charge -= max(0, bossTime(level: level) - Self.bossSeconds)
+                beaten[enemy.rawValue, default: 0] += 1
                 events.append(.bossBeaten(floor: floor, loot: dropLoot(luck: bonuses(level: level).luck)))
+            } else {
+                for number in 0..<Self.enemiesPerFloor { beaten[enemy(number: number).rawValue, default: 0] += 1 }
             }
             floor += 1
             progress = 0
@@ -268,9 +275,11 @@ public struct Adventure: Codable, Equatable, Sendable {
         let number = lastItem + 1
         // Empty slots fill first, so a new hero gets a full outfit quickly.
         let empty = ItemSlot.allCases.filter { item(in: $0) == nil }
-        let pool = empty.isEmpty ? ItemSlot.allCases : empty
+        // Each area's boss often carries the same kind of item.
+        let usual = roll("usual.\(number)") < 0.5 ? [area.bossLoot] : ItemSlot.allCases
+        let pool = empty.isEmpty ? usual : empty
         let slot = pool[Int(roll("slot.\(number)") * Double(pool.count))]
-        let loot = Item(id: number, slot: slot, rarity: .pick(roll("rarity.\(number)"), luck: luck), floor: floor)
+        let loot = Item(id: number, slot: slot, rarity: max(.pick(roll("rarity.\(number)"), luck: luck), enemy.isDragon ? .rare : .common), floor: floor)
         add(loot)
         return loot
     }

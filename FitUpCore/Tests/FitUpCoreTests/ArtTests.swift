@@ -3,10 +3,20 @@ import Testing
 @testable import FitUpCore
 
 @Test func spritesAreRectangular() {
-    for sprite in HeroArt.allSprites + EnemyKind.allCases.flatMap(EnemyArt.sprites) + [JobArt.tree, JobArt.rock] {
+    for sprite in HeroArt.allSprites + EnemyKind.allCases.flatMap(EnemyArt.frames) + [JobArt.tree, JobArt.rock] {
         #expect(sprite.isRectangular, "\(sprite.rows.map { String($0) }.joined(separator: "\n"))")
     }
-    for kind in EnemyKind.allCases { #expect(Set(EnemyArt.sprites(kind).map(\.height)).count == 1) }
+    for kind in EnemyKind.allCases { #expect(Set(EnemyArt.frames(kind).map(\.height)).count == 1) }
+}
+
+/// A letter without a color would leave a hole.
+@Test func everyMonsterPixelHasAColor() {
+    for kind in EnemyKind.allCases {
+        let filled = EnemyArt.frames(kind)[0].rows.joined().count { $0 != "." }
+        let image = EnemyArt.image(kind, frame: 0)
+        #expect(image.pixels.count { $0 != nil } == filled, "\(kind)")
+        #expect(image.pixels.allSatisfy { $0 != 0 }, "\(kind)")
+    }
 }
 
 @Test func everyItemShowsInEveryPose() {
@@ -35,7 +45,9 @@ func drawSheet() throws {
     rows.append([HeroArt.image(HeroLook(heroClass: .warrior), .idle)] + Rarity.allCases.map { r in
         HeroArt.image(HeroLook(heroClass: .warrior, gear: Dictionary(uniqueKeysWithValues: ItemSlot.allCases.map { ($0, r) })), .win)
     })
-    rows.append(EnemyKind.allCases.enumerated().flatMap { i, kind in (0...1).map { EnemyArt.image(kind, zone: i, frame: $0) } })
+let monsters = EnemyKind.allCases.map { EnemyArt.image($0, frame: 0) }
+    for start in stride(from: 0, to: monsters.count, by: 7) { rows.append(Array(monsters[start..<min(start + 7, monsters.count)])) }
+    rows.append([.hurt, .shadow].map { EnemyArt.image(.emberDragon, frame: 1, style: $0) })
     let plain = HeroLook(heroClass: .mage, gear: [.chest: .rare, .boots: .rare])
     rows.append(LifeSkill.allCases.flatMap { job in
         [HeroArt.image(plain, .windup, job: job), HeroArt.image(plain, .strike, job: job), JobArt.image(job)]
