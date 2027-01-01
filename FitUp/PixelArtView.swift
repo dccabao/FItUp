@@ -98,26 +98,29 @@ struct BattleScene: View {
             else if (0.5..<0.7).contains(beat) { .windup }
             else if (0.7..<0.9).contains(beat) { .strike }
             else { beat < 0.25 ? .idle : .breathe }
+        // Where the enemy stands. Every melee weapon reaches about 42 pixels when the hero lunges.
+        let near: CGFloat = hero.isBossFloor ? 62 : 64
         let look = hero.look
         let enemyHit = look.heroClass.isRanged ? (0.82..<0.95).contains(beat) : (0.72..<0.88).contains(beat)
-        draw(PixelCache.hero(look, pose), x: pose == .strike && !look.heroClass.isRanged ? 18 : 6, in: context)
+        draw(PixelCache.hero(look, pose), x: pose == .strike && !look.heroClass.isRanged ? near - 42 : 6, in: context)
 
         let kind = hero.enemy
         let body = EnemyArt.size(kind)
-        let x = (hero.isBossFloor ? 66 : 72) + gap * (1 - walked) + (hitsBack ? -8 : 0) + (enemyHit ? 2 : 0)
+        let x = near + gap * (1 - walked) + (hitsBack ? -16 : 0) + (enemyHit ? 2 : 0)
         context.draw(PixelCache.enemy(kind, zone: hero.zone, frame: reduceMotion ? 0 : Int(time * 2) % 2, hurt: enemyHit), in: CGRect(
             x: x, y: Self.ground - body.height - (kind == .bat ? 10 : 0) + 1, width: body.width, height: body.height))
 
         if look.heroClass.isRanged, pose == .strike, beat < 0.82 {
             let magic = look.heroClass == .mage
             context.fill(
-                Path(CGRect(x: 38 + 34 * (beat - 0.7) / 0.12, y: Self.ground - 13, width: magic ? 4 : 8, height: magic ? 4 : 1)),
+                Path(CGRect(x: 38 + (near - 38) * (beat - 0.7) / 0.12, y: Self.ground - 13, width: magic ? 4 : 8, height: magic ? 4 : 1)),
                 with: .color(magic ? .purple : .white))
         }
 
         guard !walking else { return }
         let health = stuck ? 1 : 1 - (fight - walkPart) / (1 - walkPart)
-        let bar = CGRect(x: hero.isBossFloor ? 62 : 72, y: 4, width: hero.isBossFloor ? 36 : 22, height: 3)
+        let barWidth: CGFloat = hero.isBossFloor ? 36 : 22
+        let bar = CGRect(x: near + (body.width - barWidth) / 2, y: 4, width: barWidth, height: 3)
         context.fill(Path(bar), with: .color(.black.opacity(0.5)))
         context.fill(Path(CGRect(x: bar.minX, y: bar.minY, width: bar.width * health, height: bar.height)), with: .color(.red))
     }
@@ -130,14 +133,15 @@ struct BattleScene: View {
         let art = JobArt.size(job)
         context.draw(PixelCache.job(job), in: CGRect(
             x: (job == .logging ? 52 : 56) + (hit ? 1 : 0), y: Self.ground - art.height + 1, width: art.width, height: art.height))
-        draw(PixelCache.hero(hero.look, pose, job: job), x: pose == .strike ? 16 : 10, in: context)
+        draw(PixelCache.hero(hero.look, pose, job: job), x: pose == .strike ? (job == .logging ? 21 : 16) : 10, in: context)
         guard (0.7..<1).contains(beat) else { return }
         // Chips fly off.
         let flight = (beat - 0.7) / 0.3
+        let start = job == .logging ? CGPoint(x: 62, y: Self.ground - 8) : CGPoint(x: 58, y: Self.ground - 14)
         for chip in 0..<3 {
             let side = CGFloat(chip - 1) * 6 - 4
             let up = 14 * flight * (1.2 - flight) + CGFloat(chip) * 2
-            context.fill(Path(CGRect(x: 58 + side * flight, y: Self.ground - 14 - up, width: 2, height: 2)),
+            context.fill(Path(CGRect(x: start.x + side * flight, y: start.y - up, width: 2, height: 2)),
                          with: .color(job == .logging ? .brown : .cyan))
         }
     }

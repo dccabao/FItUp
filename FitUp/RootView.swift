@@ -24,7 +24,7 @@ struct RootView: View {
         TabView(selection: $screen) {
             Tab("Today", systemImage: "bolt.fill", value: .today) { TodayView() }
             Tab("Hero", systemImage: "shield.fill", value: .hero) { HeroView() }
-                .badge(store.heroNeedsYou ? "!" : nil)
+                .badge(store.heroNeedsYou ? Text("!") : nil)
             Tab("Journey", systemImage: "map.fill", value: .journey) { JourneyView() }
             Tab("Progress", systemImage: "chart.bar.fill", value: .progress) { ProgressTab() }
             Tab("Settings", systemImage: "gearshape.fill", value: .settings) { SettingsView() }

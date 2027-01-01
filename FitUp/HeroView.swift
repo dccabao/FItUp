@@ -142,7 +142,8 @@ private struct ChoiceRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).font(.title3.bold()).foregroundStyle(color).frame(width: 32)
+            // Stays small at large text sizes, so the words keep the room.
+            Image(systemName: symbol).font(.title3.bold()).foregroundStyle(color).dynamicTypeSize(...(.large)).frame(width: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(.secondary)
@@ -167,8 +168,8 @@ private struct BattleCard: View {
         let stuck = hero.isStuck(level: level)
         VStack(alignment: .leading, spacing: 12) {
             ViewThatFits(in: .horizontal) {
-                HStack { name(level); Spacer(); floor }
-                VStack(alignment: .leading, spacing: 8) { name(level); floor }
+                HStack { name(level); Spacer(); floor(.trailing) }
+                VStack(alignment: .leading, spacing: 8) { name(level); floor(.leading) }
             }
             BattleScene()
             Picker("What your hero does", selection: Binding { hero.activity } set: { job in store.update { $0.send(to: job) } }) {
@@ -210,8 +211,8 @@ private struct BattleCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var floor: some View {
-        VStack(alignment: .trailing, spacing: 2) {
+    private func floor(_ alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
             Text("Floor \(hero.floor)").font(.title3.bold().monospacedDigit())
             Text("Best \(hero.bestFloor)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
             Text("New run every Monday").font(.caption).foregroundStyle(.secondary)
