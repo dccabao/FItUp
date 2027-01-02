@@ -7,7 +7,7 @@ struct ItemIcon: View {
     let item: Item
 
     var body: some View {
-        PixelCache.item(item, for: hero.heroClass, glow: hero.isEquipped(item) ? hero.look.glow[item.slot] ?? 0 : 0)
+        PixelCache.item(item, for: hero.heroClass, glow: hero.isEquipped(item) ? hero.look.glow[item.kind] ?? 0 : 0)
             .resizable()
             .scaledToFit()
             .padding(3)
@@ -128,7 +128,7 @@ struct InventoryView: View {
                     RoundedRectangle(cornerRadius: 10).strokeBorder(Color.track, style: StrokeStyle(lineWidth: 2, dash: [4]))
                         .aspectRatio(1, contentMode: .fit)
                         .accessibilityElement()
-                        .accessibilityLabel("No \(slot.title.lowercased())")
+                        .accessibilityLabel("No \(slot.noun)")
                 }
             }
         }
@@ -277,6 +277,7 @@ private struct ItemSheet: View {
                         }
                     }
                     if !hero.isEquipped(item) {
+                        StatChangeList(hero: hero, item: item)
                         Button("Equip") {
                             store.update { $0.equip(item) }
                             dismiss()
@@ -313,6 +314,35 @@ private struct ItemSheet: View {
     }
 }
 
+/// The stat sheet before and after, shown before equipping.
+private struct StatChangeList: View {
+    @Environment(GameStore.self) private var store
+    let hero: Adventure
+    let item: Item
+
+    var body: some View {
+        let changes = hero.changes(wearing: item, level: store.state.level.level)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(changes.isEmpty ? "No change for your hero" : "If you equip it").font(.subheadline.bold())
+            ForEach(changes) { change in
+                HStack {
+                    Text(change.name)
+                    Spacer(minLength: 8)
+                    Text(change.beforeText).foregroundStyle(.secondary)
+                    Image(systemName: "arrow.right").font(.caption).foregroundStyle(.secondary).accessibilityLabel("to")
+                    Label(change.afterText, systemImage: change.isBetter ? "arrow.up" : "arrow.down").bold()
+                        .foregroundStyle(change.isBetter ? Color.accentColor : .ember)
+                }
+                .font(.subheadline.monospacedDigit())
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color.track.opacity(0.4), in: .rect(cornerRadius: 12))
+    }
+}
+
 private struct ItemText: View {
     let hero: Adventure
     let item: Item
@@ -324,7 +354,7 @@ private struct ItemText: View {
         VStack(spacing: 4) {
             Text(item.rarity.title.uppercased()).font(.caption.bold()).foregroundStyle(item.rarity.color)
             Text(item.name(for: hero.heroClass)).font(.title2.bold()).fontDesign(.rounded)
-            Text("\(item.power) power\(item.bonuses.summary.isEmpty ? "" : ", \(item.bonuses.summary)")").font(.subheadline)
+            Text("\(item.power) power, \(item.statText)").font(.subheadline)
             if change != 0 {
                 Text(change > 0 ? "\(change) stronger than yours" : "\(-change) weaker than yours").font(.subheadline.bold())
                     .foregroundStyle(change > 0 ? Color.accentColor : .secondary)
@@ -372,7 +402,7 @@ struct ChestsView: View {
                     switch new {
                     case .closed: nil
                     case .shaking: .impact(weight: .light)
-                    case .open(let item): item.rarity >= .epic ? .success : .impact(weight: .heavy)
+                    case .open(let item): item.rarity >= .legendary ? .success : .impact(weight: .heavy)
                     case .all: .success
                     }
                 }
@@ -408,6 +438,7 @@ struct ChestsView: View {
             .frame(height: 280)
             .onAppear { withAnimation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.4)) { burst = true } }
             ItemText(hero: hero, item: item, before: before)
+            if !hero.isEquipped(item) { StatChangeList(hero: hero, item: item) }
         }
     }
 
@@ -477,7 +508,7 @@ struct ChestsView: View {
     }
 
     private func play(_ rarity: Rarity) {
-        SoundPlayer.shared.playFight(rarity >= .epic ? "loot-rare" : "loot", volume: 0.9, always: true, overPause: true)
+        SoundPlayer.shared.playFight(rarity >= .legendary ? "loot-rare" : "loot", volume: 0.9, always: true, overPause: true)
     }
 }
 

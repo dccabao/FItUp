@@ -6,7 +6,7 @@ import SwiftUI
 enum PixelCache {
     private struct HeroKey: Hashable { let look: HeroLook, pose: HeroPose, job: LifeSkill?, shine: Bool }
     private struct EnemyKey: Hashable { let kind: EnemyKind, frame: Int, style: EnemyArt.Style }
-    private struct ItemKey: Hashable { let slot: ItemSlot, rarity: Rarity, heroClass: HeroClass, glow: Int }
+    private struct ItemKey: Hashable { let kind: ItemKind, look: GearLook, heroClass: HeroClass, glow: Int }
     private struct NumberKey: Hashable { let text: String, style: NumberArt.Style }
     private static var images: [AnyHashable: Image] = [:]
 
@@ -22,8 +22,8 @@ enum PixelCache {
     static var burst: Image { image("burst") { NumberArt.burst } }
 
     static func item(_ item: Item, for heroClass: HeroClass, glow: Int = 0) -> Image {
-        image(ItemKey(slot: item.slot, rarity: item.rarity, heroClass: heroClass, glow: glow)) {
-            HeroArt.icon(item.slot, item.rarity, heroClass, glow: glow)
+        image(ItemKey(kind: item.kind, look: item.look, heroClass: heroClass, glow: glow)) {
+            HeroArt.icon(item.kind, item.look, heroClass, glow: glow)
         }
     }
 

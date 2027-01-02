@@ -97,10 +97,11 @@ extension Rarity {
     var color: Color {
         switch self {
         case .common: .secondary
+        case .uncommon: .leaf
         case .rare: .sky
-        case .epic: .violet
         case .legendary: .ember
-        case .mythic: .accentColor
+        case .ancient: .danger
+        case .immortal: .violet
         }
     }
 }
@@ -238,7 +239,7 @@ private struct BattleCard: View {
                 : "Boss fight! Your hero can win this one.")
                 .font(.subheadline)
             if hero.inTower {
-                Text("Every \(Adventure.towerChestEvery)th floor has a chest, and every \(Adventure.towerMythicEvery)th holds a mythic item. The tower never resets and never ends.")
+                Text("Every \(Adventure.towerChestEvery)th floor has a chest, and every \(Adventure.towerImmortalEvery)th holds an immortal item. The tower never resets and never ends.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         } else {
@@ -366,10 +367,11 @@ private struct ItemRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name(for: hero.heroClass)).font(.subheadline.bold())
                 Text("\(item.rarity.title), \(item.power) power").font(.caption).foregroundStyle(item.rarity.color)
-                if !item.bonuses.summary.isEmpty { Text(item.bonuses.summary).font(.caption) }
-                if !hero.isEquipped(item), change != 0 {
-                    Text(change > 0 ? "+\(change) stronger" : "\(-change) weaker").font(.caption.bold())
-                        .foregroundStyle(change > 0 ? Color.accentColor : .secondary)
+                Text(item.statText).font(.caption)
+                if !hero.isEquipped(item) {
+                    let changes = hero.changes(wearing: item, level: store.state.level.level)
+                    Text(changes.isEmpty ? "No change for your hero" : "If you equip it: \(changes.map(\.text).joined(separator: ", "))")
+                        .font(.caption.bold()).foregroundStyle(change > 0 ? Color.accentColor : .secondary)
                 }
             }
             Spacer(minLength: 0)
@@ -408,14 +410,16 @@ private struct GearCard: View {
                                 RoundedRectangle(cornerRadius: 10).fill(Color.track).frame(width: 48, height: 48)
                             }
                             VStack(alignment: .leading, spacing: 2) {
+                                Text(slot.title).font(.caption2.bold()).foregroundStyle(.secondary)
                                 if let item = hero.item(in: slot) {
                                     Text("\(item.name(for: hero.heroClass))\(hero.upgradeLevel(slot) > 0 ? " +\(hero.upgradeLevel(slot))" : "")")
                                         .font(.subheadline.bold())
                                     Text("\(item.rarity.title), \(item.power + 2 * hero.upgradeLevel(slot)) power")
                                         .font(.caption).foregroundStyle(item.rarity.color)
+                                    Text(item.statText).font(.caption).foregroundStyle(.secondary)
                                 } else {
-                                    Text("No \(slot.title.lowercased()) yet").font(.subheadline.bold())
-                                    Text(slot == .wings ? "Dragons drop them" : "Bosses drop it").font(.caption).foregroundStyle(.secondary)
+                                    Text("No \(slot.noun) yet").font(.subheadline.bold())
+                                    Text(slot == .back ? "Bosses drop capes, and dragons drop wings" : "Bosses drop \(slot.dropsAsPair ? "them" : "it")").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                             .multilineTextAlignment(.leading)
@@ -431,12 +435,12 @@ private struct GearCard: View {
                         Image(systemName: "arrow.up.circle.fill").font(.title2).frame(width: 44, height: 44)
                     }
                     .disabled(!hero.canUpgrade(slot, level: level))
-                    .accessibilityLabel("Upgrade \(slot.title.lowercased())")
+                    .accessibilityLabel("Upgrade \(slot.noun)")
                     .accessibilityHint(cost(slot))
                 }
             }
             if let next = ItemSlot.allCases.filter({ hero.item(in: $0) != nil }).min(by: { hero.upgradeLevel($0) < hero.upgradeLevel($1) }) {
-                Text("Upgrades glow from +5, brighter at +10, and pulse at +15. Crafting: the next \(next.title.lowercased()) upgrade needs \(cost(next)).")
+                Text("Upgrades glow from +5, brighter at +10, and pulse at +15. Crafting: the next \(next.noun) upgrade needs \(cost(next)).")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -460,10 +464,18 @@ private struct SlotSheet: View {
                 if let hero = store.state.adventure {
                     VStack(spacing: 12) {
                         HeroPortrait(look: hero.look).frame(height: 200)
-                        VStack(spacing: 12) {
-                            ForEach(hero.bag.filter { $0.slot == slot }.sorted { $0.power > $1.power }) {
-                                ItemRow(hero: hero, item: $0, canSalvage: true)
+                        if let worn = hero.item(in: slot) {
+                            VStack(alignment: .leading, spacing: 12) {
+                                CardTitle("You wear")
+                                ItemRow(hero: hero, item: worn)
                             }
+                            .cardStyle()
+                        }
+                        let spare = hero.bag.filter { $0.slot == slot && !hero.isEquipped($0) }.sorted { $0.power > $1.power }
+                        VStack(alignment: .leading, spacing: 12) {
+                            CardTitle("In your bag")
+                            if spare.isEmpty { Text("Nothing else for this slot yet.").font(.subheadline).foregroundStyle(.secondary) }
+                            ForEach(spare) { ItemRow(hero: hero, item: $0, canSalvage: true) }
                         }
                         .cardStyle()
                         Text("Upgrades stay with the slot when you swap. The hammer turns an item into wood and ore.")

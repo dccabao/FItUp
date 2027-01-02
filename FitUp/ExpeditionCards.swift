@@ -47,7 +47,7 @@ struct ExpeditionCard: View {
         Text("One long run in place of the weekly one. Every kind of habit can give two relics, one in each week.")
             .font(.subheadline).foregroundStyle(.secondary)
         ModifierRow(modifier: plan.modifier)
-        BossRow(boss: plan.boss, detail: "Final boss. Drops an epic item or better and \(Adventure.expeditionPulls) pulls.")
+        BossRow(boss: plan.boss, detail: "Final boss. Drops a legendary item or better and \(Adventure.expeditionPulls) pulls.")
         if isOpen {
             Button("Start") { confirming = true }
                 .buttonStyle(PrimaryButtonStyle())
@@ -75,7 +75,7 @@ struct ExpeditionResultCard: View {
             Label("Expedition complete!", systemImage: "trophy.fill").font(.headline).foregroundStyle(Color.ember)
                 .accessibilityAddTraits(.isHeader)
             Text("The final boss fell. You reached floor \(run.floor) and beat ^[\(run.bosses) boss](inflect: true).").font(.subheadline)
-            Text("An epic or better item waits in your chests, and you got \(Adventure.expeditionPulls) pulls.").font(.subheadline)
+            Text("A legendary or better item waits in your chests, and you got \(Adventure.expeditionPulls) pulls.").font(.subheadline)
             Button("Nice") { store.update { $0.dismissExpeditionResult() } }.buttonStyle(PrimaryButtonStyle())
         }
         .cardStyle()

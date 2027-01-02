@@ -24,16 +24,16 @@ private func clear(_ s: inout GameState, _ n: Int) {
 }
 
 @Test func pullGuaranteesHold() {
-    #expect(Rarity.allCases.reduce(0) { $0 + $1.percent } == 100)
+    #expect(Rarity.allCases.reduce(0) { $0 + $1.pullPercent } == 100)
     #expect(Set(Cosmetic.all.map(\.id)).count == Cosmetic.all.count)
     for seed in 0..<20 as Range<UInt64> {
         var hero = fresh(seed: seed).adventure!
         hero.wardrobe.pulls = 200
-        var (epicGap, legendaryGap) = (0, 0)
+        var (legendaryGap, ancientGap) = (0, 0)
         while let result = hero.pull() {
-            epicGap = result.cosmetic.rarity >= .epic ? 0 : epicGap + 1
-            legendaryGap = result.cosmetic.rarity == .legendary ? 0 : legendaryGap + 1
-            #expect(epicGap < Wardrobe.epicGuarantee && legendaryGap < Wardrobe.legendaryGuarantee)
+            legendaryGap = result.cosmetic.rarity >= .legendary ? 0 : legendaryGap + 1
+            ancientGap = result.cosmetic.rarity == .ancient ? 0 : ancientGap + 1
+            #expect(legendaryGap < Wardrobe.legendaryGuarantee && ancientGap < Wardrobe.ancientGuarantee)
             #expect(hero.wardrobe.owns(result.cosmetic) && !result.cosmetic.isStarter)
         }
         #expect(hero.wardrobe.pulls == 0 && hero.wardrobe.shards > 0)
@@ -101,11 +101,11 @@ private func clear(_ s: inout GameState, _ n: Int) {
 
 @Test func armorNeverHidesALookInThePreview() {
     var hero = fresh().adventure!
-    for (n, slot) in ItemSlot.allCases.enumerated() {
-        hero.bag.append(Item(id: 100 + n, slot: slot, rarity: .legendary, floor: 1))
-        hero.equipped[slot.rawValue] = 100 + n
+    for (n, kind) in ItemKind.allCases.enumerated() {
+        hero.bag.append(Item(id: 100 + n, kind: kind, rarity: .legendary, floor: 1))
+        hero.equipped[kind.slot.rawValue] = 100 + n
     }
-    #expect(hero.look.gear[.helmet] == .legendary && hero.look.gear[.chest] == .legendary)
+    #expect(hero.look.gear[.helmet] == .sunforged && hero.look.gear[.chest] == .sunforged)
     for slot in [CosmeticSlot.outfit, .hair] {
         let plain = HeroArt.image(hero.look(trying: .starter(slot)), .idle).pixels
         for cosmetic in Cosmetic.all where cosmetic.slot == slot && !cosmetic.isStarter {

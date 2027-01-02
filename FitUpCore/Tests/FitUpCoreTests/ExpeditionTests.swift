@@ -91,7 +91,7 @@ private struct Player {
     #expect(events.contains(.newRun))
     #expect(!p.hero.onExpedition && p.hero.week == day(13))
     #expect(p.hero.wardrobe.pulls >= before.wardrobe.pulls + Adventure.expeditionPulls)
-    #expect(p.hero.chests.dropFirst(before.chests.count).contains { $0.rarity >= .epic })
+    #expect(p.hero.chests.dropFirst(before.chests.count).contains { $0.rarity >= .legendary })
     #expect(p.hero.beatenCount(before.finalBoss!) >= before.beatenCount(before.finalBoss!) + 1)
     let record = p.hero.expeditionResult!
     #expect(record == p.hero.history.last && record.isCleared && record.isExpedition && record.modifier == before.expeditionModifier)

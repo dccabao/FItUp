@@ -182,8 +182,8 @@ struct WorkshopView: View {
                     Button("Equip") { store.update { $0.equip(item) } }
                     Button("Keep in bag", role: .cancel) {}
                 } message: { item in
-                    let worn = hero.item(in: item.slot)?.power ?? 0
-                    Text("\(item.power) power. \(hero.isEquipped(item) ? "You are wearing it." : "You wear one with \(worn).")")
+                    let changes = hero.changes(wearing: item, level: store.state.level.level).map(\.text).joined(separator: ", ")
+                    Text("\(item.power) power, \(item.statText). \(hero.isEquipped(item) ? "You are wearing it." : changes.isEmpty ? "No change for your hero." : "If you equip it: \(changes).")")
                 }
                 .sensoryFeedback(.success, trigger: made) { $1 != nil }
             }
@@ -241,7 +241,7 @@ private struct CraftCard: View {
             Text(skill.about).font(.subheadline).foregroundStyle(.secondary)
             if skill == .jewelcrafting {
                 Picker("Slot", selection: $slot) { ForEach(ItemSlot.allCases) { Text($0.title).tag($0) } }
-                Text(hero.gem(in: slot).map { "\(slot.title) holds a \($0.kind.title.lowercased()): \($0.bonuses.summary)" } ?? "\(slot.title) has no gem yet.")
+                Text(hero.gem(in: slot).map { "The slot holds a \($0.kind.title.lowercased()): \($0.bonuses.summary)" } ?? "This slot has no gem yet.")
                     .font(.subheadline.bold())
             }
             ForEach(recipes) { recipe in row(recipe) }
@@ -253,8 +253,8 @@ private struct CraftCard: View {
         switch skill {
         case .weaponsmithing: [.gear(.weapon)]
         // Wings only come from dragons.
-        case .armoring: ItemSlot.allCases.filter { $0 != .weapon && $0 != .wings }.map { .gear($0) }
-        case .jewelcrafting: GemKind.allCases.map { .gem($0, slot) }
+        case .armoring: ItemKind.allCases.filter { ![.weapon, .wings, .amulet].contains($0) }.map { .gear($0) }
+        case .jewelcrafting: [.gear(.amulet)] + GemKind.allCases.map { .gem($0, slot) }
         default: Brew.allCases.filter { $0.skill == skill }.map { .brew($0) }
         }
     }
@@ -262,7 +262,7 @@ private struct CraftCard: View {
     private func icon(_ recipe: Recipe) -> Image? {
         switch recipe {
         // The rarity is a surprise, so gear shows its plainest look.
-        case .gear(let slot): PixelCache.item(Item(preview: slot), for: hero.heroClass)
+        case .gear(let kind): PixelCache.item(Item(preview: kind), for: hero.heroClass)
         case .brew(let brew): PixelCache.goods(brew)
         case .gem(let kind, _): PixelCache.goods(kind)
         }
@@ -270,11 +270,12 @@ private struct CraftCard: View {
 
     private func row(_ recipe: Recipe) -> some View {
         let (title, detail): (String, String) = switch recipe {
-        case .gear(let slot): (slot == .weapon ? hero.heroClass.weapon : slot.title, "As strong as loot from floor \(hero.craftFloor(skill))")
+        case .gear(let kind): (kind == .weapon ? hero.heroClass.weapon : kind.title, "As strong as loot from floor \(hero.craftFloor(skill))")
         case .brew(let brew): (brew.title, brew.bonuses.summary)
         case .gem(let kind, _): (kind.title, SetGem.preview(kind, tier: hero.gemTier))
         }
         let cost = recipe.materials.map { $0.material == .gem && $0.amount == 1 ? "1 gem" : "\($0.amount) \($0.material.title.lowercased())" } + (recipe.essence > 0 ? ["\(recipe.essence) essence"] : [])
+        let setsGem = if case .gem = recipe { true } else { false }
         return ButtonRow {
             if let icon = icon(recipe) { GoodsIcon(image: icon) }
             VStack(alignment: .leading, spacing: 2) {
@@ -283,13 +284,13 @@ private struct CraftCard: View {
                 Text(cost.joined(separator: ", ")).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            Button(skill == .jewelcrafting ? "Set" : "Make") {
+            Button(setsGem ? "Set" : "Make") {
                 made = store.update { $0.craft(recipe) }
                 SoundPlayer.shared.playFight("craft", volume: 0.8, always: true, overPause: true)
             }
                 .buttonStyle(.bordered).frame(minHeight: 44)
                 .disabled(!hero.canCraft(recipe))
-                .accessibilityLabel(skill == .jewelcrafting ? "Set \(title) into \(slot.title.lowercased())" : "Make \(title)")
+                .accessibilityLabel(setsGem ? "Set \(title) into the \(slot.noun) slot" : "Make \(title)")
         }
     }
 }

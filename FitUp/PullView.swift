@@ -37,7 +37,7 @@ struct PullView: View {
         .animation(.spring(duration: 0.45, bounce: 0.4), value: phase)
         .sensoryFeedback(trigger: phase) { _, new in
             guard case .revealed(let result) = new else { return .impact(weight: .light) }
-            return result.cosmetic.rarity >= .epic ? .success : .impact(weight: .heavy)
+            return result.cosmetic.rarity >= .legendary ? .success : .impact(weight: .heavy)
         }
         .task(id: phase) {
             guard phase == .charging else { return }
@@ -48,7 +48,7 @@ struct PullView: View {
             guard let result = store.update({ $0.pull() }) else { return dismiss() }
             burst = .now
             phase = .revealed(result)
-            SoundPlayer.shared.play(result.cosmetic.rarity >= .epic ? .levelUp : .badge)
+            SoundPlayer.shared.play(result.cosmetic.rarity >= .legendary ? .levelUp : .badge)
             AccessibilityNotification.Announcement(
                 "\(result.cosmetic.rarity.title). \(result.cosmetic.name). \(outcome(result))").post()
         }

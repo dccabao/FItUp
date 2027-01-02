@@ -14,6 +14,7 @@ Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer
 **On the iPhone:** `bd99537`, with PR 17.
 
 ## Being tested
+- **Gear stats, 7 armor slots and six rarities** (not merged, not on the iPhone): body, arms, head, pants, feet, accessory, and wings or cape, next to the weapon. Epic is now Legendary, and Mythic is Immortal. Rules are in `docs/hero.md`, and the save migration in `Item.swift`.
 - **Combat foundation** (bundle 1, PR 24, merged, not on the iPhone yet): hero health, lost boss fights that cost nothing, one stat sheet, the order of a hit, and a fight summary. Rules are in `docs/hero.md`, and the choices on the 11 conflicts in `docs/combat-and-life-skills.md`.
 - **Delete all progress** (PR 19, merged, not on the iPhone yet): last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too.
 - **Habit relics, run charge and run history** (PR 18, merged, not on the iPhone yet): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
@@ -87,7 +88,7 @@ Every idea the owner has shared that isn't fully built, checked on 2027-01-02 ag
 
 The rules, numbers, suggested order and 11 conflicts to settle first are in [docs/combat-and-life-skills.md](docs/combat-and-life-skills.md). Health tasks stay bonus-only in all of it: a missed task, pain, rest or short sleep never removes combat power. "Partly built" means the rest is not yet decided.
 
-The design also repeats ideas that have a row elsewhere in this list: Sanctuary, Compendium, comfort options, and the parked gear slots, traits and sets, enemy roles and boss phases, status effects, keys, goals and weekly challenges. Those keep their status.
+The design also repeats ideas that have a row elsewhere in this list: Sanctuary, Compendium, comfort options, and the parked enemy roles and boss phases, status effects, keys, goals and weekly challenges. Those keep their status.
 
 **Combat**
 | Feature | Status | What it is |
@@ -116,12 +117,11 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 | Feature | Status | What it is |
 |---|---|---|
 | Item details | Partly built | Left: level requirement, category and where it comes from. |
-| Item stat families | Parked, with stats on gear | Offense, defense, utility and special. |
-| Named item effects | Not yet decided, overlaps parked traits | Such as a short shield after a dodge. |
-| Uncommon, and a role for each rarity | Not yet decided, conflict | Rarity adds effects, not only numbers. Uncommon needs a save migration. |
+| Item stat families | Partly built, being tested | Gear has Power, Focus, Vitality, Precision and Agility. Left: attack speed, block, resistance and gathering on gear. |
+| Named item effects | Not yet decided | Such as a short shield after a dodge. |
+| Uncommon, and a role for each rarity | Partly built, being tested | Common, Uncommon, Rare, Legendary, Ancient and Immortal. A second stat starts at Rare. Left: effects for the top rarities. |
 | Favorite items stay useful | Partly built | Upgrades exist, but belong to the slot and not to the item. |
-| Set preview and set rules | Parked, with gear sets | All effects show before equipping, and no bonus needs a daily habit. |
-| Looks apart from combat gear | Partly built | The Wardrobe has outfit colors, hair, pets and titles. Left: picking how worn gear looks. |
+| Looks apart from combat gear | Partly built | The Wardrobe has outfit colors, hair, pets and titles. Each item saves its look apart from its power and rarity. Left: picking how worn gear looks. |
 | Drops from ordinary enemies | Not yet decided | Materials and sometimes gear. Only bosses drop loot today. |
 | Elite drops | Not yet decided | Better materials or a focused item. |
 | Boss reward choice | Not yet decided | Pick one of several useful rewards. Today a boss drops one chest. |
@@ -153,7 +153,7 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 | Work that goes on offline | Built | A job runs up to the offline limit. Yields are averages, so bad luck can't block it. |
 | Recipe unlocks | Not yet decided | By level, discovery, rewards or quests. All recipes are open today. |
 | Standard or exceptional quality | Not yet decided | A small bonus or a look, never needed. |
-| Recipe mastery | Not yet decided | Repeats give efficiency, a look or a choice of trait. |
+| Recipe mastery | Not yet decided | Repeats give efficiency or a look. |
 | Batch crafting | Partly built | Refining runs in bulk. Left: crafting several at once. |
 | Favorite recipes | Not yet decided | Pin the ones used most. |
 | Full recipe preview | Partly built | Cost and effect show. Left: odds and quality. |
@@ -229,12 +229,12 @@ Every enemy, boss phase, counter and drop, with 6 points to settle first, is in 
 ### Parked by the owner
 | Feature | Status | What it is |
 |---|---|---|
-| Stats on gear | Parked | Strength, agility, intelligence, luck and crit chance on weapons, armor and jewelry. |
+| Stats on gear | Being tested | The five stats of the hero's sheet on every kind of gear. |
 | Five stats | Parked | Power, Guard, Speed, Focus, Fortune. Overlaps with the row above, so pick one. |
 | Task buffs | Replaced by task perks | The older list: Momentum, Training, Quickstep, Focus, Guard, Rested. |
 | Weekly consistency reward | Parked | Choose coins, materials or a cosmetic token. |
 | Task swaps and flexible weekly goals | Parked | Trade a task for another one, and set goals by the week. |
-| Gear slots, traits and sets | Parked | Weapon, armor and two accessories, one trait each, bonuses at 2 and 4 pieces: Trailblazer, Ironbark, Scholar, Duelist, Wayfarer. |
+| Gear slots | Being tested | Seven armor slots and the weapon. |
 | The owner's five classes | Parked | Vanguard, Striker, Ranger, Mystic, Warden. The app has Warrior, Ranger, Mage, Monk, Engineer. |
 | Signature skill | Parked | A build of one passive path, 2 active skills and 1 signature. The app has up to 4 active skills. |
 | Enemy roles and boss phases | Parked | Bruiser, Skirmisher, Support, Guard, Trickster, and bosses that signal their attacks. |
@@ -264,7 +264,7 @@ Every enemy, boss phase, counter and drop, with 6 points to settle first, is in 
 - Nothing yet. Add notes from playing here.
 
 ## Known problems
-- The glow on a raised epic or legendary sword is cut off at the tip.
+- The glow on a raised legendary or better sword is cut off at the tip.
 - Armor hides new hair in fights.
 - iOS logs an audio warning at each sound, because sounds start on the main thread. Fix it only if fights stutter on the iPhone.
 

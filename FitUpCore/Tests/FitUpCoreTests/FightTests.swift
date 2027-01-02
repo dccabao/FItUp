@@ -124,8 +124,8 @@ private func fight(_ defense: Defense, isMagic: Bool = false) -> BossFight {
     let bare = s.adventure!.stats(level: 20)
     #expect(bare.power == s.adventure!.power(level: 20) && bare.precision == s.adventure!.critChance(level: 20))
     #expect(bare.vitality == 150 && bare.block == 25 && bare.armor == 0)
-    s.adventure!.add(Item(id: 50, slot: .chest, rarity: .epic, floor: 20))
-    s.adventure!.add(Item(id: 51, slot: .cape, rarity: .epic, floor: 20))
+    s.adventure!.add(Item(id: 50, kind: .chest, rarity: .legendary, floor: 20))
+    s.adventure!.add(Item(id: 51, kind: .cape, rarity: .legendary, floor: 20))
     let dressed = s.adventure!.stats(level: 20)
     #expect(dressed.armor > 0 && dressed.armor <= 60 && dressed.resistance > 0)
 }

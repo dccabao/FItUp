@@ -24,7 +24,7 @@
 8. **Slots and rarities.** Today: 7 slots, and Common, Rare, Epic, Legendary, Mythic. The design: 4 slots, and Uncommon without Mythic. Rarity is saved as a number, so putting Uncommon in the middle would change old items without a migration.
 9. **Status effects.** Each class has its own ailment today (bleed, poison, burn, chill, shock). The design has five shared ones, and only Burn is in both.
 10. **One name for each thing.** Focus is a stat and the Ranger's resource. Guard is a resource, a skill and an enemy role, next to the Guarded effect. Charge is the Engineer's resource, and the app already has run charge.
-11. **Parked parts came back.** Gear slots, traits and sets, enemy roles, boss phases, status effects, keys, and goals are parked, and this design has them again. They stay parked until the owner says otherwise.
+11. **Parked parts came back.** Enemy roles, boss phases, status effects, keys, and goals are parked, and this design has them again. They stay parked until the owner says otherwise.
 
 ### How the combat foundation handled them
 
@@ -37,10 +37,10 @@ Claude's choices for the first bundle (2027-01-02), for the owner to change. Wha
 5. **Time away:** stays 12 hours.
 6. **Crit cap:** stays 75%, so no build gets weaker.
 7. **Averages:** damage on the boss stays an average. Hits on the hero are played one by one without luck. Dodges, blocks and crits come at a steady pace.
-8. **Slots and rarities:** unchanged.
+8. **Slots and rarities:** decided by the owner later that day and built: the weapon and seven pieces of armor, and Common, Uncommon, Rare, Legendary, Ancient, Immortal. See `docs/hero.md`.
 9. **Status effects:** unchanged, each class keeps its ailment.
 10. **Names:** Focus is the stat, and the star called Focus is now Resolve. Dodge is the only word for a hit that misses. The class resources still need other names than Focus, Guard and Charge.
-11. **Parked parts:** stay parked. Armor uses the power that gear already has, so there are no new stats on gear.
+11. **Parked parts:** stay parked. Armor uses the power that gear already has, and gear has the five stats since the owner asked for them.
 
 ## Combat
 
@@ -81,9 +81,9 @@ A skill shows what it does, its cooldown or cost, when it fires, whether it is a
 
 ## Items
 
-**12. Slots.** Weapon, armor, two accessories. Looks stay separate from combat gear where practical. The current wardrobe and items remain the base.
+**12. Slots.** Built: weapon, head, body, arms, pants, feet, accessory, and wings or cape. Looks stay separate from combat gear where practical. The current wardrobe and items remain the base.
 
-**13. Item.** Name, icon, rarity, level requirement, category, one main stat (or a few), an optional trait, where it comes from, upgrade level, and a comparison with what is worn. Complex effects are for named items, sets and the endgame.
+**13. Item.** Name, icon, rarity, level requirement, category, one main stat (or a few), where it comes from, upgrade level, and a comparison with what is worn. Complex effects are for named items and the endgame.
 
 **14. Stat families.**
 - Offense: Power, Focus, Precision, attack speed, skill haste.
@@ -93,9 +93,7 @@ A skill shows what it does, its cooldown or cost, when it fires, whether it is a
 
 Plain text: "Evasion +3%", "First block each fight restores 5 Guard."
 
-**15. Rarity.** Common: base stats. Uncommon: a small trait. Rare: a stronger trait or a focused mix. Epic: a distinctive effect. Legendary: a named effect for a playstyle, not just a big number. A level-up doesn't make old items useless, and favorites can be upgraded up to a fair cap.
-
-**16. Sets.** 2 pieces give a small steady bonus and 4 a playstyle effect. Mixed gear stays good, each set suits at least one build, all effects show before equipping, and no bonus needs a certain habit every day. Themes: Trailblazer (mobility, evasion), Ironbark (blocking, shields), Scholar (resources, cooldowns), Duelist (precision, counters), Wayfarer (exploring, gathering finds).
+**15. Rarity.** Built: Common, Uncommon, Rare, Legendary, Ancient, Immortal, with a second stat from Rare on. An idea for later: a named effect for a playstyle on the top ones, not just a big number. A level-up doesn't make old items useless, and favorites can be upgraded up to a fair cap.
 
 **17. Loot.** Ordinary enemies: common materials, sometimes gear. Elites: better materials or a focused drop. Bosses: a guaranteed choice of useful rewards. Life skills: a reliable way to gear and consumables. Duplicates: salvage. Chests: earned keys or another clear way. A material shows where it comes from and what it is for. No currency without a use.
 

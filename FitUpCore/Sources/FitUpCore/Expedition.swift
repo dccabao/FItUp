@@ -123,7 +123,7 @@ extension Adventure {
 
     /// Chests and pulls for the final boss. The next sync ends the expedition.
     mutating func beatFinalBoss(level: Int, secondsLeft: Double) -> AdventureEvent {
-        let loot = dropBossLoot(level: level, floor: max(floor, Self.bossEvery), atLeast: .epic)
+        let loot = dropBossLoot(level: level, floor: max(floor, Self.bossEvery), atLeast: .legendary)
         wardrobe.pulls += Self.expeditionPulls
         progress = 1
         expedition?.isCleared = true

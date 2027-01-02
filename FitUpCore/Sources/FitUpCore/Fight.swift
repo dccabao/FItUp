@@ -24,6 +24,21 @@ public struct HeroStats: Equatable, Sendable {
     public let recovery: Int
 }
 
+/// One line of a comparison before equipping.
+public struct StatChange: Equatable, Identifiable, Sendable {
+    public let name: String
+    public let before: Int
+    public let after: Int
+    let isPercent: Bool
+
+    public var id: String { name }
+    public var isBetter: Bool { after > before }
+    public var beforeText: String { "\(before)\(isPercent ? "%" : "")" }
+    public var afterText: String { "\(after)\(isPercent ? "%" : "")" }
+    /// For example "Focus +4%".
+    public var text: String { "\(name) \(isBetter ? "+" : "-")\(abs(after - before))\(isPercent ? "%" : "")" }
+}
+
 /// Everything that softens a hit.
 struct Defense: Equatable {
     /// Health of a hero of this level without any bonus. Monsters hit for a part of it.
@@ -213,9 +228,9 @@ extension Adventure {
         let evasion = Double(max(0, all.dodge))
         return Defense(
             usualHealth: usual, health: health, evasion: 100 * evasion / (100 + evasion), block: Double(min(60, max(0, all.block))) / 100,
-            armor: part(worn([.helmet, .chest, .gloves, .boots]) + base * Double(max(0, all.armor)) / 100, base),
-            // Two pieces guard against magic instead of four, so each counts twice.
-            resistance: part(worn([.cape, .wings]), base / 2),
+            armor: part(worn([.head, .body, .arms, .pants, .feet]) + base * Double(max(0, all.armor)) / 100, base),
+            // Two pieces guard against magic instead of five, so each counts twice.
+            resistance: part(worn([.accessory, .back]), base / 2),
             shield: health * Double(max(0, all.shield)) / 100, recovery: health * Double(max(0, all.recovery)) / 100)
     }
 
@@ -229,6 +244,18 @@ extension Adventure {
             agility: percent(1 - guarded.hitChance(boss: true)), haste: all.haste,
             armor: percent(guarded.armor), resistance: percent(guarded.resistance), block: percent(guarded.block),
             shield: Int(guarded.shield.rounded()), recovery: Int(guarded.recovery.rounded()))
+    }
+
+    /// What changes on the stat sheet with this item on. Empty when nothing does.
+    public func changes(wearing item: Item, level: Int) -> [StatChange] {
+        let (now, then) = (stats(level: level), wearing(item).stats(level: level))
+        let parts: [(String, KeyPath<HeroStats, Int>, Bool)] = [
+            ("Power", \.power, false), ("Focus", \.focus, true), ("Vitality", \.vitality, false), ("Precision", \.precision, true),
+            ("Crit damage", \.critDamage, true), ("Agility", \.agility, true), ("Skill speed", \.haste, true),
+            ("Armor", \.armor, true), ("Resistance", \.resistance, true), ("Shield", \.shield, false), ("Recovery", \.recovery, false),
+        ]
+        return parts.map { StatChange(name: $0.0, before: now[keyPath: $0.1], after: then[keyPath: $0.1], isPercent: $0.2) }
+            .filter { $0.before != $0.after }
     }
 
     // MARK: Boss fights
@@ -306,7 +333,7 @@ extension Adventure {
         if let better = bag.first(where: { $0.power > (item(in: $0.slot)?.power ?? 0) }) { return "Wear your stronger \(better.name(for: heroClass))." }
         if freePassives(level: level) > 0 { return "Spend your free passive points in Builds." }
         if usableMods(level: level) > 0 { return "Pick a skill upgrade in Builds." }
-        if let slot = ItemSlot.allCases.first(where: { canUpgrade($0, level: level) }) { return "Upgrade your \(slot.title.lowercased())." }
+        if let slot = ItemSlot.allCases.first(where: { canUpgrade($0, level: level) }) { return "Upgrade your \(slot.noun)." }
         return "Gather and craft better gear, or try another build. Any real task also lands a strike."
     }
 }

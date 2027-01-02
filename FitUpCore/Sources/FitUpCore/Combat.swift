@@ -166,17 +166,6 @@ extension Adventure {
     }
 }
 
-extension Item {
-    /// Gloves sharpen the aim, and wings add weight to a critical hit.
-    public var bonuses: Bonuses {
-        switch slot {
-        case .gloves: Bonuses(crit: 2 + 2 * rarity.rawValue)
-        case .wings: Bonuses(critDamage: 10 + 10 * rarity.rawValue)
-        case .weapon, .helmet, .chest, .boots, .cape: Bonuses()
-        }
-    }
-}
-
 /// Damage numbers in an original pixel font, with a dark outline.
 public enum NumberArt {
     public enum Style: CaseIterable, Sendable { case normal, critical, total, taken, healed, miss, ailment }

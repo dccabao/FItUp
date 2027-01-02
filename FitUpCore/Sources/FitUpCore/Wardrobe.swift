@@ -8,8 +8,8 @@ public struct PullResult: Equatable, Sendable {
 
 /// Pulls and the looks they gave. Pulls come only from real progress and never expire.
 public struct Wardrobe: Codable, Equatable, Sendable {
-    public static let epicGuarantee = 10
-    public static let legendaryGuarantee = 40
+    public static let legendaryGuarantee = 10
+    public static let ancientGuarantee = 40
     public static let bonusEvery = 7
     static let bonusPulls = 2
     static let stagePulls = 3
@@ -19,6 +19,8 @@ public struct Wardrobe: Codable, Equatable, Sendable {
     var owned: Set<String> = []
     var worn: [String: String] = [:]
     var pullCount = 0
+    // Saved names from when these two were called Epic and Legendary.
+    /// Pulls since the last legendary or better, and since the last ancient.
     var sinceEpic = 0
     var sinceLegendary = 0
     var clearedDays = 0
@@ -49,9 +51,9 @@ public struct Wardrobe: Codable, Equatable, Sendable {
         return found
     }
 
-    /// Pulls left until an epic or better is certain.
-    public var epicIn: Int { Self.epicGuarantee - sinceEpic }
-    public var legendaryIn: Int { Self.legendaryGuarantee - sinceLegendary }
+    /// Pulls left until a legendary or better is certain.
+    public var legendaryIn: Int { Self.legendaryGuarantee - sinceEpic }
+    public var ancientIn: Int { Self.ancientGuarantee - sinceLegendary }
 
     public func canCraft(_ cosmetic: Cosmetic) -> Bool { !owns(cosmetic) && shards >= cosmetic.rarity.craftShards }
 
@@ -72,7 +74,7 @@ extension Adventure {
         look.style.worn[cosmetic.slot] = cosmetic.isStarter ? nil : cosmetic.id
         switch cosmetic.slot {
         case .hair: look.gear[.helmet] = nil
-        case .outfit: look.gear[.chest] = nil
+        case .outfit: (look.gear[.chest], look.gear[.pants]) = (nil, nil)
         case .pet, .title: break
         }
         return look
@@ -83,10 +85,10 @@ extension Adventure {
         wardrobe.pulls -= 1
         wardrobe.pullCount += 1
         let number = wardrobe.pullCount
-        var rarity = Rarity.pick(roll("pull.rarity.\(number)"), luck: 0)
-        if wardrobe.legendaryIn <= 1 { rarity = .legendary } else if wardrobe.epicIn <= 1 { rarity = max(rarity, .epic) }
-        wardrobe.sinceEpic = rarity >= .epic ? 0 : wardrobe.sinceEpic + 1
-        wardrobe.sinceLegendary = rarity == .legendary ? 0 : wardrobe.sinceLegendary + 1
+        var rarity = Rarity.pick(roll("pull.rarity.\(number)"), luck: 0, odds: \.pullPercent)
+        if wardrobe.ancientIn <= 1 { rarity = .ancient } else if wardrobe.legendaryIn <= 1 { rarity = max(rarity, .legendary) }
+        wardrobe.sinceEpic = rarity >= .legendary ? 0 : wardrobe.sinceEpic + 1
+        wardrobe.sinceLegendary = rarity == .ancient ? 0 : wardrobe.sinceLegendary + 1
 
         let pool = Cosmetic.all.filter { $0.rarity == rarity && !$0.isStarter }
         let cosmetic = pool[Int(roll("pull.item.\(number)") * Double(pool.count))]

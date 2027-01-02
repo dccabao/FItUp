@@ -147,7 +147,7 @@ public struct Adventure: Codable, Equatable, Sendable {
         self.week = week
         startDay = day
         lastSeen = now
-        add(Item(id: 1, slot: .weapon, rarity: .common, floor: 1))
+        add(Item(id: 1, kind: .weapon, rarity: .common, floor: 1))
     }
 
     // Missing keys fall back to defaults, so a save from an older version still loads.
@@ -196,6 +196,7 @@ public struct Adventure: Codable, Equatable, Sendable {
         lastFight = try? c.decodeIfPresent(FightSummary.self, forKey: .lastFight)
         days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
         wardrobe = try c.decodeIfPresent(Wardrobe.self, forKey: .wardrobe) ?? Wardrobe()
+        OldBackSlots.merge(into: &self)
     }
 
     // MARK: Luck
@@ -344,6 +345,14 @@ public struct Adventure: Codable, Equatable, Sendable {
         equipped[slot.rawValue].flatMap { id in bag.first { $0.id == id } }
     }
 
+    /// The hero with this item on, to compare before equipping.
+    public func wearing(_ item: Item) -> Adventure {
+        var hero = self
+        hero.equipped[item.slot.rawValue] = item.id
+        if !hero.bag.contains(item) { hero.bag.append(item) }
+        return hero
+    }
+
     public func isEquipped(_ item: Item) -> Bool { equipped[item.slot.rawValue] == item.id }
     public func upgradeLevel(_ slot: ItemSlot) -> Int { upgrades[slot.rawValue] ?? 0 }
 
@@ -358,14 +367,15 @@ public struct Adventure: Codable, Equatable, Sendable {
         let number = lastItem + 1
         // Empty slots fill first, so a new hero gets a full outfit quickly.
         // Wings only come from dragons.
-        let wingless = ItemSlot.allCases.filter { $0 != .wings }
-        func isEmpty(_ slot: ItemSlot) -> Bool { item(in: slot) == nil && !chests.contains { $0.slot == slot } }
+        let wingless = ItemKind.allCases.filter { $0 != .wings }
+        // The first item of a kind always goes on, except that a cape and wings share a slot. Each of them counts on its own.
+        func isEmpty(_ kind: ItemKind) -> Bool { !(bag + chests).contains { $0.kind == kind } }
         let empty = enemy.isDragon && isEmpty(.wings) ? [.wings] : wingless.filter(isEmpty)
         // Each area's boss often carries the same kind of item.
-        let usual = roll("usual.\(number)") < 0.5 ? [enemy.isDragon ? .wings : area.bossLoot] : enemy.isDragon ? ItemSlot.allCases : wingless
+        let usual = roll("usual.\(number)") < 0.5 ? [enemy.isDragon ? .wings : area.bossLoot] : enemy.isDragon ? ItemKind.allCases : wingless
         let pool = empty.isEmpty ? usual : empty
-        let slot = pool[Int(roll("slot.\(number)") * Double(pool.count))]
-        let loot = Item(id: number, slot: slot, rarity: max(.pick(roll("rarity.\(number)"), luck: luck), atLeast), floor: floor)
+        let kind = pool[Int(roll("slot.\(number)") * Double(pool.count))]
+        let loot = Item(id: number, kind: kind, rarity: max(.pick(roll("rarity.\(number)"), luck: luck), atLeast), floor: floor)
         lastItem = number
         chests.append(loot)
         return loot
@@ -405,7 +415,11 @@ public struct Adventure: Codable, Equatable, Sendable {
     }
 
     public func upgradeCost(_ slot: ItemSlot) -> Cost {
-        let next = upgradeLevel(slot) + 1
+        Self.upgradeCost(after: upgradeLevel(slot))
+    }
+
+    static func upgradeCost(after level: Int) -> Cost {
+        let next = level + 1
         return Cost(wood: 40 * next, ore: 40 * next, essence: 2 * next)
     }
 

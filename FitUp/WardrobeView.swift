@@ -62,15 +62,15 @@ struct WardrobeView: View {
             } else {
                 Text("Clear today's tasks to earn the next one.").font(.subheadline).foregroundStyle(.secondary)
             }
-            Text("Epic or better within ^[\(wardrobe.epicIn) pull](inflect: true). Legendary within \(wardrobe.legendaryIn).")
+            Text("Legendary or better within ^[\(wardrobe.legendaryIn) pull](inflect: true). Ancient within \(wardrobe.ancientIn).")
                 .font(.subheadline)
             DisclosureGroup("Odds and how to earn pulls") {
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(Rarity.allCases.filter { $0.percent > 0 }, id: \.self) { rarity in
+                    ForEach(Rarity.allCases.filter { $0.pullPercent > 0 }, id: \.self) { rarity in
                         HStack {
                             Text(rarity.title).foregroundStyle(rarity.color).bold()
                             Spacer()
-                            Text("\(rarity.percent)%").monospacedDigit()
+                            Text("\(rarity.pullPercent)%").monospacedDigit()
                         }
                         .accessibilityElement(children: .combine)
                     }
