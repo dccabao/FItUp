@@ -127,7 +127,8 @@ extension Adventure {
             beat.hitsPack = tapped.effect.hitsPack || mods(of: tapped).contains(.wide)
         }
         var blow = Blow()
-        let base = Double(power(level: level, bonuses: all)) * 7
+        // A plain hit shows about the hero's power, so the numbers stay small and easy to compare.
+        let base = Double(power(level: level, bonuses: all))
         blow.skill = beat.skill
         blow.hitsPack = beat.hitsPack
 
@@ -135,12 +136,12 @@ extension Adventure {
         let critical = 1 + Double(max(0, Self.baseCritDamage + all.critDamage + beat.critDamage)) / 100
         let strength = base * beat.strength * (blow.isCritical ? critical : 1)
         // Skills land several hits that stack up.
-        blow.damage = (0..<beat.hits).map { max(1, Int(strength / Double(beat.hits) * (0.85 + 0.3 * luck("hit.\($0)")))) }
-        if beat.ailment > 0 { blow.ailment = max(1, Int(base * beat.ailment * (0.85 + 0.3 * luck("ailment")))) }
-        if blow.skill?.effect == .aura { blow.healed = Int(base * 0.4 * (0.85 + 0.3 * luck("heal"))) }
+        blow.damage = (0..<beat.hits).map { max(1, Int((strength / Double(beat.hits) * (0.85 + 0.3 * luck("hit.\($0)"))).rounded())) }
+        if beat.ailment > 0 { blow.ailment = max(1, Int((base * beat.ailment * (0.85 + 0.3 * luck("ailment"))).rounded())) }
+        if blow.skill?.effect == .aura { blow.healed = max(1, Int((base * 0.4 * (0.85 + 0.3 * luck("heal"))).rounded())) }
         if second % 4 == 3, blow.skill == nil {
             blow.monsterAttacks = true
-            if luck("miss") >= 0.25 { blow.taken = max(1, Int(base * 0.15 * (0.85 + 0.3 * luck("taken")))) }
+            if luck("miss") >= 0.25 { blow.taken = max(1, Int((base * 0.15 * (0.85 + 0.3 * luck("taken"))).rounded())) }
         }
         return blow
     }

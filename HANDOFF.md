@@ -2,20 +2,22 @@
 
 Updated 2027-01-02, 10:30 AM Manila. Check open pull requests for anything newer.
 
-## Works now (main, `f2e994a`)
+## Works now (main, with PR 10 and PR 14)
 - **Today:** tiny daily tasks, reminders, custom tasks, sports, check-in, weight log.
 - **Journey and Progress:** four stages, XP, ranks, streaks, badges, charts.
 - **Hero:** five classes, idle fights, weekly runs, monsters and dragons, skills, crits, capes, wings, glow, steps, level 100 tower.
+- **Builds and items:** passive trees, active skills, saved builds, inventory, loot chests, item icons, 14 life skills.
+- **Fight numbers:** a plain hit shows about the hero's power, a seventh of before. Skill totals, healing and higher levels were not seen on screen yet.
 - **Wardrobe:** pulls for outfit colors, hair, pets and titles.
 - **Sounds:** tasks, reminders, fights and loot.
 
-**On the iPhone:** the same, `f2e994a`.
+**On the iPhone:** at least `f2e994a`. PR 10 and PR 14 go on together in one install.
 
 ## Being tested
-- **PR 10:** builds, inventory, loot chests, item icons and 14 life skills. All of it was tried in the simulator. The pull request says what is left to check.
+- Nothing open.
 
 ## Next
-1. The owner decides on merging PR 10, then main goes on the iPhone.
+1. Install main on the iPhone, if it isn't there yet.
 2. The owner plays and picks the next task.
 
 ## For the next build
