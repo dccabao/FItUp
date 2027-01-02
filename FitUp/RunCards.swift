@@ -96,14 +96,14 @@ private struct RelicChoices: View {
             Button("Reroll for \(Adventure.rerollCost)", systemImage: "arrow.triangle.2.circlepath") {
                 store.update { _ = $0.reroll(offer) }
             }
-            .buttonStyle(.bordered).frame(minHeight: 44).fixedSize()
+            .buttonStyle(.bordered).frame(minHeight: 44)
             .disabled(charge < Adventure.rerollCost)
         }
         if offer.canExtend {
             Button("4th choice for \(Adventure.fourthChoiceCost)", systemImage: "plus") {
                 store.update { _ = $0.addFourthChoice(to: offer) }
             }
-            .buttonStyle(.bordered).frame(minHeight: 44).fixedSize()
+            .buttonStyle(.bordered).frame(minHeight: 44)
             .disabled(charge < Adventure.fourthChoiceCost)
         }
     }

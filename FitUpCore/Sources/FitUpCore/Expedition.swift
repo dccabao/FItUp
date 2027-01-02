@@ -109,7 +109,8 @@ extension Adventure {
         guard expedition != nil, !finalBossIsHere else { return }
         progress = 0
         // Every dragon has 1.25 toughness. Dividing by it keeps the strikes exact, and a class it is weak to needs fewer.
-        expedition?.finalHealth = bossDamage(level: level) * (Self.bossSeconds + Self.finalStrikes) / 1.25
+        let health = bossDamage(level: level) * (Self.bossSeconds + Self.finalStrikes) / 1.25
+        expedition?.finalHealth = health
     }
 
     /// Chests and pulls for the final boss. The next sync ends the expedition.
