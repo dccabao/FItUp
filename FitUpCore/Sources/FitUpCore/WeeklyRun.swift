@@ -8,16 +8,23 @@ struct HabitPick: Codable, Equatable, Sendable {
     var relic: String?
 }
 
-/// A finished weekly run.
-public struct RunRecord: Codable, Equatable, Identifiable, Sendable {
-    /// The Monday it started.
+/// A finished run, weekly or expedition.
+public struct RunRecord: Codable, Equatable, Sendable {
+    /// The day it started.
     public let week: DayKey
     /// The last floor it reached, which is also its best one.
     public let floor: Int
     public let bosses: Int
     let relicNames: [String]
+    /// Only for expeditions.
+    var expeditionNumber: Int?
+    var modifierName: String?
+    /// The final boss was beaten. Optional, so older saves still load.
+    var cleared: Bool?
 
-    public var id: DayKey { week }
+    public var isCleared: Bool { cleared == true }
+    public var isExpedition: Bool { expeditionNumber != nil }
+    public var modifier: ExpeditionModifier? { modifierName.flatMap(ExpeditionModifier.init) }
     public var relics: [Relic] { relicNames.compactMap(Relic.init) }
 }
 
@@ -49,8 +56,13 @@ extension Adventure {
     public var relics: [Relic] { (picks + habitPicks.compactMap(\.relic)).compactMap(Relic.init) }
 
     /// Families that already gave a relic in this run. Each gives one, so different habits pay best.
-    public func gaveRelic(_ family: HabitFamily) -> Bool {
-        habitPicks.contains { $0.family == family.rawValue && $0.relic != nil }
+    /// An expedition has two weeks, and each family gives one relic in each. `day` says which week is meant.
+    public func gaveRelic(_ family: HabitFamily, on day: DayKey? = nil) -> Bool {
+        habitPicks.contains { pick in
+            guard pick.family == family.rawValue, pick.relic != nil else { return false }
+            guard let day, let second = expedition?.secondWeek else { return true }
+            return (pick.day >= second) == (day >= second)
+        }
     }
 
     /// Families whose habits were done on a day. They stay, even when the task is undone later.
@@ -70,10 +82,14 @@ extension Adventure {
         runCharge = min(Self.runChargeLimit, runCharge + runCharge(on: day) - before)
     }
 
-    /// Ends the run: keeps a record, then starts again at floor 1.
+    /// Ends the run: keeps a record, then starts a weekly run at floor 1.
     mutating func startRun(week: DayKey) {
-        history.append(RunRecord(week: self.week, floor: floor, bosses: bossesBeaten, relicNames: relics.map(\.rawValue)))
+        let cleared = expedition?.isCleared == true
+        history.append(RunRecord(
+            week: self.week, floor: floor, bosses: bossesBeaten + (cleared ? 1 : 0), relicNames: relics.map(\.rawValue),
+            expeditionNumber: expedition?.number, modifierName: expedition?.modifierName, cleared: cleared))
         self.week = week
+        expedition = nil
         floor = 1
         progress = 0
         picks = []
@@ -139,8 +155,8 @@ extension GameState {
 
     /// The choice that comes with the run and with each boss, or nil when none is waiting.
     public var runOffer: RelicOffer? {
-        guard let hero = adventure, hero.picks.count <= hero.bossesBeaten else { return nil }
-        return hero.offer("run.\(hero.week.text).\(hero.picks.count)")
+        guard let hero = adventure, hero.picks.count <= hero.bossesBeaten + hero.extraPicks else { return nil }
+        return hero.offer("run.\(hero.runKey).\(hero.picks.count)")
     }
 
     /// The choice a day's habits earned, one for each family that was done. Only one of them can be picked.
@@ -151,7 +167,7 @@ extension GameState {
             day >= hero.week && !hero.habitPicks.contains { $0.day == day }
         }
         for day in waiting.sorted() {
-            let families = hero.families(on: day).filter { !hero.gaveRelic($0) }
+            let families = hero.families(on: day).filter { !hero.gaveRelic($0, on: day) }
             if !families.isEmpty { return families.map { hero.offer("habit.\(day.text).\($0.rawValue)", family: $0, day: day) } }
         }
         return []
@@ -198,6 +214,6 @@ extension GameState {
     }
 }
 
-private extension DayKey {
+extension DayKey {
     var text: String { "\(year)-\(month)-\(day)" }
 }

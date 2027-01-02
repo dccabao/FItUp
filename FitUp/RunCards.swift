@@ -142,7 +142,9 @@ struct RunCard: View {
                 Text("Rest day. A body check-in counts for all the exercise.").font(.subheadline)
             }
             ForEach(HabitFamily.allCases) { row($0, done: today.contains($0)) }
-            Text("Each kind gives one relic in a run, with one choice a day at most.")
+            Text(hero.onExpedition
+                ? "Each kind gives one relic in each of the two weeks, with one choice a day at most."
+                : "Each kind gives one relic in a run, with one choice a day at most.")
                 .font(.subheadline).foregroundStyle(.secondary)
             if !hero.relics.isEmpty {
                 Text("Relics").font(.subheadline.bold()).accessibilityAddTraits(.isHeader)
@@ -158,7 +160,7 @@ struct RunCard: View {
     }
 
     private func row(_ family: HabitFamily, done: Bool) -> some View {
-        let found = hero.gaveRelic(family) ? Text("Relic found").font(.caption.bold()).foregroundStyle(Color.violet) : nil
+        let found = hero.gaveRelic(family, on: store.today) ? Text("Relic found").font(.caption.bold()).foregroundStyle(Color.violet) : nil
         return HStack(spacing: 12) {
             Image(systemName: done ? "checkmark.circle.fill" : family.symbol)
                 .foregroundStyle(done ? Color.accentColor : .secondary)
@@ -184,7 +186,8 @@ struct RunHistoryView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: 12) {
-                    ForEach((store.state.adventure?.history ?? []).reversed()) { card($0) }
+                    // Two runs can start on the same day, so the place in the list is the id.
+                    ForEach(Array((store.state.adventure?.history ?? []).enumerated().reversed()), id: \.offset) { _, run in card(run) }
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 24)
@@ -198,7 +201,13 @@ struct RunHistoryView: View {
 
     private func card(_ run: RunRecord) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            CardTitle("Week of \(run.week.date(calendar: store.calendar).formatted(.dateTime.month().day().year()))")
+            let start = run.week.date(calendar: store.calendar).formatted(.dateTime.month().day().year())
+            CardTitle(run.isExpedition ? "Expedition from \(start)" : "Run from \(start)")
+            if run.isExpedition {
+                Label(run.isCleared ? "Final boss beaten" : "Left early", systemImage: run.isCleared ? "trophy.fill" : "map.fill")
+                    .font(.subheadline.bold()).foregroundStyle(run.isCleared ? Color.ember : .secondary)
+            }
+            if let modifier = run.modifier { Label(modifier.title, systemImage: modifier.symbol).font(.subheadline) }
             Text("Floor \(run.floor), ^[\(run.bosses) boss](inflect: true) beaten").font(.subheadline.bold().monospacedDigit())
             if run.relics.isEmpty {
                 Text("No relics").font(.subheadline).foregroundStyle(.secondary)

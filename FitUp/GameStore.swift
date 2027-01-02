@@ -195,7 +195,7 @@ final class GameStore {
 
     // MARK: Hero
 
-    var heroNeedsYou: Bool { state.runOffer != nil || !state.habitOffers.isEmpty || state.canSpecialize || (state.adventure?.freeStars(level: state.level.level) ?? 0) > 0
+    var heroNeedsYou: Bool { state.adventure?.expeditionResult != nil || state.runOffer != nil || !state.habitOffers.isEmpty || state.canSpecialize || (state.adventure?.freeStars(level: state.level.level) ?? 0) > 0
         || (state.adventure?.freePassives(level: state.level.level) ?? 0) > 0 }
 
     /// Moves the hero up to now. Time is replayed from the last save, so only real events need a new one.

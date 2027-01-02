@@ -76,8 +76,11 @@ public struct Adventure: Codable, Equatable, Sendable {
     let startDay: DayKey
     let seed: UInt64
 
-    // This week's run
+    // The current run
+    /// The day it started: a Monday, or the first day after an expedition.
     public internal(set) var week: DayKey
+    /// Nil during a weekly run.
+    var expedition: Expedition?
     public internal(set) var floor = 1
     /// How far into the floor, or into the boss fight, from 0 to 1.
     public internal(set) var progress = 0.0
@@ -96,6 +99,11 @@ public struct Adventure: Codable, Equatable, Sendable {
     public internal(set) var runCharge = 0
     /// Finished runs, oldest first.
     public internal(set) var history: [RunRecord] = []
+    /// Expeditions started so far, and the day of the last one.
+    var expeditionCount = 0
+    var lastExpeditionStart: DayKey?
+    /// A beaten expedition the player hasn't seen yet.
+    public internal(set) var expeditionResult: RunRecord?
     public internal(set) var bag: [Item] = []
     /// Loot the player hasn't opened yet.
     var chests: [Item] = []
@@ -156,6 +164,10 @@ public struct Adventure: Codable, Equatable, Sendable {
         paidOffers = try c.decodeIfPresent([String: [String]].self, forKey: .paidOffers) ?? [:]
         runCharge = try c.decodeIfPresent(Int.self, forKey: .runCharge) ?? 0
         history = try c.decodeIfPresent([RunRecord].self, forKey: .history) ?? []
+        expedition = try c.decodeIfPresent(Expedition.self, forKey: .expedition)
+        expeditionCount = try c.decodeIfPresent(Int.self, forKey: .expeditionCount) ?? 0
+        lastExpeditionStart = try c.decodeIfPresent(DayKey.self, forKey: .lastExpeditionStart)
+        expeditionResult = try c.decodeIfPresent(RunRecord.self, forKey: .expeditionResult)
         bestFloor = try c.decodeIfPresent(Int.self, forKey: .bestFloor) ?? floor
         charge = try c.decodeIfPresent(Double.self, forKey: .charge) ?? 0
         bag = try c.decodeIfPresent([Item].self, forKey: .bag) ?? []
@@ -198,7 +210,7 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     // MARK: Strength
 
-    public var isBossFloor: Bool { floor.isMultiple(of: Self.bossEvery) }
+    public var isBossFloor: Bool { finalBossIsHere || floor.isMultiple(of: Self.bossEvery) }
     /// One big enemy, in the run or in the tower.
     public var isBossFight: Bool { inTower || isBossFloor }
     /// Progress of whatever fight is on the screen, from 0 to 1.
@@ -217,6 +229,7 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     func bonuses(level: Int) -> Bonuses {
         var total = relics.map(\.bonuses).reduce(heroClass.bonuses + starBonuses, +)
+        if let modifier = expeditionModifier { total = total + modifier.bonuses }
         total = total + passiveBonuses(level: level)
         for brew in brews { total = total + brew.brew.bonuses }
         for gem in gems.values { total = total + gem.bonuses }
@@ -240,7 +253,7 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     /// Seconds the hero needs for this boss.
     func bossTime(level: Int) -> Double {
-        (inTower ? towerHealth : 10 * enemyHealth) * enemy.toughness(against: heroClass) / bossDamage(level: level)
+        (inTower ? towerHealth : expedition?.finalHealth ?? 10 * enemyHealth) * enemy.toughness(against: heroClass) / bossDamage(level: level)
     }
 
     /// Strike seconds still missing to beat this boss. Zero when the hero can win.
@@ -280,6 +293,10 @@ public struct Adventure: Codable, Equatable, Sendable {
             activity = .fighting
         }
         if inTower { return climb(seconds, level: level) }
+        if expedition?.isCleared == true {
+            expedition?.spare += seconds
+            return []
+        }
         var events: [AdventureEvent] = []
         var left = seconds
         while left > 0 {
@@ -301,8 +318,9 @@ public struct Adventure: Codable, Equatable, Sendable {
             if isBossFloor {
                 charge -= max(0, bossTime(level: level) - Self.bossSeconds)
                 beaten[enemy.rawValue, default: 0] += 1
-                events.append(.bossBeaten(floor: floor, loot: dropLoot(
-                    luck: bonuses(level: level).luck, floor: floor, atLeast: enemy.isDragon ? .rare : .common)))
+                if inFinalFight { return events + [beatFinalBoss(level: level, secondsLeft: left)] }
+                events.append(.bossBeaten(floor: floor, loot: dropBossLoot(
+                    level: level, floor: floor, atLeast: enemy.isDragon ? .rare : .common)))
             } else {
                 for number in 0..<Self.enemiesPerFloor { beaten[enemy(number: number).rawValue, default: 0] += packSize(number: number) }
             }
@@ -321,6 +339,13 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     public func isEquipped(_ item: Item) -> Bool { equipped[item.slot.rawValue] == item.id }
     public func upgradeLevel(_ slot: ItemSlot) -> Int { upgrades[slot.rawValue] ?? 0 }
+
+    /// Some expeditions give a second chest.
+    mutating func dropBossLoot(level: Int, floor: Int, atLeast: Rarity) -> Item {
+        let luck = bonuses(level: level).luck
+        if expeditionModifier == .treasureRoad { _ = dropLoot(luck: luck, floor: floor, atLeast: atLeast) }
+        return dropLoot(luck: luck, floor: floor, atLeast: atLeast)
+    }
 
     mutating func dropLoot(luck: Int, floor: Int, atLeast: Rarity) -> Item {
         let number = lastItem + 1
@@ -560,7 +585,10 @@ extension GameState {
         guard var hero = adventure else { return events }
         let week = Self.weekStart(today, calendar: calendar)
         var from = hero.lastSeen
-        if week > hero.week {
+        if hero.onExpedition {
+            // The final boss waits from the last day on. No date ends the expedition.
+            if hero.week.days(until: today, calendar: calendar) >= Adventure.expeditionDays - 1 { hero.meetFinalBoss(level: heroLevel) }
+        } else if week > hero.week {
             hero.startRun(week: week)
             events.append(.newRun)
             let monday = calendar.date(bySettingHour: DayKey.rolloverHour, minute: 0, second: 0, of: week.date(calendar: calendar))!
@@ -573,6 +601,12 @@ extension GameState {
         if seconds > 0 {
             hero.withDay(today) { $0.idleSeconds += seconds }
             events += hero.advance(seconds, level: heroLevel)
+        }
+        if let done = hero.expedition, done.isCleared {
+            hero.startRun(week: today)
+            hero.expeditionResult = hero.history.last
+            events.append(.newRun)
+            events += hero.advance(done.spare, level: heroLevel)
         }
         adventure = hero
         return events
