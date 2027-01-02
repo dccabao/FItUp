@@ -60,7 +60,7 @@ public enum LifeSkill: String, CaseIterable, Codable, Identifiable, Sendable {
         case .smelting: "flame.fill"
         case .woodworking: "hammer.fill"
         case .leatherworking: "bag.fill"
-        case .weaving: "square.grid.3x3.fill"
+        case .weaving: "rectangle.split.3x3.fill"
         case .weaponsmithing: "wand.and.rays"
         case .armoring: "shield.fill"
         case .jewelcrafting: "diamond.fill"
