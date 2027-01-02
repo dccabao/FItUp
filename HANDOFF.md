@@ -14,8 +14,8 @@ Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer
 **On the iPhone:** `bd99537`, with PR 17.
 
 ## Being tested
-- **Delete all progress** (PR 19, not merged): last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too.
-- **Habit relics, run charge and run history** (PR 18, not merged): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
+- **Delete all progress** (PR 19, merged, not on the iPhone yet): last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too.
+- **Habit relics, run charge and run history** (PR 18, merged, not on the iPhone yet): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
 
 ## Next
 1. The owner plays and picks the next task, from the planned features below or from play notes.
@@ -81,12 +81,126 @@ Every idea the owner has shared that isn't fully built, checked on 2027-01-02 ag
 | Strider's GPS mana | Not yet decided | Outdoor distance powers passive buffs for the rest of the day. |
 | Roguelike MMO | Not yet decided | The owner asked for it "if possible". The solo part is built. The online part needs a server and accounts. |
 
+### Combat, items and life skills (the owner's design of 2027-01-02)
+
+The rules, numbers, suggested order and 11 conflicts to settle first are in [docs/combat-and-life-skills.md](docs/combat-and-life-skills.md). Health tasks stay bonus-only in all of it: a missed task, pain, rest or short sleep never removes combat power. "Partly built" means the rest is not yet decided.
+
+The design also repeats ideas that have a row elsewhere in this list: Sanctuary, Compendium, comfort options, and the parked gear slots, traits and sets, enemy roles and boss phases, status effects, keys, goals and weekly challenges. Those keep their status.
+
+**Combat**
+| Feature | Status | What it is |
+|---|---|---|
+| Fight cycle | Not yet decided | A fixed order for skill, attack, enemy, damage and cooldowns. Fights run on averages today. |
+| Fight summary and log | Not yet decided | Damage, healing, blocks, dodges, crits and why the fight ended. The full log opens on request. |
+| Combat posture | Not yet decided | An optional stance, picked before the fight. |
+| Power, Focus, Vitality, Precision, Agility | Not yet decided, overlaps parked stats | The five main stats of this design. |
+| Derived combat values | Not yet decided, overlaps parked stats | Accuracy, evasion, block, armor, resistance, attack speed, tenacity. Crit chance, crit damage and haste are built. |
+| Evasion | Not yet decided, conflict | Passive chance that a hit misses, with diminishing returns. Never needed to go on, and no habit takes it away. |
+| Dodge | Not yet decided, conflict | A skill or limited resource against an announced attack. Same rule as evasion. |
+| Block and Guard skill | Not yet decided, conflict | A shield or skill softens a hit. Same rule as evasion. |
+| Health, armor, resistance, shields and healing | Not yet decided, conflict | The hero can't lose health today, so this needs new fight rules. |
+| Crit rules | Partly built, conflict | Left: cap of 60% (75% today), diminishing returns, enemies that resist crits, builds that react to crits. |
+| Stagger and interrupts | Not yet decided | Strong hits briefly stop an enemy. Bosses resist it. |
+| Class resources | Not yet decided | Guard, Focus, Mana, Flow and Charge, one for each class. |
+| Full skill details | Partly built | Left: cost, what makes it fire, automatic or tapped, effect at the current level. |
+| Shared status effect rules | Parked, with the five status effects | Icon, duration and one stacking rule for all. Repeated log lines are combined. |
+| Elite enemies | Not yet decided | One special rule and better loot. |
+| Swarms | Built | Packs of 3 or 5, and area skills hit all of them. |
+| Enemy counters | Partly built | Each monster shows the class it is weak to. Left: counters by build, and visible resistances. |
+| Defeat with a hint | Not yet decided, conflict | A lost fight costs nothing and suggests a change. A boss that is too strong just waits today. |
+| Challenge fights and rematches | Not yet decided | Optional, with tougher rules. |
+
+**Items and loot**
+| Feature | Status | What it is |
+|---|---|---|
+| Item details | Partly built | Left: level requirement, category and where it comes from. |
+| Item stat families | Parked, with stats on gear | Offense, defense, utility and special. |
+| Named item effects | Not yet decided, overlaps parked traits | Such as a short shield after a dodge. |
+| Uncommon, and a role for each rarity | Not yet decided, conflict | Rarity adds effects, not only numbers. Uncommon needs a save migration. |
+| Favorite items stay useful | Partly built | Upgrades exist, but belong to the slot and not to the item. |
+| Set preview and set rules | Parked, with gear sets | All effects show before equipping, and no bonus needs a daily habit. |
+| Looks apart from combat gear | Partly built | The Wardrobe has outfit colors, hair, pets and titles. Left: picking how worn gear looks. |
+| Drops from ordinary enemies | Not yet decided | Materials and sometimes gear. Only bosses drop loot today. |
+| Elite drops | Not yet decided | Better materials or a focused item. |
+| Boss reward choice | Not yet decided | Pick one of several useful rewards. Today a boss drops one chest. |
+| Salvage into fitting materials | Partly built | Everything gives wood and ore today. |
+| Material details | Not yet decided | Where a material comes from and what it is for. |
+
+**Life skills and crafting**
+| Feature | Status | What it is |
+|---|---|---|
+| Mastery tracks and perks | Not yet decided | Milestones and small perks for each life skill, never a must. |
+| Life skill journal | Not yet decided | Recipes, materials and milestones found so far. |
+| Life skill unlocks | Not yet decided | Conditions to open a skill or activity. All 14 are open today. |
+| Tools | Not yet decided | Made and upgraded. They change success, speed or yield. |
+| Stations | Not yet decided | Forge, workbench, kitchen and alchemy station. |
+| More gathering finds | Not yet decided | Seeds, rare plants, stone, crystals, resin, bait, trapping. |
+| Scavenging and exploring | Not yet decided | Relic fragments, scrap and regional finds. |
+| More refining | Not yet decided | Cord, plant extracts and creature components. |
+| More things to craft | Not yet decided | Accessories, tools, Sanctuary upgrades, cosmetics, decorations, collection items. |
+| Special monster parts | Not yet decided | Fights give parts for stronger recipes. |
+| Idle activity details | Partly built | Items an hour show. Left: place, needs, time for each action, space, offline limit. |
+| Offline limit | Not yet decided, conflict | The design suggests 8 hours, adjustable. It is 12 today. A product decision for the owner. |
+| Welcome-back summary | Not yet decided | Time counted, XP, materials and interruptions in one card. |
+| Clear stops | Partly built | A full bag only stops opening chests and crafting gear, and says so. Left: saying why a job ended. |
+| Location tiers | Not yet decided | Safe places for basics, advanced ones for rare finds. |
+| Speed, yield or rare finds | Not yet decided | A choice for each gathering job. |
+| Rich, depleted or hazardous spots | Not yet decided | Optional changes to a gathering place. |
+| Discoveries | Not yet decided | Rare finds unlock recipes, journal entries or areas. |
+| Regional materials | Not yet decided | A few known materials for each region. |
+| Work that goes on offline | Built | A job runs up to the offline limit. Yields are averages, so bad luck can't block it. |
+| Recipe unlocks | Not yet decided | By level, discovery, rewards or quests. All recipes are open today. |
+| Standard or exceptional quality | Not yet decided | A small bonus or a look, never needed. |
+| Recipe mastery | Not yet decided | Repeats give efficiency, a look or a choice of trait. |
+| Batch crafting | Partly built | Refining runs in bulk. Left: crafting several at once. |
+| Favorite recipes | Not yet decided | Pin the ones used most. |
+| Full recipe preview | Partly built | Cost and effect show. Left: odds and quality. |
+| Recipe tree | Partly built | The chain from raw to refined to gear exists. Left: a picture of it, and parts won in fights. |
+| Prestige recipes | Not yet decided | Long optional recipes. |
+| Looks and titles from life skills | Not yet decided | Collection rewards. |
+| Gear without real tasks | Not yet decided, conflict | The design wants life skills to be a reliable way to gear. Crafting costs essence today, which only real tasks and walking give. |
+| Healing and defense consumables | Partly built | Meals and potions for attack and gathering exist. These two need hero health first. |
+| Auto-use settings | Not yet decided | Safe rules for using consumables by themselves. |
+| Inventory extras | Partly built | Locking, bulk salvage with a review, capacity and unlimited materials exist. Left: grouping materials and pinning. |
+
+**World, goals and tuning**
+| Feature | Status | What it is |
+|---|---|---|
+| Unlocks by level, skill and story | Not yet decided | No single activity has to be maxed for the main adventure. |
+| Region bundles | Partly built | Areas have their own monsters, boss and usual loot. Left: materials, a station or recipes, a story find, a reason to return. |
+| More Sanctuary rooms | Not yet decided | Workshop, Library, Garden and Notice board, next to the Forge and Apothecary. |
+| Wider Compendium | Partly built | The monster book exists. Left: materials, recipes, relics and combos. |
+| Short and long goals | Parked, with active goals | From crafting one item to finishing an act. |
+| Balance checks | Partly built | A test compares the four ready-made builds. Left: defense, evasion and crit builds, and rewards for each hour. |
+| Limits on stacking | Partly built | Crit has a cap. Left: limits on shields, dodge, resources and every other stat that stacks. |
+| Combat trace for developers | Not yet decided | Shows how each number was worked out. |
+| Five answers for each action | Not yet decided | What can I do, what does it cost, what might I get, why did it happen, what next. |
+
+### Task perks (the owner's message of 2027-01-02)
+
+Real tasks give strong perks, and the hero still progresses without them. Details and what to settle are under "Task perks" in [docs/combat-and-life-skills.md](docs/combat-and-life-skills.md). **Decided by the owner on 2027-01-02:** these perks replace the parked task buffs, and habit relics and run charge stay next to them. That settles the design, not when to build it.
+
+| Feature | Status | What it is |
+|---|---|---|
+| Quickstep | Not yet decided | Movement break: dodge one attack or a short evasion window. Needs hero health. |
+| Training | Not yet decided | Strength session: more damage or stagger for the next boss or some fights. |
+| Ready Guard | Not yet decided | Mobility session: start fights with a shield or better block. Needs hero health. |
+| Clear Focus | Not yet decided | Water goal: skill damage, resource recovery or cooldowns. |
+| Trail Sense | Not yet decided | Walk or steps goal: accuracy, loot or the next gathering trip. |
+| Rested | Not yet decided | Sleep check-in: an optional all-round bonus. Short sleep costs nothing. |
+| Recovery | Not yet decided | Pain check-in or rest day: defense, healing or the next return to training. |
+| Combo perks | Not yet decided, overlaps habit combos | Four pairs of tasks with their own perk, shown before the second task. |
+| Claim a perk | Not yet decided | The player picks one when several are ready. |
+| Perks last for fights | Not yet decided | A number of fights or activities, never hours. |
+| Saved perk charges | Not yet decided | Each perk keeps a few charges for a boss. |
+| Milestone rewards | Not yet decided | Now and then a relic, a look or a talent option. |
+
 ### Parked by the owner
 | Feature | Status | What it is |
 |---|---|---|
 | Stats on gear | Parked | Strength, agility, intelligence, luck and crit chance on weapons, armor and jewelry. |
 | Five stats | Parked | Power, Guard, Speed, Focus, Fortune. Overlaps with the row above, so pick one. |
-| Task buffs | Parked | Momentum, Training, Quickstep, Focus, Guard, Rested. |
+| Task buffs | Replaced by task perks | The older list: Momentum, Training, Quickstep, Focus, Guard, Rested. |
 | Weekly consistency reward | Parked | Choose coins, materials or a cosmetic token. |
 | Task swaps and flexible weekly goals | Parked | Trade a task for another one, and set goals by the week. |
 | Gear slots, traits and sets | Parked | Weapon, armor and two accessories, one trait each, bonuses at 2 and 4 pieces: Trailblazer, Ironbark, Scholar, Duelist, Wayfarer. |
@@ -113,6 +227,7 @@ Every idea the owner has shared that isn't fully built, checked on 2027-01-02 ag
 1. Start the 14-day expeditions after a week of play?
 2. Keep merges case by case? That is how it works now: nothing merges until the owner says so.
 3. If expeditions go ahead: which theme (dark fantasy, post-apocalyptic, sci-fi, cozy/anime), and which core habits?
+4. Combat, items and life skills: which part comes first, and do the parked parts that came back in it stay parked? The 11 conflicts are at the top of `docs/combat-and-life-skills.md`.
 
 ## For the next build
 - Nothing yet. Add notes from playing here.
