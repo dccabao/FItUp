@@ -233,9 +233,11 @@ struct BattleScene: View {
             SkillArt.draw(skill.effect, at: CGPoint(x: near + body.width / 2, y: y + body.height / 2), ground: Self.ground, beat: beat, in: context)
         }
 
-        if look.heroClass.isRanged, pose == .strike, (0.7..<0.82).contains(beat) {
+        // The first shot of a fast weapon leaves sooner.
+        let shot = beat < 0.65 ? 0.5 : 0.7
+        if look.heroClass.isRanged, pose == .strike, (beat - shot) < 0.12 {
             let magic = look.heroClass == .mage
-            let flown = (beat - 0.7) / 0.12
+            let flown = (beat - shot) / 0.12
             // From the bow or staff down to the body, so a low slime is not shot over.
             let target = kind.flies ? 15 : min(body.height * 0.45, 13)
             context.fill(
@@ -298,7 +300,7 @@ struct BattleScene: View {
 
     /// Damage jumps off the target, arcs and fades. Numbers live for most of a second, so they can run into the next beat.
     private func drawNumbers(_ blow: Blow, previous: Blow, beat: Double, over target: CGPoint, others: [CGFloat], in context: GraphicsContext) {
-        func number(_ text: String, _ style: NumberArt.Style, x: CGFloat, y: CGFloat, age: Double, scale: CGFloat = 1, pop: CGFloat = 0.8, drift: CGFloat = 8) {
+        func number(_ text: String, _ style: NumberArt.Style, x: CGFloat, y: CGFloat, age: Double, scale: CGFloat = 1, pop: CGFloat = 0.8, drift: CGFloat = 8, burst: Bool = true) {
             guard (0..<0.8).contains(age) else { return }
             let life = age / 0.8
             let art = PixelCache.number(text, style)
@@ -311,7 +313,7 @@ struct BattleScene: View {
             let center = CGPoint(x: min(x + (reduceMotion ? 0 : drift * life), Self.size.width - art.size.width * size / 2), y: max(halfHeight, y - rise))
             var layer = context
             layer.opacity = reduceMotion ? 1 : min(1, (1 - life) * 2.5)
-            if style == .critical {
+            if style == .critical, burst {
                 layer.draw(PixelCache.burst, in: CGRect(
                     x: center.x - 15.5 * size * 0.8, y: center.y - 10.5 * size * 0.8, width: 31 * size * 0.8, height: 21 * size * 0.8))
             }
@@ -348,8 +350,8 @@ struct BattleScene: View {
             } else {
                 for (index, damage) in blow.damage.reversed().enumerated() {
                     // The first of two hits lands a bit sooner, and its number stands a bit to the side.
-                    number(NumberArt.text(damage), blow.isCritical ? .critical : .normal, x: target.x - CGFloat(index * 9), y: target.y + 2 - CGFloat(index * 5),
-                           age: beat + late - 0.72 + 0.2 * Double(index), scale: blow.isCritical ? 1.5 : 1)
+                    number(NumberArt.text(damage), blow.isCritical ? .critical : .normal, x: target.x - CGFloat(index * (blow.isCritical ? 16 : 9)), y: target.y + 2 - CGFloat(index * (blow.isCritical ? 9 : 5)),
+                           age: beat + late - 0.72 + 0.2 * Double(index), scale: blow.isCritical ? 1.5 : 1, burst: index == 0)
                 }
             }
             if blow.monsterAttacks {

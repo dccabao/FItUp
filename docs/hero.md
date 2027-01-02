@@ -104,9 +104,9 @@ The code is in `Combat.swift` (damage), `Fight.swift` (defense and the stat shee
 
 | Weapon | Attacks a second | Weapon hit | Weapon skill |
 |---|---|---|---|
-| Fast | 1.5 | 0.8 | 0.9 |
+| Fast | 1.5 | 0.75 | 0.92 |
 | Balanced | 1 | 1 | 1 |
-| Slow | 0.6 | 1.5 | 1.1 |
+| Slow | 0.6 | 1.6 | 1.08 |
 
 **Defense**
 

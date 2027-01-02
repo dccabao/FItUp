@@ -177,16 +177,7 @@ struct WorkshopView: View {
                 .navigationTitle("Workshop")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Done") { dismiss() } }
-                .alert(
-                    made.map { "\($0.rarity.title)! \($0.name(for: hero.heroClass))" } ?? "", isPresented: Binding { made != nil } set: { if !$0 { made = nil } },
-                    presenting: made
-                ) { item in
-                    Button("Equip") { store.update { $0.equip(item) } }
-                    Button("Keep in bag", role: .cancel) {}
-                } message: { item in
-                    let changes = hero.changes(wearing: item, level: store.state.level.level).map(\.text).joined(separator: ", ")
-                    Text("\(item.power) power. \(hero.details(item)). \(hero.isEquipped(item) ? "You are wearing it." : changes.isEmpty ? "No change for your hero." : "If you equip it: \(changes).")")
-                }
+                .sheet(item: $made) { ItemSheet(item: $0) }
                 .sensoryFeedback(.success, trigger: made) { $1 != nil }
             }
         }

@@ -136,6 +136,9 @@ private func wearing(_ items: [Item], _ heroClass: HeroClass = .warrior, recipe:
         #expect(Set(heroes.map { $0.item(in: .weapon)!.name(for: heroClass) }).count == 3)
         // None is the best or the worst by far.
         for (a, b) in zip(sheets, sheets.dropFirst()) { #expect(abs(a.bossDamage / b.bossDamage - 1) < 0.15, "\(heroClass)") }
+        // Also for a new hero, who has no skills yet.
+        let fresh = [0, 0.9].map { hero().adventure!.wearing(item(.weapon, make: $0)).stats(level: 1).bossDamage }
+        #expect(abs(fresh[0] / fresh[1] - 1) < 0.25)
         // The picture shows it: two hits in some seconds, and none in others.
         let plain = heroes.map { hero in (0..<300).map { hero.blow(second: $0, level: 30) }.filter { $0.skill == nil && !$0.isMiss } }
         #expect(plain[0].contains { $0.damage.count == 2 } && plain[1].allSatisfy { $0.damage.count == 1 } && plain[2].contains { $0.damage.isEmpty })

@@ -262,7 +262,7 @@ struct InventoryView: View {
 }
 
 /// One item next to the one that is worn.
-private struct ItemSheet: View {
+struct ItemSheet: View {
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let item: Item
@@ -303,11 +303,14 @@ private struct ItemSheet: View {
             // Always in sight, however long the list above is.
             .safeAreaInset(edge: .bottom) {
                 if !hero.isEquipped(item) {
-                    Button("Equip") {
-                        store.update { $0.equip(item) }
-                        dismiss()
+                    VStack(spacing: 4) {
+                        Button("Equip") {
+                            store.update { $0.equip(item) }
+                            dismiss()
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
+                        Button("Keep in bag") { dismiss() }.frame(minHeight: 44)
                     }
-                    .buttonStyle(PrimaryButtonStyle())
                     .padding(.horizontal, 24)
                     .padding(.vertical, 8)
                     .background(Color.card)

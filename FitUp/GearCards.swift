@@ -37,12 +37,14 @@ struct StatChangeList: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     let changes: [StatChange]
+    var note: String?
 
     /// Before equipping, or what a worn item adds.
     init(hero: Adventure, item: Item, level: Int) {
         let worn = hero.isEquipped(item)
         changes = worn ? hero.effect(ofWorn: item, level: level) : hero.changes(wearing: item, level: level)
         title = changes.isEmpty ? "No change for your hero" : worn ? "What it does for your hero" : "If you equip it"
+        if hero.wastesArmor(wearing: item, level: level) { note = "Your damage reduction is at its limit, so Armor changes nothing here." }
     }
 
     init(title: String, changes: [StatChange]) { (self.title, self.changes) = (title, changes) }
@@ -65,10 +67,29 @@ struct StatChangeList: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(change.name), \(change.beforeText) to \(change.afterText)")
             }
+            if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(Color.track.opacity(0.4), in: .rect(cornerRadius: 12))
+    }
+}
+
+/// The main results of an item in a line or two, each in its own color. The item sheet has the rest.
+struct KeyChangesText: View {
+    let changes: [StatChange]
+
+    var body: some View {
+        let key = changes.filter(\.isKey)
+        if key.isEmpty {
+            Text(changes.isEmpty ? "No change for your hero" : "Only small changes").foregroundStyle(.secondary)
+        } else {
+            key.enumerated().reduce(Text("")) { line, next in
+                // The name and its number stay on one line.
+                let words = next.element.text.replacing(" ", with: "\u{00A0}")
+                return Text("\(line)\(next.offset > 0 ? "  " : "")\(Text(words).foregroundStyle(next.element.isBetter ? Color.accentColor : .ember))")
+            }
+        }
     }
 }
 

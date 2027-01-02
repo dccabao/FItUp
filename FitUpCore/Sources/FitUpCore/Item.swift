@@ -257,16 +257,16 @@ public enum Cadence: String, CaseIterable, Codable, Sendable {
     /// Damage of one normal hit, and of skills, where 1 is the usual.
     public var hit: Double {
         switch self {
-        case .fast: 0.8
+        case .fast: 0.75
         case .balanced: 1
-        case .slow: 1.5
+        case .slow: 1.6
         }
     }
     public var skill: Double {
         switch self {
-        case .fast: 0.9
+        case .fast: 0.92
         case .balanced: 1
-        case .slow: 1.1
+        case .slow: 1.08
         }
     }
 }
@@ -372,23 +372,23 @@ public struct Item: Codable, Hashable, Identifiable, Sendable {
     }
 
     /// Damage of a plain hit that the weapon brings by itself, in the numbers of the screen.
-    public var baseDamage: Double { Double(power) * Adventure.screenDamage * (cadence?.hit ?? 1) }
+    public func baseDamage(upgrades: Int = 0) -> Double { Double(power + 2 * upgrades) * Adventure.screenDamage * (cadence?.hit ?? 1) }
 
-    /// Everything the item itself gives.
-    public func facts(for heroClass: HeroClass) -> [ItemFact] {
+    /// Everything the item itself gives. Upgrades belong to the slot, so they only count when they are passed in.
+    public func facts(for heroClass: HeroClass, upgrades: Int = 0) -> [ItemFact] {
         func signed(_ number: Int) -> String { number < 0 ? "\(number)" : "+\(number)" }
         var facts: [ItemFact] = []
         if let cadence {
             facts = [
-                ItemFact(name: "Base damage", value: "\(StatStyle.decimal.text(baseDamage)) a hit"),
+                ItemFact(name: "Base damage", value: "\(StatStyle.decimal.text(baseDamage(upgrades: upgrades))) a hit"),
                 ItemFact(name: "Attacks", value: "\(StatStyle.decimal.text(cadence.rate)) a second"),
                 ItemFact(name: "Skills", value: "\(Int((cadence.skill * 100).rounded()))% damage"),
                 ItemFact(name: "Scales with", value: heroClass.damageType == .magic ? "Power, Focus" : "Power"),
             ]
         } else {
-            facts = [ItemFact(name: weight == nil ? "Resistance" : "Armor", value: "+\(guardRating)")]
+            facts = [ItemFact(name: weight == nil ? "Resistance" : "Armor", value: "+\(guardRating + 2 * upgrades)")]
         }
-        facts.append(ItemFact(name: "Power", value: "+\(power)"))
+        facts.append(ItemFact(name: "Power", value: "+\(power + 2 * upgrades)"))
         facts += stats.map { ItemFact(name: $0.stat.title, value: "+\($0.points)") }
         if let extra = weight?.bonuses(kind), extra != Bonuses() {
             facts += [ItemFact(name: "Evasion", value: signed(extra.dodge)), ItemFact(name: "Movement", value: "\(signed(extra.speed))%")]

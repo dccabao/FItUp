@@ -87,16 +87,16 @@ public struct HeroStats: Equatable, Sendable {
             line(.offense, "Crit damage", Double(critDamage), .percent, "Damage of a critical hit"),
             line(.offense, "\(ailmentName) damage", Double(ailment ?? 0), .percent, "Hurts for 4 seconds after a skill", shown: ailment != nil),
             line(.offense, "Boss damage a second", bossDamage, .decimal, "Average of everything above, with skills"),
-            line(.defense, "HP", Double(health), .number, "Health at the start of a boss fight"),
+            line(.defense, "HP", Double(health), .number, "Health in a boss fight"),
             line(.defense, "Armor", Double(armor), .number, "From head, body, arms, pants and feet"),
-            line(.defense, "Damage reduction", damageReduction, .percent, "Less damage from physical hits, by Armor"),
-            line(.defense, "Resistance", resistance, .percent, "Less damage from magic, fire and breath", shown: resistance > 0),
+            line(.defense, "Damage reduction", damageReduction, .percent, "Off physical hits, from Armor. \(Int(100 * Defense.mostReduction))% at most"),
+            line(.defense, "Resistance", resistance, .percent, "Off magic, fire and breath. \(Int(100 * Defense.mostReduction))% at most", shown: resistance > 0),
             line(.defense, "Evasion", evasion, .percent, "Chance to dodge a boss. Others miss 10% more"),
             line(.defense, "Block chance", block, .percent, "Chance to block a hit", shown: block > 0),
             line(.defense, "Block strength", block > 0 ? Defense.blockStrength * 100 : 0, .percent, "Damage that a block stops", shown: block > 0),
             line(.defense, "Shield", Double(shield), .number, "Takes damage before HP", shown: shield > 0),
             line(.defense, "Recovery", Double(recovery), .number, "HP back every 3 seconds", shown: recovery > 0),
-            line(.skills, "Skill damage", skillDamage, .percent, "On top of each skill's own damage"),
+            line(.skills, "Skill damage", skillDamage, .percent, "Damage of skills, where 100% is the usual"),
             line(.skills, "Cooldown reduction", cooldownReduction, .percent, "Skills come back this much sooner"),
             line(.skills, "Movement speed", movement, .percent, "How fast your hero clears normal floors"),
         ]
@@ -111,6 +111,8 @@ public struct StatChange: Equatable, Identifiable, Sendable {
     let style: StatStyle
 
     public var id: String { name }
+    /// The results that sum up an item in a small space.
+    public var isKey: Bool { ["Boss damage a second", "HP", "Damage reduction", "Resistance", "Evasion", "Movement speed"].contains(name) }
     public var isBetter: Bool { after > before }
     public var beforeText: String { style.text(before) }
     public var afterText: String { style.text(after) }
@@ -139,6 +141,8 @@ struct Defense: Equatable {
     var recovery: Double
 
     static let blockStrength = 0.6
+    /// The most that armor or resistance takes off a hit.
+    static let mostReduction = 0.6
 
     /// Chance that a monster hits. Bosses are harder to dodge.
     func hitChance(boss: Bool) -> Double { min(0.98, max(0.1, (85 + (boss ? 10 : 0) - evasion) / 100)) }
@@ -393,7 +397,7 @@ extension Adventure {
             slots.reduce(0) { $0 + Double(item(in: $1).map { (usesOldGearRules == true ? $0.power : $0.guardRating) + 2 * upgradeLevel($0.slot) } ?? 0) }
         }
         /// More always helps, and a bit less each time. Ordinary hits keep at least 40%.
-        func part(_ points: Double, _ half: Double) -> Double { min(0.6, points / (points + half)) }
+        func part(_ points: Double, _ half: Double) -> Double { min(Defense.mostReduction, points / (points + half)) }
         let base = Double(20 + 4 * level)
         let usual = Double(50 + 5 * level)
         let health = usual * (1 + Double(max(0, all.vitality)) / 100)
@@ -426,15 +430,22 @@ extension Adventure {
             skillDamage: 100 * skillDamage(all), cooldownReduction: 100 * (1 - 1 / Self.recharge(all)), movement: 100 * Self.movement(all))
     }
 
-    /// What is different on the stat sheet of another version of this hero.
+    /// What is different on the stat sheet of another version of this hero, the results first.
     private func changes(to other: Adventure, level: Int) -> [StatChange] {
-        zip(stats(level: level).lines, other.stats(level: level).lines)
+        let all = zip(stats(level: level).lines, other.stats(level: level).lines)
             .map { StatChange(name: $0.name, before: $0.value, after: $1.value, style: $0.style) }
             .filter { $0.beforeText != $0.afterText }
+        return all.filter(\.isKey) + all.filter { !$0.isKey }
     }
 
     /// What changes on the stat sheet with this item on. Empty when nothing does.
     public func changes(wearing item: Item, level: Int) -> [StatChange] { changes(to: wearing(item), level: level) }
+
+    /// More Armor does nothing for this hero, now and with the item on.
+    public func wastesArmor(wearing item: Item, level: Int) -> Bool {
+        let limit = 100 * Defense.mostReduction
+        return item.weight != nil && !isEquipped(item) && min(stats(level: level).damageReduction, wearing(item).stats(level: level).damageReduction) >= limit
+    }
 
     /// What a worn item does for the hero, next to an empty slot.
     public func effect(ofWorn item: Item, level: Int) -> [StatChange] {
