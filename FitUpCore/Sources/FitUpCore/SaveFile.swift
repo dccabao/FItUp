@@ -19,4 +19,13 @@ public struct SaveFile: Sendable {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(state).write(to: url, options: .atomic)
     }
+
+    /// Removes the unreadable saves that `load` moved aside. They hold old progress too.
+    public func deleteBackups() throws {
+        let folder = url.deletingLastPathComponent()
+        let prefix = url.deletingPathExtension().lastPathComponent + ".broken-"
+        for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) where name.hasPrefix(prefix) {
+            try FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        }
+    }
 }

@@ -35,20 +35,22 @@ final class ReminderCenter {
         (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
-    func sync(_ state: GameState, plan: [PlannedReminder]) {
+    /// Starting over also drops snoozed and delivered reminders, because "Done" on an old one would count for the new start.
+    func sync(_ state: GameState, plan: [PlannedReminder], startingOver: Bool = false) {
+        if startingOver { center.removeAllDeliveredNotifications() }
         let previous = syncTask
         syncTask = Task {
             // One at a time, so an older plan never overwrites a newer one.
             await previous?.value
-            await apply(state, plan: plan)
+            await apply(state, plan: plan, dropSnoozed: startingOver || !state.remindersOn)
         }
     }
 
-    private func apply(_ state: GameState, plan: [PlannedReminder]) async {
+    private func apply(_ state: GameState, plan: [PlannedReminder], dropSnoozed: Bool) async {
         let wanted = Set(plan.map(\.id))
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: pending.filter {
-            $0.hasPrefix(Self.snoozePrefix) ? !state.remindersOn : !wanted.contains($0)
+            $0.hasPrefix(Self.snoozePrefix) ? dropSnoozed : !wanted.contains($0)
         })
 
         let needsApp = Set(state.unlockedQuests.filter { [.checkIn, .weighIn, .sport].contains($0.kind) }.map(\.id))

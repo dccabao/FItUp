@@ -8,6 +8,17 @@ struct SettingsView: View {
     @AppStorage(SoundPlayer.settingKey) private var soundEffects = true
     @AppStorage(SoundPlayer.fightVolumeKey) private var fightVolume = SoundPlayer.fightVolumeDefault
     @State private var blocked = false
+    @State private var resetStep: ResetStep?
+    /// Runs after all progress is deleted.
+    private let onReset: () -> Void
+
+    init(onReset: @escaping () -> Void) { self.onReset = onReset }
+
+    private enum ResetStep { case explain, confirm, failed }
+
+    private func showing(_ step: ResetStep) -> Binding<Bool> {
+        Binding { resetStep == step } set: { if !$0, resetStep == step { resetStep = nil } }
+    }
 
     private var remindersOn: Binding<Bool> {
         Binding { store.state.remindersOn } set: { on in
@@ -78,6 +89,8 @@ struct SettingsView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .listRowBackground(Color.card)
+
+                reset
             }
             .arenaBackground()
             .navigationTitle("Settings")
@@ -90,6 +103,36 @@ struct SettingsView: View {
             Button("Not now", role: .cancel) {}
         } message: {
             Text("Allow notifications for F.IT UP, then switch reminders on again.")
+        }
+    }
+
+    private var reset: some View {
+        Section {
+            Button("Delete all progress", role: .destructive) { resetStep = .explain }
+                .alert("Delete all progress?", isPresented: showing(.explain)) {
+                    Button("Continue", role: .destructive) { resetStep = .confirm }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("You lose your hero, gear, pulls, builds, chests, life skills, XP, streaks and history. Your sports, custom tasks, check-ins and weight log go too. This can't be undone.")
+                }
+        } header: {
+            Text("Start over")
+        } footer: {
+            Text("Starts the app from day one. Reminder, sound and look settings stay.")
+        }
+        .listRowBackground(Color.card)
+        .alert("Are you sure?", isPresented: showing(.confirm)) {
+            Button("Delete everything", role: .destructive) {
+                if store.startOver() { onReset() } else { resetStep = .failed }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("All your progress will be gone for good. This can't be undone.")
+        }
+        .alert("Nothing was deleted", isPresented: showing(.failed)) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The app could not save the change. Free some space on your iPhone, then try again.")
         }
     }
 
