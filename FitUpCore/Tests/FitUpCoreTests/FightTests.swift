@@ -145,6 +145,20 @@ private func fight(_ defense: Defense, isMagic: Bool = false) -> BossFight {
     #expect(loaded.adventure!.fightSummary(level: loaded.level.level) != nil)
 }
 
+/// A made-up player's save, written by the version right before hero health.
+@Test func aRealOldSaveLosesNothing() throws {
+    let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../Saves/before-hero-health.json")
+    var s = try JSONDecoder().decode(GameState.self, from: Data(contentsOf: file))
+    let old = s.adventure!
+    #expect(old.lastFight == nil && old.floor == 45 && old.bag.count == 9 && old.isStuck(level: s.level.level))
+    s.sync(old.lastSeen.addingTimeInterval(600))
+    #expect(s.adventure!.bag == old.bag && s.adventure!.equipped == old.equipped && s.adventure!.floor == 45 && s.adventure!.charge >= old.charge)
+    s.adventure!.charge = 1000
+    s.sync(old.lastSeen.addingTimeInterval(660))
+    #expect(s.adventure!.floor == 46 && s.adventure!.lastFight?.enemy == .golem && s.adventure!.lastFight?.won == true)
+    #expect(s.adventure!.bag == old.bag)
+}
+
 private extension GameState {
     mutating func sync(_ now: Date) { syncAdventure(now: now, calendar: cal) }
 }
