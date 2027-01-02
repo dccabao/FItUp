@@ -13,6 +13,7 @@ Updated 2027-01-02, 10:30 AM Manila. Check open pull requests for anything newer
 
 ## Being tested
 - **PR 10:** builds, inventory, loot chests, item icons and 14 life skills. All of it was tried in the simulator. The pull request says what is left to check.
+- **Smaller fight numbers (built on PR 10):** damage, healing and damage taken show at a seventh of before, so a plain hit is about the hero's power. Fights take as long as before.
 
 ## Next
 1. The owner decides on merging PR 10, then main goes on the iPhone.
