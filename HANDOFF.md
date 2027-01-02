@@ -1,6 +1,6 @@
 # Handoff: what works now and what's next
 
-Updated 2027-01-02, 3:50 PM Manila. Check open pull requests for anything newer.
+Updated 2027-01-02, 5:00 PM Manila. Check open pull requests for anything newer. Changes since 1:23 AM that day are summed up in [docs/handover-2027-01-02.md](docs/handover-2027-01-02.md).
 
 ## Works now (main, with PR 10 and PR 14)
 - **Today:** tiny daily tasks, reminders, custom tasks, sports, check-in, weight log.
@@ -11,12 +11,12 @@ Updated 2027-01-02, 3:50 PM Manila. Check open pull requests for anything newer.
 - **Wardrobe:** pulls for outfit colors, hair, pets and titles.
 - **Sounds:** tasks, reminders, fights and loot.
 
-**On the iPhone:** `4dd55bd`, with PRs 17, 18, 19 and 21. The combat foundation (PR 24) is not on it yet.
+**On the iPhone:** `5764285`, which is everything up to PR 27. Reinstall by January 8, about 11:47 PM, or the app stops opening. Progress stays.
 
 ## Being tested
-- **Gear stats, 7 armor slots and six rarities** (PR 26, merged, not on the iPhone yet): body, arms, head, pants, feet, accessory, and wings or cape, next to the weapon. Epic is now Legendary, and Mythic is Immortal. Rules are in `docs/hero.md`, and the save migration in `Item.swift`.
-- **Task perks, combos and Act 1** (bundle 2, PR 27, merged, not on the iPhone yet): seven perks from tasks, four combos, and the story with its boss, the Milemarker. Rules are in `docs/hero.md`, and the choices made are in `docs/combat-and-life-skills.md` and `docs/enemies-and-bosses.md`.
-- **Combat foundation** (bundle 1, PR 24, merged, not on the iPhone yet): hero health, lost boss fights that cost nothing, one stat sheet, the order of a hit, and a fight summary. Rules are in `docs/hero.md`, and the choices on the 11 conflicts in `docs/combat-and-life-skills.md`.
+- **Gear stats, 7 armor slots and six rarities** (PR 26, merged, on the iPhone): body, arms, head, pants, feet, accessory, and wings or cape, next to the weapon. Epic is now Legendary, and Mythic is Immortal. Rules are in `docs/hero.md`, and the save migration in `Item.swift`.
+- **Task perks, combos and Act 1** (bundle 2, PR 27, merged, on the iPhone): seven perks from tasks, four combos, and the story with its boss, the Milemarker. Rules are in `docs/hero.md`, and the choices made are in `docs/combat-and-life-skills.md` and `docs/enemies-and-bosses.md`.
+- **Combat foundation** (bundle 1, PR 24, merged, on the iPhone): hero health, lost boss fights that cost nothing, one stat sheet, the order of a hit, and a fight summary. Rules are in `docs/hero.md`, and the choices on the 11 conflicts in `docs/combat-and-life-skills.md`.
 - **Delete all progress** (PR 19, merged, on the iPhone): last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too.
 - **Habit relics, run charge and run history** (PR 18, merged, on the iPhone): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
 - **14-day expedition** (PR 21, merged, on the iPhone): one modifier, a final boss on day 14, leave any time. Rules are in `docs/hero.md`.
