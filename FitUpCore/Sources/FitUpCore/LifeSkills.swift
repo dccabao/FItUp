@@ -258,6 +258,7 @@ extension Adventure {
             add(source, -2 * amount)
         }
         gathered[job.rawValue, default: 0] += amount
+        if job.kind == .gathering { amount += extraHaul(for: amount) }
         for part in job.yields { add(part.material, amount * part.share) }
         return left
     }

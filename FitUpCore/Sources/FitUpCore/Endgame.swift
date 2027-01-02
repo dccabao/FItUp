@@ -54,17 +54,17 @@ extension Adventure {
         var events: [AdventureEvent] = []
         var left = seconds
         while left > 0 {
-            let (fight, time) = (bossFight(level: level), bossTime(level: level))
-            guard time - fight.survival <= charge else { break }
-            let needed = min(time, fight.survival)
+            let duel = duel(level: level)
+            guard duel.won else { break }
+            let needed = duel.length
             let toGo = needed * (1 - towerProgress)
             guard left >= toGo else {
                 towerProgress += left / needed
                 break
             }
             left -= toGo
-            lastFight = summary(of: fight, time: time, level: level)
-            charge = max(0, charge - max(0, time - needed))
+            lastFight = summary(of: duel, level: level)
+            charge = max(0, charge - duel.strikes)
             beaten[enemy.rawValue, default: 0] += 1
             if towerFloor.isMultiple(of: Self.towerChestEvery) {
                 let rarity = towerFloor.isMultiple(of: Self.towerMythicEvery) ? Rarity.mythic : .epic
@@ -72,6 +72,7 @@ extension Adventure {
                 events.append(.bossBeaten(floor: towerFloor, loot: dropLoot(
                     luck: bonuses(level: level).luck, floor: 60 + towerFloor, atLeast: rarity)))
             }
+            bossFell()
             towerFloor += 1
             towerProgress = 0
         }

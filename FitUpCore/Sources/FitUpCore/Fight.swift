@@ -87,6 +87,10 @@ struct BossFight {
         /// What is left at the end of the second.
         var health: Double
         var shield: Double
+        /// Share of the hero's damage that counts in this second.
+        var reach = 1.0
+        /// Only in the story.
+        var story: StoryMoment?
     }
 
     static let hitEvery = 3
@@ -103,12 +107,34 @@ struct BossFight {
     private(set) var seconds: [Second] = []
     /// How long the hero stands. Never less than `Adventure.bossSeconds`.
     var survival: Double { Double(seconds.count) }
+    /// Seconds of full damage the hero does before it falls.
+    private(set) var reached = 0.0
 
-    init(defense: Defense, isMagic: Bool, beats: [Adventure.Beat], critChance: Int) {
+    /// Seconds of full damage after this much time.
+    func reach(by time: Double) -> Double {
+        let whole = min(seconds.count, max(0, Int(time)))
+        let part = whole < seconds.count ? (time - Double(whole)) * seconds[whole].reach : 0
+        return seconds.prefix(whole).reduce(0) { $0 + $1.reach } + max(0, part)
+    }
+
+    /// Time the hero needs for this many seconds of full damage, up to its fall.
+    func time(for work: Double) -> Double {
+        var left = work
+        for (index, second) in seconds.enumerated() {
+            if left <= second.reach { return Double(index) + left / second.reach }
+            left -= second.reach
+        }
+        return survival
+    }
+
+    /// `phasedWork` is the full damage that beats a boss with phases, in seconds. Nil for all other bosses.
+    init(defense: Defense, isMagic: Bool, beats: [Adventure.Beat], critChance: Int, sidesteps: Int = 0, stagger: Int = 0, phasedWork: Double? = nil) {
         self.defense = defense
         var (health, shield) = (defense.health, defense.shield)
         var raw = defense.usualHealth / Self.hitsToFall
         var (dodge, block, crit) = (0.0, 0.0, 0.5)
+        var (sidesteps, stagger) = (sidesteps, stagger)
+        var (sinceHit, banner, ward) = (0, BossPhase.postHealth, BossPhase.postHealth)
         /// True each time the saved up chance reaches a whole one.
         func due(_ saved: inout Double, _ chance: Double) -> Bool {
             saved += chance
@@ -121,20 +147,63 @@ struct BossFight {
             let beat = beats[second % beats.count]
             var now = Second(health: health, shield: shield)
             now.isCritical = due(&crit, Double(min(Adventure.critCap, critChance + beat.crit)) / 100)
-            let strikes = second % Self.hitEvery == Self.hitEvery - 1
-            let healing = (beat.skill?.effect == .aura ? defense.health * Self.auraHealing : 0) + (strikes ? defense.recovery : 0)
+            var (every, force) = (Self.hitEvery, 1.0)
+            if let phasedWork {
+                let phase = BossPhase(rawValue: min(2, Int(3 * reached / max(1e-9, phasedWork))))!
+                (every, force) = (phase.every, phase.force)
+                var story = StoryMoment(phase: phase, nextHit: max(0, every - 1 - sinceHit))
+                if phase == .crossroads {
+                    (story.banner, story.ward) = (banner > 0, ward > 0)
+                    if story.banner { force *= BossPhase.bannerForce }
+                    if story.ward { now.reach = BossPhase.wardedReach }
+                    // Pack skills hit both posts. Everything else goes for the red one first.
+                    if beat.hitsPack || banner <= 0 { ward -= beat.strength }
+                    if beat.hitsPack || story.banner { banner -= beat.strength }
+                } else if phase == .openRoad {
+                    now.reach = BossPhase.openReach
+                }
+                now.story = story
+            }
+            reached += now.reach
+            sinceHit += 1
+            let strikes = sinceHit >= every
+            let recovers = second % Self.hitEvery == Self.hitEvery - 1
+            let healing = (beat.skill?.effect == .aura ? defense.health * Self.auraHealing : 0) + (recovers ? defense.recovery : 0)
             now.healed = min(healing, defense.health - health)
             health += now.healed
             if strikes {
+                sinceHit = 0
                 if second >= Self.angryAfter { raw *= Self.angrier }
-                let dodges = due(&dodge, 1 - defense.hitChance(boss: true))
+                var dodges = due(&dodge, 1 - defense.hitChance(boss: true))
                 let blocks = !dodges && due(&block, defense.block)
-                now.hit = defense.take(raw, dodges: dodges, blocks: blocks, isMagic: isMagic, shield: &shield, health: &health)
+                // The steady pace above goes on as usual, so these only ever take hits away.
+                let isStaggered = stagger > 0
+                if isStaggered { stagger -= 1 } else if !dodges, !blocks, sidesteps > 0 { (dodges, sidesteps) = (true, sidesteps - 1) }
+                if !isStaggered { now.hit = defense.take(raw * force, dodges: dodges, blocks: blocks, isMagic: isMagic, shield: &shield, health: &health) }
             }
             (now.health, now.shield) = (health < 1e-6 ? 0 : health, shield)
             seconds.append(now)
             if now.health == 0 { break }
         }
+    }
+}
+
+/// A boss fight and the strikes that decide it.
+struct Duel {
+    let fight: BossFight
+    /// Seconds of the hero's full damage that beat the boss.
+    let work: Double
+    let won: Bool
+    /// Until one of them falls.
+    let length: Double
+    /// Strike seconds the hero needs on top of its own damage.
+    let strikes: Double
+
+    init(fight: BossFight, work: Double, charge: Double) {
+        (self.fight, self.work) = (fight, work)
+        strikes = max(0, work - fight.reached)
+        won = strikes <= charge
+        length = won ? fight.time(for: work) : fight.survival
     }
 }
 
@@ -167,14 +236,20 @@ public struct FightSummary: Codable, Equatable, Sendable {
     public let healed: Int
     public let heroHealth: Int
     public let heroHealthLeft: Int
+    /// Set in the story. Optional, so older saves still load.
+    public var act: Int?
+    /// Perks that helped, by raw value.
+    var perkNames: [String]?
 
+    public var perks: [Perk] { (perkNames ?? []).compactMap(Perk.init) }
+    public var bossTitle: String { act == 1 ? Act1.bossName : enemy?.title ?? "boss" }
     /// Nil when a later version removed this boss.
     public var enemy: EnemyKind? { EnemyKind(rawValue: enemyName) }
     public var bossHealthLeft: Int { max(0, bossHealth - dealt - strikes) }
 
     /// The main reason the fight ended.
     public var ending: String {
-        let name = enemy?.title ?? "boss"
+        let name = bossTitle
         if won {
             return strikes > 0 ? "The \(name) fell after \(seconds) seconds, with help from your real tasks."
                 : "The \(name) fell after \(seconds) seconds."
@@ -192,6 +267,8 @@ public struct FightMoment: Equatable, Sendable {
     public var boss: Double
     /// The hero fell and gets up for the next try.
     public var isDown = false
+    /// What the boss does now. Only in the story.
+    public var story: StoryMoment?
 }
 
 extension Adventure {
@@ -237,18 +314,19 @@ extension Adventure {
         let all = bonuses(level: level)
         return BossFight(
             defense: defense(level: level, bonuses: all), isMagic: enemy.isMagic,
-            beats: round(level: level, boss: true, bonuses: all), critChance: Self.baseCrit + all.crit)
+            beats: round(level: level, boss: true, bonuses: all), critChance: Self.baseCrit + all.crit,
+            sidesteps: all.sidesteps, stagger: all.stagger, phasedWork: inStory ? bossTime(level: level) : nil)
     }
+
+    func duel(level: Int) -> Duel { Duel(fight: bossFight(level: level), work: bossTime(level: level), charge: charge) }
 
     /// The fight of the hero against the boss on this floor, with the saved strikes. Nil on normal floors.
     public func fightSummary(level: Int) -> FightSummary? {
-        isBossFight ? summary(of: bossFight(level: level), time: bossTime(level: level), level: level) : nil
+        isBossFight ? summary(of: duel(level: level), level: level) : nil
     }
 
-    /// `time` is how long the hero alone needs for the boss.
-    func summary(of fight: BossFight, time: Double, level: Int) -> FightSummary {
-        let won = time - fight.survival <= charge
-        let length = min(time, fight.survival)
+    func summary(of duel: Duel, level: Int) -> FightSummary {
+        let (fight, won, length) = (duel.fight, duel.won, duel.length)
         // On a win, a hit in the last moment comes too late.
         let played = fight.seconds.enumerated().filter { won ? Double($0.offset + 1) < length : true }.map(\.element)
         let hits = played.compactMap(\.hit)
@@ -256,54 +334,55 @@ extension Adventure {
         // The screen shows a tenth of the damage.
         let pace = bossDamage(level: level) / 10
         func shown(_ value: Double) -> Int { Int(min(value, 1e15).rounded()) }
-        let health = max(1, shown(time * pace))
-        let strikes = min(health, shown((won ? time - length : charge) * pace))
+        let health = max(1, shown(duel.work * pace))
+        let strikes = min(health, shown((won ? duel.strikes : charge) * pace))
         return FightSummary(
             won: won, enemyName: enemy.rawValue, floor: inTower ? towerFloor : floor, inTower: inTower, seconds: max(1, Int(length.rounded())),
-            bossHealth: health, dealt: won ? health - strikes : min(health - strikes, shown(length * pace)), strikes: strikes,
+            bossHealth: health, dealt: won ? health - strikes : min(health - strikes, shown(fight.reach(by: length) * pace)), strikes: strikes,
             crits: played.count(where: \.isCritical), incoming: sum(\.raw), hits: hits.count,
             dodges: hits.count { $0.dodged > 0 }, dodged: sum(\.dodged), blocks: hits.count { $0.blocked > 0 }, blocked: sum(\.blocked),
             resisted: sum(\.resisted), isMagic: enemy.isMagic, shielded: sum(\.shielded), taken: sum(\.taken),
             healed: Int(played.reduce(0) { $0 + $1.healed }.rounded()), heroHealth: Int(fight.defense.health.rounded()),
-            heroHealthLeft: won ? max(1, Int((played.last?.health ?? fight.defense.health).rounded())) : 0)
+            heroHealthLeft: won ? max(1, Int((played.last?.health ?? fight.defense.health).rounded())) : 0,
+            act: inStory ? 1 : nil, perkNames: perks.isEmpty ? nil : perks.filter { $0.fights > 0 }.map(\.name))
     }
 
     /// Which second of the boss fight a second of the clock shows. Nil before the fight.
     /// A lost fight starts again after a short rest, so its tries follow the clock.
-    private func fightSecond(_ second: Int, fight: BossFight, time: Double) -> Int? {
-        if time - fight.survival > charge { return second % (fight.seconds.count + Self.restSeconds) }
-        let passed = fightProgress * min(time, fight.survival) + Double(second) - lastSeen.timeIntervalSinceReferenceDate
+    /// The story gives one try at a time, so a lost one runs to its end as well.
+    private func fightSecond(_ second: Int, duel: Duel) -> Int? {
+        if !duel.won, !inStory { return second % (duel.fight.seconds.count + Self.restSeconds) }
+        let passed = fightProgress * (inStory ? storyLength(duel) : duel.length) + Double(second) - lastSeen.timeIntervalSinceReferenceDate
         return passed < 0 ? nil : Int(passed)
     }
 
     /// The second of the boss fight behind a blow, and its place in the fight. Nil when nobody fights.
     func bossSecond(_ second: Int, level: Int) -> (index: Int, now: BossFight.Second)? {
-        let fight = bossFight(level: level)
-        guard let index = fightSecond(second, fight: fight, time: bossTime(level: level)), fight.seconds.indices.contains(index) else { return nil }
+        let duel = duel(level: level), fight = duel.fight
+        guard let index = fightSecond(second, duel: duel), fight.seconds.indices.contains(index) else { return nil }
         return (index, fight.seconds[index])
     }
 
     /// Health bars at a time of the clock, in seconds. The hero is at full health on normal floors, where it recovers faster than it is hurt.
     public func moment(at clock: Double, level: Int) -> FightMoment {
         guard isBossFight else { return FightMoment(hero: 1, shield: 0, boss: 1) }
-        let (fight, time) = (bossFight(level: level), bossTime(level: level))
-        let lost = time - fight.survival > charge
-        let length = min(time, fight.survival)
+        let duel = duel(level: level), fight = duel.fight, lost = !duel.won
         let full = fight.defense.health
-        let index = fightSecond(Int(clock), fight: fight, time: time) ?? 0
+        let index = fightSecond(Int(clock), duel: duel) ?? 0
         // Strikes land first, and the hero does the rest.
-        let struck = lost ? charge : time - length
-        let passed = lost ? Double(index) + clock.truncatingRemainder(dividingBy: 1) : fightProgress * length
-        let boss = max(0, 1 - (struck + min(passed, length)) / time)
+        let struck = lost ? charge : duel.strikes
+        let passed = lost ? Double(index) + clock.truncatingRemainder(dividingBy: 1) : fightProgress * duel.length
+        let boss = max(0, 1 - (struck + fight.reach(by: min(passed, duel.length))) / duel.work)
         guard fight.seconds.indices.contains(index) else { return FightMoment(hero: 0, shield: 0, boss: boss, isDown: true) }
         // A hit shows in its own second, as the boss strikes early in it.
-        return FightMoment(hero: fight.seconds[index].health / full, shield: fight.seconds[index].shield / full, boss: boss)
+        return FightMoment(hero: fight.seconds[index].health / full, shield: fight.seconds[index].shield / full, boss: boss, story: fight.seconds[index].story)
     }
 
     /// One thing to change before the next try.
     public func defeatHint(level: Int) -> String {
         if chestCount > 0, bagRoom > 0 { return "Open your chests. There may be better gear inside." }
         if let better = bag.first(where: { $0.power > (item(in: $0.slot)?.power ?? 0) }) { return "Wear your stronger \(better.name(for: heroClass))." }
+        if let perk = Perk.allCases.first(where: canStart) { return "Start your \(perk.title) perk. It helps for the next boss." }
         if freePassives(level: level) > 0 { return "Spend your free passive points in Builds." }
         if usableMods(level: level) > 0 { return "Pick a skill upgrade in Builds." }
         if let slot = ItemSlot.allCases.first(where: { canUpgrade($0, level: level) }) { return "Upgrade your \(slot.title.lowercased())." }

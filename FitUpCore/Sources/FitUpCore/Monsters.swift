@@ -143,6 +143,7 @@ extension Adventure {
 
     public var area: Area {
         if inTower { return towerArea }
+        if inStory { return .forest }
         if finalBossIsHere, let finalArea { return finalArea }
         return Area.allCases[(floor - 1) / Self.bossEvery % Area.allCases.count]
     }
@@ -150,6 +151,8 @@ extension Adventure {
     /// The monster the hero is fighting now.
     public var enemy: EnemyKind {
         if inTower { return towerEnemy }
+        // The Milemarker is the Slouch Golem with a sign in its back.
+        if inStory { return .golem }
         if finalBossIsHere, let finalBoss { return finalBoss }
         guard isBossFloor else { return enemy(number: Int(progress * Double(Self.enemiesPerFloor))) }
         // The same floor keeps its boss for the whole run. The first boss is never a dragon.
