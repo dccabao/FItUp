@@ -16,7 +16,7 @@ Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer
 ## Being tested
 - **Delete all progress** (PR 19, merged, not on the iPhone yet): last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too.
 - **Habit relics, run charge and run history** (PR 18, merged, not on the iPhone yet): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
-- **14-day expedition** (PR 21, not merged): one modifier, a final boss on day 14, leave any time. Rules are in `docs/hero.md`.
+- **14-day expedition** (PR 21, merged): one modifier, a final boss on day 14, leave any time. Rules are in `docs/hero.md`.
 
 ## Next
 1. The owner plays and picks the next task, from the planned features below or from play notes.
@@ -196,6 +196,33 @@ Real tasks give strong perks, and the hero still progresses without them. Detail
 | Saved perk charges | Not yet decided | Each perk keeps a few charges for a boss. |
 | Milestone rewards | Not yet decided | Now and then a relic, a look or a talent option. |
 
+### Enemies and bosses (the owner's design of 2027-01-02)
+
+Every enemy, boss phase, counter and drop, with 8 points to settle first, is in [docs/enemies-and-bosses.md](docs/enemies-and-bosses.md). No health task is ever needed to beat an enemy. The boss reward choice, elite drops, fight log and loss hint already have rows above.
+
+| Feature | Status | What it is |
+|---|---|---|
+| Role for every enemy | Not yet decided, overlaps parked enemy roles | Bruiser, Skirmisher, Support, Guard, Trickster, Swarm, Elite and Boss, each with fair counters. |
+| Tells and boss phases | Not yet decided, overlaps parked enemy roles | A text or icon before a big attack, and bosses that change in three phases. |
+| Enemy status effects | Not yet decided, overlaps parked status effects | Expose, Slow and Marked, plus Poison, Root, Drenched and cleansing, which are new. |
+| Enemy data sheet | Not yet decided | Role, act, fight values, attacks, tells, counters and loot for each enemy. No hidden rule breaks. |
+| Map of today's 17 monsters | Not yet decided, open question | Which ones stay, and with which role and act. The dragons need a place too. |
+| Act 1: The First Steps | Not yet decided, overlaps parked story acts | Roadside Nibbler, Brambleback, Lantern Moth, Hedgeward. Elite: Rift-Touched Brambleback. Boss: The Milemarker. |
+| Act 2: The Overgrown Road | Not yet decided, overlaps parked story acts | Sapspitter, Rootsnare, Barkmaw, Thornlings. Elite: Hollow Treant. Boss: Mother of Thorns. |
+| Act 3: The Sunken Archive | Not yet decided, overlaps parked story acts | Archive Sentry, Ink Wisp, Floodbound, Rune Scribe. Elite: Archive Custodian. Boss: The Drowned Index. |
+| Act 4: The Broken Sky | Not yet decided, overlaps parked story acts | Galehook, Stormglass, Cloud Ram, Kite Warden. Elite: Tempest Harrier. Boss: The Skybound Colossus. |
+| Act 5: The Tower Beyond | Not yet decided, overlaps parked story acts | Oathbreaker, Mirror Shade, Bellkeeper, Crown Guard. Elite: Twin Echoes. Final boss: The Unfinished King. |
+| Elite modifiers | Not yet decided | Armored, Frenzied, Siphoning, Rifted, Packbound, Quickened. One for each elite at first. |
+| Replay variants | Not yet decided | Veteran, Rifted, challenge bosses, a daily or weekly enemy, and named rematches. |
+| Act materials | Not yet decided | Each act has its own material family that combines with life skill materials. |
+| Rare drops that unlock things | Not yet decided | A recipe, look, title or Sanctuary decoration. Never needed for a must-have upgrade. |
+| Reward record for each enemy | Not yet decided | XP, amounts, odds, recipe links, first-discovery and completion rewards. |
+| Next enemy action | Not yet decided | The fight view shows what the enemy does next. |
+| Defensive skills by themselves | Not yet decided | Block, heal and interrupt skills fire when their conditions are met. |
+| Three postures | Not yet decided | Balanced, Guarded or Aggressive, set before the fight. Details for "Combat posture" above. |
+| Enemy pages in the Compendium | Partly built | Art, silhouettes and times beaten exist in the monster book. Left: act, role, tells, drops with hints, recipe links, rewards. |
+| Checklist for new enemies | Not yet decided | Eight questions to answer before adding one. |
+
 ### Parked by the owner
 | Feature | Status | What it is |
 |---|---|---|
@@ -228,6 +255,7 @@ Real tasks give strong perks, and the hero still progresses without them. Detail
 1. Keep merges case by case? That is how it works now: nothing merges until the owner says so.
 2. Which theme for expeditions: dark fantasy, post-apocalyptic, sci-fi or cozy/anime? The first one uses today's forest, crypt, north and volcano.
 3. Combat, items and life skills: which part comes first, and do the parked parts that came back in it stay parked? The 11 conflicts are at the top of `docs/combat-and-life-skills.md`.
+4. Enemies and bosses: which of today's 17 monsters stay, with which role and act, and do the acts replace today's four areas or sit beside them? More points are at the top of `docs/enemies-and-bosses.md`.
 
 ## For the next build
 - Nothing yet. Add notes from playing here.
