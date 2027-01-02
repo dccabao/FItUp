@@ -6,13 +6,12 @@ Everything is original and made in code. Nothing is downloaded, so there is noth
 |---|---|---|
 | Hero, gear, hair, outfits | `FitUpCore/Sources/FitUpCore/HeroArt.swift` | Sprites written as text |
 | Monsters, bosses, dragons | `EnemyArt.swift`, `MonsterSprites.swift` (same folder) | Sprites written as text |
+| Materials, meals, potions, gems | `GoodsArt.swift` (same folder) | Sprites written as text |
 | Pets | `PetArt.swift` (same folder) | Sprites written as text |
 | Skill effects | `FitUp/SkillArt.swift` | Drawn in code |
 | All sounds | `FitUp/Sounds/*.wav` | `python3 scripts/make_sounds.py` |
 | App icon | `FitUp/Assets.xcassets/AppIcon.appiconset/icon.png` | Made for this app by Claude |
 | Small interface icons | SF Symbols | Apple, for use in apps on Apple devices |
-
-PR 10 adds materials, meals, potions and gems in `GoodsArt.swift`.
 
 ## Rules
 - Never copy art, sounds or names from Dota or other games.

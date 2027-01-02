@@ -12,6 +12,9 @@ struct HeroView: View {
     @State private var showingWorkshop = false
     @State private var showingWardrobe = false
 
+    /// One of the big screens is open on top of the fight.
+    private var coversFight: Bool { showingWardrobe || showingInventory || showingChests || showingBuilds || showingWorkshop }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -43,8 +46,8 @@ struct HeroView: View {
         .sheet(isPresented: $showingWorkshop) { WorkshopView() }
         .sheet(isPresented: $showingMonsters) { MonsterBook() }
         .sheet(isPresented: $showingWardrobe) { WardrobeView() }
-        // So the fight behind it doesn't talk over a pull.
-        .onChange(of: showingWardrobe) { SoundPlayer.shared.isFightPaused = showingWardrobe }
+        // So the fight behind them doesn't talk over a pull, a chest or the anvil.
+        .onChange(of: coversFight) { SoundPlayer.shared.isFightPaused = coversFight }
         .task {
             // Keeps the numbers in step with the fight while this screen is open.
             while !Task.isCancelled {

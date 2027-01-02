@@ -285,7 +285,7 @@ private struct CraftCard: View {
             Spacer(minLength: 0)
             Button(skill == .jewelcrafting ? "Set" : "Make") {
                 made = store.update { $0.craft(recipe) }
-                SoundPlayer.shared.playFight("craft", volume: 0.8, always: true)
+                SoundPlayer.shared.playFight("craft", volume: 0.8, always: true, overPause: true)
             }
                 .buttonStyle(.bordered).frame(minHeight: 44)
                 .disabled(!hero.canCraft(recipe))
