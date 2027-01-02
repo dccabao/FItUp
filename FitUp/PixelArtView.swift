@@ -345,19 +345,30 @@ struct BattleScene: View {
         let art = JobArt.size(job)
         context.draw(PixelCache.job(job), in: CGRect(
             // Only what gets struck shakes.
-            x: (job == .logging ? 52 : 56) + (hit && Self.chips(job) != nil ? 1 : 0), y: Self.ground - art.height + 1, width: art.width, height: art.height))
+            x: (job == .logging ? 52 : 54) + (hit && Self.chips(job) != nil ? 1 : 0), y: Self.ground - art.height + 1, width: art.width, height: art.height))
         draw(PixelCache.hero(hero.look, pose, job: job), x: pose == .strike ? (job == .logging ? 21 : 16) : 10, in: context)
         if job == .smelting, !reduceMotion {
             // Smoke from the chimney.
             for puff in 0..<3 {
                 let age = (time / 2 + Double(puff) / 3).truncatingRemainder(dividingBy: 1)
-                context.fill(Path(CGRect(x: 65 + 3 * sin(age * 5), y: Self.ground - 16 - 18 * age, width: 3, height: 3)), with: .color(.white.opacity(0.5 * (1 - age))))
+                context.fill(Path(CGRect(x: 63 + 3 * sin(age * 5), y: Self.ground - 16 - 18 * age, width: 3, height: 3)), with: .color(.white.opacity(0.5 * (1 - age))))
             }
         }
         guard (0.7..<1).contains(beat), let color = Self.chips(job) else { return }
-        // Chips fly off.
         let flight = (beat - 0.7) / 0.3
-        let start = job == .logging ? CGPoint(x: 62, y: Self.ground - 8) : CGPoint(x: 58, y: Self.ground - 14)
+        if job == .fishing {
+            // A fish jumps out of the pond and falls back in.
+            let jump = 4 * flight * (1 - flight)
+            var air = context
+            air.clip(to: Path(CGRect(x: 0, y: 0, width: 104, height: Self.ground - 3)))
+            air.draw(PixelCache.goods(.fish), in: CGRect(x: 60 + 4 * flight, y: Self.ground - 4 - 18 * jump, width: 12, height: 12))
+        }
+        // Chips fly off.
+        let start = switch job {
+        case .logging: CGPoint(x: 62, y: Self.ground - 8)
+        case .fishing: CGPoint(x: 66, y: Self.ground - 5)
+        default: CGPoint(x: 58, y: Self.ground - 14)
+        }
         for chip in 0..<3 {
             let side = CGFloat(chip - 1) * 6 - 4
             let up = 14 * flight * (1.2 - flight) + CGFloat(chip) * 2

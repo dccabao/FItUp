@@ -263,7 +263,7 @@ private struct CraftCard: View {
         case .brew(let brew): (brew.title, brew.bonuses.summary)
         case .gem(let kind, _): (kind.title, SetGem.preview(kind, tier: hero.gemTier))
         }
-        let cost = recipe.materials.map { "\($0.amount) \($0.material.title.lowercased())" } + (recipe.essence > 0 ? ["\(recipe.essence) essence"] : [])
+        let cost = recipe.materials.map { $0.material == .gem && $0.amount == 1 ? "1 gem" : "\($0.amount) \($0.material.title.lowercased())" } + (recipe.essence > 0 ? ["\(recipe.essence) essence"] : [])
         return HStack(spacing: 12) {
             if let icon = icon(recipe) { GoodsIcon(image: icon) }
             VStack(alignment: .leading, spacing: 2) {
@@ -275,7 +275,7 @@ private struct CraftCard: View {
             Button(skill == .jewelcrafting ? "Set" : "Make") { made = store.update { $0.craft(recipe) } }
                 .buttonStyle(.bordered).frame(minHeight: 44)
                 .disabled(!hero.canCraft(recipe))
-                .accessibilityLabel("Make \(title)")
+                .accessibilityLabel(skill == .jewelcrafting ? "Set \(title) into \(slot.title.lowercased())" : "Make \(title)")
         }
     }
 }
