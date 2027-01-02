@@ -21,6 +21,7 @@ extension Color {
     static let ember = adaptive(light: 0xB34700, dark: 0xFF9F45)
     static let danger = adaptive(light: 0xB3261E, dark: 0xFF6B6B)
     static let sky = adaptive(light: 0x1F5FBF, dark: 0x6CB2FF)
+    static let leaf = adaptive(light: 0x2F7A33, dark: 0x8FD67A)
     static let violet = adaptive(light: 0x7A3FC4, dark: 0xC79BFF)
 }
 

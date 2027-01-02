@@ -182,7 +182,7 @@ private extension Adventure {
 @Test(arguments: HeroClass.allCases) func noPerkEverMakesAFightWorse(heroClass: HeroClass) {
     for level in [1, 4, 12, 25, 60] {
         var plain = hero(heroClass).adventure!
-        plain.add(Item(id: 50, slot: .chest, rarity: .epic, floor: 10))
+        plain.add(Item(id: 50, kind: .chest, rarity: .legendary, floor: 10))
         plain.storyHealth = plain.bossDamage(level: level) * Adventure.storySeconds
         for (floor, activity) in [(5, Activity.fighting), (20, .fighting), (45, .fighting), (5, .story)] {
             (plain.floor, plain.activity) = (floor, activity)

@@ -16,7 +16,7 @@ private extension GameState {
 }
 
 @Test func everyMaterialHasAJobAndAUse() {
-    let recipes = ItemSlot.allCases.map(Recipe.gear) + Brew.allCases.map(Recipe.brew) + GemKind.allCases.map { Recipe.gem($0, .weapon) }
+    let recipes = ItemKind.allCases.map(Recipe.gear) + Brew.allCases.map(Recipe.brew) + GemKind.allCases.map { Recipe.gem($0, .weapon) }
     for material in Material.allCases {
         #expect(material.job.kind != .crafting)
         #expect(LifeSkill.allCases.contains { $0.source == material } || recipes.contains { $0.materials.contains { $0.material == material } })
@@ -55,7 +55,7 @@ private extension GameState {
     #expect(first.floor == 15 && s.adventure!.bag.contains(first) && s.adventure!.essence == 194 && s.adventure!.amount(.ingot) == 1980)
     for _ in 0..<20 { s.craft(.gear(.weapon)) }
     #expect(s.adventure!.craftFloor(.weaponsmithing) > 30 && s.adventure!.skill(.armoring).level == 1)
-    #expect(s.adventure!.bag.allSatisfy { $0.rarity < .mythic })
+    #expect(s.adventure!.bag.allSatisfy { $0.rarity < .immortal })
 }
 
 @Test func mealsRunOutAtTheRightTime() {

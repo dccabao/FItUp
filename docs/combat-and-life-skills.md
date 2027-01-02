@@ -37,10 +37,10 @@ Claude's choices for the first bundle (2027-01-02), for the owner to change. Wha
 5. **Time away:** stays 12 hours.
 6. **Crit cap:** stays 75%, so no build gets weaker.
 7. **Averages:** damage on the boss stays an average. Hits on the hero are played one by one without luck. Dodges, blocks and crits come at a steady pace.
-8. **Slots and rarities:** unchanged.
+8. **Slots and rarities:** decided by the owner later that day and built: the weapon and seven pieces of armor, and Common, Uncommon, Rare, Legendary, Ancient, Immortal. See `docs/hero.md`.
 9. **Status effects:** unchanged, each class keeps its ailment.
 10. **Names:** Focus is the stat, and the star called Focus is now Resolve. Dodge is the only word for a hit that misses. The class resources still need other names than Focus, Guard and Charge.
-11. **Parked parts:** stay parked. Armor uses the power that gear already has, so there are no new stats on gear.
+11. **Parked parts:** stay parked. Armor uses the power that gear already has, and gear has the five stats since the owner asked for them.
 
 ## Combat
 
@@ -81,9 +81,9 @@ A skill shows what it does, its cooldown or cost, when it fires, whether it is a
 
 ## Items
 
-**12. Slots.** Weapon, armor, two accessories. Looks stay separate from combat gear where practical. The current wardrobe and items remain the base.
+**12. Slots.** Built: weapon, head, body, arms, pants, feet, accessory, and wings or cape. Looks stay separate from combat gear where practical. The current wardrobe and items remain the base.
 
-**13. Item.** Name, icon, rarity, level requirement, category, one main stat (or a few), an optional trait, where it comes from, upgrade level, and a comparison with what is worn. Complex effects are for named items, sets and the endgame.
+**13. Item.** Name, icon, rarity, level requirement, category, one main stat (or a few), where it comes from, upgrade level, and a comparison with what is worn. Complex effects are for named items and the endgame.
 
 **14. Stat families.**
 - Offense: Power, Focus, Precision, attack speed, skill haste.
@@ -93,9 +93,9 @@ A skill shows what it does, its cooldown or cost, when it fires, whether it is a
 
 Plain text: "Evasion +3%", "First block each fight restores 5 Guard."
 
-**15. Rarity.** Common: base stats. Uncommon: a small trait. Rare: a stronger trait or a focused mix. Epic: a distinctive effect. Legendary: a named effect for a playstyle, not just a big number. A level-up doesn't make old items useless, and favorites can be upgraded up to a fair cap.
+**15. Rarity.** Built: Common, Uncommon, Rare, Legendary, Ancient, Immortal, with a second stat from Rare on. An idea for later: a named effect for a playstyle on the top ones, not just a big number. A level-up doesn't make old items useless, and favorites can be upgraded up to a fair cap.
 
-**16. Sets.** Dropped by the owner on 2027-01-02, traits too. Kept here as a record. 2 pieces give a small steady bonus and 4 a playstyle effect. Mixed gear stays good, each set suits at least one build, all effects show before equipping, and no bonus needs a certain habit every day. Themes: Trailblazer (mobility, evasion), Ironbark (blocking, shields), Scholar (resources, cooldowns), Duelist (precision, counters), Wayfarer (exploring, gathering finds).
+**16. Sets.** Dropped by the owner on 2027-01-02, and traits too.
 
 **17. Loot.** Ordinary enemies: common materials, sometimes gear. Elites: better materials or a focused drop. Bosses: a guaranteed choice of useful rewards. Life skills: a reliable way to gear and consumables. Duplicates: salvage. Chests: earned keys or another clear way. A material shows where it comes from and what it is for. No currency without a use.
 
@@ -117,7 +117,7 @@ Refining works in batches and never needs a click for each piece. Monsters give 
 
 **21. Gathering depth.** Safe and advanced places, a choice of speed, yield or rare chance, tools that change success, speed or yield, rich, depleted or hazardous spots, finds that unlock recipes, journal entries or areas, a few known materials for each region, and work that goes on up to the offline limit. Luck evens out, the expected yield shows, and bad luck never blocks core progress.
 
-**22. Crafting depth.** Recipes unlock by level, discovery, rewards or quests. Stations: forge, workbench, kitchen, alchemy. Quality: standard or exceptional, where exceptional is a small bonus or a look. Mastery gives efficiency, a look or a choice of trait. Also salvage into fitting materials, batches, favorite recipes, and a preview of inputs, outputs, odds and quality. No useless recipes.
+**22. Crafting depth.** Recipes unlock by level, discovery, rewards or quests. Stations: forge, workbench, kitchen, alchemy. Quality: standard or exceptional, where exceptional is a small bonus or a look. Mastery gives efficiency or a look. Also salvage into fitting materials, batches, favorite recipes, and a preview of inputs, outputs, odds and quality. No useless recipes.
 
 **23. Chains.** Gather, refine, craft, use it in a fight or the Sanctuary, win a special part, make something stronger. A recipe tree shows this. Core gear takes few steps, and prestige recipes can take more.
 
@@ -184,7 +184,7 @@ Refining works in batches and never needs a click for each piece. Monsters give 
 ## The owner's suggested order
 
 1. **Combat foundation:** stat sheet, order of damage, hit, evasion, block, armor, shields, crits, logs and summaries. Test with typical builds against ordinary enemies and a boss.
-2. **Items:** item data, slots, comparisons, traits, salvage, upgrade materials, and a few items that prove different builds work. One or two sets only after single effects are clear.
+2. **Items:** item data, slots, comparisons, salvage, upgrade materials, and a few items that prove different builds work.
 3. **Life skill audit and idle rules:** the 14 skills, recipes, data and screens. The same XP, durations, requirements, outputs, offline limit and full-bag behavior for all. One full chain from gathering to crafting before more recipes.
 4. **Crafting and economy:** previews, batches, salvage, clear uses, crafted things that matter in fights, balanced rewards for each hour, mastery.
 5. **World:** region materials, unlocks, stations, Sanctuary, Compendium, more enemy roles and bosses, optional goals and challenges.

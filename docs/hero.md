@@ -8,7 +8,7 @@
   - Before the start the player sees one modifier and the final boss. Looking again can't change them, and a modifier never comes twice in a row. The five modifiers are Iron Hides, Treasure Road, Dragon Season, Relic Hoard and Rising Tide.
   - Starting ends the weekly run. Mondays don't reset an expedition, and each kind of habit can give one relic in each of its two weeks.
   - On day 14 a dragon arrives as the final boss, from any floor, and waits with no deadline. Its health is set to the hero's strength at that moment: 450 strike seconds on top of the usual fight, which is most of a full day or about 4 small days. Saved strikes count. A deeper floor gives better loot.
-  - Beating it gives an epic item or better and 3 pulls, then a weekly run starts. Leaving early keeps everything but the relics and the floor.
+  - Beating it gives a legendary item or better and 3 pulls, then a weekly run starts. Leaving early keeps everything but the relics and the floor.
   - One start a week, so early floors can't be replayed for loot.
 - **Habit relics.** Five kinds of habits have five relics each: water (3 glasses), mobility (any neck or back routine), movement (the walk task, 3 movement breaks, 3,000 steps or a sport), strength (the strength session or a sport) and recovery (sleep, check-in or wind down). `Relic.swift` and `WeeklyRun.swift`
   - A day gives one choice of 3 at most. With several kinds done, the player picks which one pays. Each kind gives one relic in a run, so different habits pay best.
@@ -29,7 +29,7 @@
   - **Order of a hit.** Dodge, block (60% less), armor or resistance, shield, health. Magic, fire and breath meet resistance, and all other hits meet armor. Both stop at 60%.
   - **No luck.** A 25% block stops every fourth hit, so the result is the same on the screen and after hours away. Damage on the boss still comes from the average below.
   - **One stat sheet.** Power (damage), Focus (skill damage), Vitality (health), Precision (crits) and Agility (dodge and skill speed). They show the numbers in `Bonuses`, with no second set behind them.
-  - **Where defense comes from.** Armor is the power of the helmet, chest, gloves and boots, and resistance that of the cape and wings. Each class has one defense: Warrior blocks 25%, Ranger dodges more, Mage starts with a shield of 20% health, Monk heals 2% every 3 seconds, Engineer has more armor. Bulwark and Ironpalm have more health, also as advanced classes. Aura skills heal 4%.
+  - **Where defense comes from.** Armor is the power of the head, body, arms, pants and feet, and resistance that of the accessory and the wings or cape. Each class has one defense: Warrior blocks 25%, Ranger dodges more, Mage starts with a shield of 20% health, Monk heals 2% every 3 seconds, Engineer has more armor. Bulwark and Ironpalm have more health, also as advanced classes. Aura skills heal 4%.
   - **Summary.** The Hero screen shows the last boss that fell, or the fight that is being lost: damage, strikes, crits, healing, blocks, dodges, why it ended, and where the boss's hits went. Only the last win is saved.
 - **Task perks.** Seven perks, one for each kind of task. `Perks.swift`
   - A task saves its perk once a day, up to 3 of each, and they never run out. The app says "saved", because run charge and strikes already use the word charge.
@@ -54,17 +54,23 @@
   - Its health is 36 seconds of the hero's own damage at the first try, without relics, meals or perks, and stays that way. `theMilemarkerFallsWithoutRealTasks` checks that every class can win without any task.
   - The reward is one of a rare weapon, a rare chest piece, or a tool handle with +10% gathering for good.
 - **Critical hits.** 5% chance for 150% damage to start with. Rangers, gloves, wings, some skills, relics and stars add to it. Fights run on averages, and `Combat.swift` turns them into the numbers on the screen, the same for the picture, the sound and the buzz. A plain hit shows about a tenth of the hero's power, and never less than 1. Reduce Motion keeps the numbers still and turns the shaking and buzzing off.
-- **Gear.** Weapon, helmet, chest, gloves, boots, cape and wings in four rarities, each with its own look. Epic and better weapons are bigger, and wings only drop from dragons. Upgraded gear glows from +5, stronger at +10, and pulses at +15. Crafting upgrades the slot, so swapping items loses nothing.
+- **Gear.** A weapon and seven pieces of armor: head, body, arms, pants, feet, accessory, and wings or cape. Upgraded gear glows from +5, stronger at +10, and pulses at +15. Crafting upgrades the slot, so swapping items loses nothing. `Item.swift`
+  - **Rarities.** Common, Uncommon, Rare, Legendary, Ancient and Immortal, with odds of 48/28/15/7/2 before luck. Immortal comes only from the tower. Weapons are bigger from Legendary on.
+  - **Stats.** Every item has power. It also has Focus, Vitality, Precision or Agility, for 2, 3, 4, 8, 9 or 10 points by rarity, and a second one at half the points from Rare on. Helmets give Focus, body and pants Vitality, gloves Precision, boots and wings Agility. Weapons, amulets and capes differ from item to item. Wings also add crit damage.
+  - **Capes and wings** share a slot, and each keeps its own way to drop: capes from any boss, wings only from dragons.
+  - **Comparing.** Every place with an Equip button shows what changes on the hero's stat sheet first.
+  - **Looks** are saved apart from rarity and power (`GearLook`), and fights never read them.
+  - **Old saves.** The five old rarities were saved as numbers and the new ones are saved by name. Common and Rare stay, Epic becomes Legendary, Legendary stays and Mythic becomes Immortal. Old items keep their power and look. A hero with both a cape and wings keeps the stronger one on, the higher upgrade and the better gem. The other upgrade and gem are paid back.
 - **Life skills.** Fourteen, each with its own level. One job at a time, and the run waits meanwhile, which fits a boss that is still too strong. Time away counts up to 12 hours. `LifeSkills.swift`
   - **Gathering:** logging, mining (sometimes a gem), fishing, harvesting, skinning.
   - **Refining:** smelting, woodworking, leatherworking and weaving turn two raw pieces into one. With nothing left to refine, the hero goes back to the fight.
-  - **Crafting** happens at once: weapons, armor, gems, meals and potions. Crafted gear gets better and rarer with the craft's level, but never passes the best floor, and wings and mythic items stay loot. A gem belongs to the slot, like an upgrade. One meal and one potion can be active.
+  - **Crafting** happens at once: weapons, armor, amulets, gems, meals and potions. Crafted gear gets better and rarer with the craft's level, but never passes the best floor, and wings and immortal items stay loot. A gem belongs to the slot, like an upgrade. One meal and one potion can be active.
   - **Real life:** gear, gems and potions cost essence, which only real tasks and walking give. Each trail chest makes the hero work 10% faster that day.
 - **Steps.** Core Motion's pedometer, so no HealthKit, watch or paid Apple account. A chest every 1,000 steps, 5 at most.
 
-- **Endgame, from level 100.** The endless tower is a separate climb of bosses and dragons that never resets. It uses the same strikes, so real tasks still decide how far the hero gets. Every fifth floor drops an epic item, and every tenth a mythic one, a fifth rarity found nowhere else. Every level from 100 on gives a star for a permanent bonus.
+- **Endgame, from level 100.** The endless tower is a separate climb of bosses and dragons that never resets. It uses the same strikes, so real tasks still decide how far the hero gets. Every fifth floor drops a legendary item, and every tenth an immortal one, a rarity found nowhere else. Every level from 100 on gives a star for a permanent bonus.
 - **Level curve.** A level costs 500 XP at most, which puts level 100 at about 46,000 XP: under 8 months at 200 XP a day. Saves can only move up from this.
-- **Pulls.** Each cleared day gives a pull, and every seventh one gives 2 more. A new level gives one, once a day at most, and a new stage gives 3. Pulls give looks only: outfit colors, hair, pets and titles. Odds are 60/27/10/3, with an epic or better within 10 pulls and a legendary within 40. Duplicates become shards, which craft any look.
+- **Pulls.** Each cleared day gives a pull, and every seventh one gives 2 more. A new level gives one, once a day at most, and a new stage gives 3. Pulls give looks only: outfit colors, hair, pets and titles. Odds are 60/27/10/3 for Common, Rare, Legendary and Ancient, with a legendary or better within 10 pulls and an ancient within 40. Duplicates become shards, which craft any look.
 
 ## Guard rails
 
@@ -82,6 +88,5 @@ Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero
 
 ## Later
 
-- **Stats on gear: started, then paused by the owner.** Slots, rarities and status are in `HANDOFF.md`. `Bonuses` already holds crit chance, crit damage, luck and more, and `Item.bonuses` is where gloves and wings add theirs, so rolled stats would start there. Accessories need their own slots.
-- **Known flaw:** the glow of an epic or legendary sword is cut off at the tip when it is raised or swung, because the hero picture (48 by 36) ends there.
+- **Known flaw:** the glow of a legendary or better sword is cut off at the tip when it is raised or swung, because the hero picture (48 by 36) ends there.
 - Multiplayer needs a server and accounts.

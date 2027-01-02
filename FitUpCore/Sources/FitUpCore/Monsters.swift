@@ -39,7 +39,7 @@ public enum Area: Int, CaseIterable, Sendable {
     }
 
     /// What this area's boss drops most often.
-    public var bossLoot: ItemSlot {
+    public var bossLoot: ItemKind {
         switch self {
         case .forest: .boots
         case .crypt: .helmet

@@ -163,7 +163,7 @@ private extension GameState {
     let hero = s.adventure!
     #expect(hero.towerFloor > 10 && hero.floor == 1 && hero.charge >= 0)
     #expect(hero.isStuck(level: s.level.level)) // endless, but real tasks set the pace
-    #expect(events.contains { if case .bossBeaten(10, let loot) = $0 { loot.rarity == .mythic } else { false } })
+    #expect(events.contains { if case .bossBeaten(10, let loot) = $0 { loot.rarity == .immortal } else { false } })
     s.sync(at(4, 5)) // new week
     #expect(s.adventure!.towerFloor >= hero.towerFloor)
 }
@@ -172,10 +172,10 @@ private extension GameState {
 @Test func towerPace() {
     var s = hero()
     s.adventure!.days.append(HeroDay(day: friday.adding(-1, calendar: cal), trailChests: 9_300))
-    for (index, slot) in ItemSlot.allCases.enumerated() {
-        let item = Item(id: 900 + index, slot: slot, rarity: .epic, floor: 60)
+    for (index, kind) in ItemKind.allCases.enumerated() {
+        let item = Item(id: 900 + index, kind: kind, rarity: .legendary, floor: 60)
         s.adventure!.add(item); s.equip(item)
-        s.adventure!.upgrades[slot.rawValue] = 30
+        s.adventure!.upgrades[kind.slot.rawValue] = 30
     }
     s.specialize(1)
     s.use(.slayer)
@@ -192,8 +192,8 @@ private extension GameState {
         floors.append(s.adventure!.towerFloor)
     }
     print("tower", floors[0], floors[6], floors[29], floors[89], "power", s.adventure!.power(level: s.level.level))
-    // Armor and resistance count since the hero has health, so strong gear starts a few floors higher.
-    #expect(floors[0] < 45 && floors[89] > floors[29])
+    // Armor and resistance count since the hero has health, and two more pieces and their stats since gear has them.
+    #expect(floors[0] < 60 && floors[89] > floors[29])
 }
 
 @Test func criticalHitsMatchTheirChance() {
@@ -251,7 +251,7 @@ private extension GameState {
 @Test func gearSwapsUpgradesAndSalvage() {
     var s = hero()
     let old = s.adventure!.item(in: .weapon)!
-    let new = Item(id: 50, slot: .weapon, rarity: .legendary, floor: 10)
+    let new = Item(id: 50, kind: .weapon, rarity: .legendary, floor: 10)
     s.adventure!.add(new)
     #expect(s.adventure!.isEquipped(old))
     let power = s.adventure!.power(level: 1)
@@ -332,7 +332,7 @@ private extension GameState {
     #expect(first == [waiting[0]] && s.adventure!.isEquipped(waiting[0]) && s.adventure!.chestCount == waiting.count - 1)
 
     // A full bag stops the opening and keeps everything.
-    for id in 1000..<1100 where s.adventure!.bagRoom > 1 { s.adventure!.add(Item(id: id, slot: .boots, rarity: .common, floor: 1)) }
+    for id in 1000..<1100 where s.adventure!.bagRoom > 1 { s.adventure!.add(Item(id: id, kind: .boots, rarity: .common, floor: 1)) }
     let second = s.openChests(99)
     #expect(second == [waiting[1]] && s.adventure!.bag.count == Adventure.bagLimit)
     let third = s.openChests()

@@ -69,8 +69,8 @@ struct StatsCard: View {
             }
             Divider()
             VStack(spacing: 10) {
-                StatRow("Armor", "-\(stats.armor)%", detail: "Physical hits. From helmet, chest, gloves and boots")
-                StatRow("Resistance", "-\(stats.resistance)%", detail: "Magic, fire and breath. From cape and wings")
+                StatRow("Armor", "-\(stats.armor)%", detail: "Physical hits. From head, body, arms, pants and feet")
+                StatRow("Resistance", "-\(stats.resistance)%", detail: "Magic, fire and breath. From accessory and wings or cape")
                 if stats.block > 0 { StatRow("Block", "\(stats.block)%", detail: "A blocked hit does 60% less") }
                 if stats.shield > 0 { StatRow("Shield", "\(stats.shield)", detail: "Takes damage before health") }
                 if stats.recovery > 0 { StatRow("Recovery", "\(stats.recovery)", detail: "Health back every 3 seconds") }

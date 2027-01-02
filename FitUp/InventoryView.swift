@@ -7,7 +7,7 @@ struct ItemIcon: View {
     let item: Item
 
     var body: some View {
-        PixelCache.item(item, for: hero.heroClass, glow: hero.isEquipped(item) ? hero.look.glow[item.slot] ?? 0 : 0)
+        PixelCache.item(item, for: hero.heroClass, glow: hero.isEquipped(item) ? hero.look.glow[item.kind] ?? 0 : 0)
             .resizable()
             .scaledToFit()
             .padding(3)
@@ -15,6 +15,14 @@ struct ItemIcon: View {
             .background(item.rarity.color.opacity(0.15), in: .rect(cornerRadius: 10))
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(item.rarity.color, lineWidth: 2) }
             .accessibilityHidden(true)
+    }
+}
+
+extension Adventure {
+    /// Upgrades belong to the slot, so a worn item shows them next to its own power.
+    func powerText(_ item: Item) -> String {
+        let extra = isEquipped(item) ? 2 * upgradeLevel(item.slot) : 0
+        return "\(item.power) power\(extra > 0 ? " +\(extra) from upgrades" : "")"
     }
 }
 
@@ -111,7 +119,7 @@ struct InventoryView: View {
                     }
                     ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
                 }
-                .sheet(item: $selected) { ItemSheet(item: $0).presentationDetents([.medium, .large]) }
+                .sheet(item: $selected) { ItemSheet(item: $0) }
                 .sheet(isPresented: $showingChests) { ChestsView() }
             }
         }
@@ -128,7 +136,7 @@ struct InventoryView: View {
                     RoundedRectangle(cornerRadius: 10).strokeBorder(Color.track, style: StrokeStyle(lineWidth: 2, dash: [4]))
                         .aspectRatio(1, contentMode: .fit)
                         .accessibilityElement()
-                        .accessibilityLabel("No \(slot.title.lowercased())")
+                        .accessibilityLabel("No \(slot.noun)")
                 }
             }
         }
@@ -266,24 +274,19 @@ private struct ItemSheet: View {
             let locked = hero.isLocked(item)
             ScrollView {
                 VStack(spacing: 12) {
-                    // Small enough that Equip shows on a small iPhone.
                     ItemIcon(hero: hero, item: item).frame(width: 80, height: 80)
                     ItemText(hero: hero, item: item)
                     if let worn, worn != item {
                         HStack(spacing: 12) {
                             ItemIcon(hero: hero, item: worn).frame(width: 44, height: 44)
-                            Text("You wear \(worn.name(for: hero.heroClass)), \(worn.power) power").font(.subheadline)
+                            Text("You wear \(worn.name(for: hero.heroClass)), \(hero.powerText(worn))").font(.subheadline)
                             Spacer(minLength: 0)
                         }
                     }
                     if !hero.isEquipped(item) {
-                        Button("Equip") {
-                            store.update { $0.equip(item) }
-                            dismiss()
-                        }
-                        .buttonStyle(PrimaryButtonStyle())
+                        StatChangeList(hero: hero, item: item)
                     }
-                    HStack(spacing: 24) {
+                    ButtonRow {
                         Button(locked ? "Unlock" : "Lock", systemImage: locked ? "lock.open.fill" : "lock.fill") { store.update { $0.toggleLock(item) } }
                         if !hero.isEquipped(item) {
                             Button("Salvage", systemImage: "hammer.fill") {
@@ -298,6 +301,21 @@ private struct ItemSheet: View {
                 }
                 .padding(24)
             }
+            // Always in sight, however long the list above is.
+            .safeAreaInset(edge: .bottom) {
+                if !hero.isEquipped(item) {
+                    Button("Equip") {
+                        store.update { $0.equip(item) }
+                        dismiss()
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 8)
+                    .background(Color.card)
+                }
+            }
+            // The comparison needs the full height to show before Equip.
+            .presentationDetents(hero.isEquipped(item) ? [.medium, .large] : [.large])
             .presentationBackground(Color.card)
             .confirmationDialog("Salvage this \(item.rarity.title.lowercased()) item?", isPresented: $confirming, titleVisibility: .visible) {
                 Button("Salvage", role: .destructive) { salvage() }
@@ -313,6 +331,41 @@ private struct ItemSheet: View {
     }
 }
 
+/// The stat sheet before and after, shown before equipping.
+private struct StatChangeList: View {
+    @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let hero: Adventure
+    let item: Item
+
+    var body: some View {
+        // At the largest text sizes the numbers go below the name, so nothing breaks in the middle.
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())
+        let changes = hero.changes(wearing: item, level: store.state.level.level)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(changes.isEmpty ? "No change for your hero" : "If you equip it").font(.subheadline.bold())
+            ForEach(changes) { change in
+                layout {
+                    Text(change.name)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                    // One text, so both numbers shrink together.
+                    let after = Text("\(change.afterText) \(Image(systemName: change.isBetter ? "arrow.up" : "arrow.down"))").bold()
+                        .foregroundStyle(change.isBetter ? Color.accentColor : .ember)
+                    Text("\(Text("\(change.beforeText) →").foregroundStyle(.secondary)) \(after)")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                }
+                .font(.subheadline.monospacedDigit())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(change.name), \(change.beforeText) to \(change.afterText)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color.track.opacity(0.4), in: .rect(cornerRadius: 12))
+    }
+}
+
 private struct ItemText: View {
     let hero: Adventure
     let item: Item
@@ -324,7 +377,7 @@ private struct ItemText: View {
         VStack(spacing: 4) {
             Text(item.rarity.title.uppercased()).font(.caption.bold()).foregroundStyle(item.rarity.color)
             Text(item.name(for: hero.heroClass)).font(.title2.bold()).fontDesign(.rounded)
-            Text("\(item.power) power\(item.bonuses.summary.isEmpty ? "" : ", \(item.bonuses.summary)")").font(.subheadline)
+            Text("\(hero.powerText(item)), \(item.statText)").font(.subheadline)
             if change != 0 {
                 Text(change > 0 ? "\(change) stronger than yours" : "\(-change) weaker than yours").font(.subheadline.bold())
                     .foregroundStyle(change > 0 ? Color.accentColor : .secondary)
@@ -372,7 +425,7 @@ struct ChestsView: View {
                     switch new {
                     case .closed: nil
                     case .shaking: .impact(weight: .light)
-                    case .open(let item): item.rarity >= .epic ? .success : .impact(weight: .heavy)
+                    case .open(let item): item.rarity >= .legendary ? .success : .impact(weight: .heavy)
                     case .all: .success
                     }
                 }
@@ -408,6 +461,10 @@ struct ChestsView: View {
             .frame(height: 280)
             .onAppear { withAnimation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.4)) { burst = true } }
             ItemText(hero: hero, item: item, before: before)
+            // One short text, so it fits above the buttons.
+            let changes = hero.changes(wearing: item, level: store.state.level.level).map(\.text).joined(separator: ", ")
+            Text(hero.isEquipped(item) ? "Your hero wears it now." : changes.isEmpty ? "No change for your hero" : "If you equip it: \(changes)")
+                .font(.subheadline).multilineTextAlignment(.center)
         }
     }
 
@@ -477,7 +534,7 @@ struct ChestsView: View {
     }
 
     private func play(_ rarity: Rarity) {
-        SoundPlayer.shared.playFight(rarity >= .epic ? "loot-rare" : "loot", volume: 0.9, always: true, overPause: true)
+        SoundPlayer.shared.playFight(rarity >= .legendary ? "loot-rare" : "loot", volume: 0.9, always: true, overPause: true)
     }
 }
 

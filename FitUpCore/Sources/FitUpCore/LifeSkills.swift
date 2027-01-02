@@ -157,7 +157,7 @@ public struct SetGem: Codable, Equatable, Sendable {
 
 /// Something the workshop makes at once.
 public enum Recipe: Hashable, Identifiable, Sendable {
-    case gear(ItemSlot)
+    case gear(ItemKind)
     case brew(Brew)
     case gem(GemKind, ItemSlot)
 
@@ -166,6 +166,7 @@ public enum Recipe: Hashable, Identifiable, Sendable {
     public var skill: LifeSkill {
         switch self {
         case .gear(.weapon): .weaponsmithing
+        case .gear(.amulet): .jewelcrafting
         case .gear: .armoring
         case .brew(let brew): brew.skill
         case .gem: .jewelcrafting
@@ -175,6 +176,8 @@ public enum Recipe: Hashable, Identifiable, Sendable {
     public var materials: [(material: Material, amount: Int)] {
         switch self {
         case .gear(.weapon): [(.ingot, 20), (.plank, 15), (.leather, 5)]
+        case .gear(.pants): [(.cloth, 15), (.leather, 15)]
+        case .gear(.amulet): [(.ingot, 10), (.gem, 1)]
         case .gear(.cape): [(.cloth, 30), (.leather, 5)]
         case .gear(.gloves), .gear(.boots): [(.leather, 20), (.cloth, 10)]
         case .gear: [(.ingot, 20), (.leather, 10), (.cloth, 5)]
@@ -302,11 +305,11 @@ extension Adventure {
         for part in recipe.materials { add(part.material, -Double(part.amount)) }
         gathered[recipe.skill.rawValue, default: 0] += recipe.experience
         switch recipe {
-        case .gear(let slot):
+        case .gear(let kind):
             let number = lastItem + 1
             // A skilled smith makes rare things more often.
             let rarity = Rarity.pick(roll("craft.\(number)"), luck: 15 * skill.level)
-            let item = Item(id: number, slot: slot, rarity: max(rarity, skill.level >= 10 ? .rare : .common), floor: craftFloor(recipe.skill))
+            let item = Item(id: number, kind: kind, rarity: max(rarity, skill.level >= 10 ? .rare : .common), floor: craftFloor(recipe.skill))
             add(item)
             return item
         case .brew(let brew):

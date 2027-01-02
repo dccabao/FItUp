@@ -34,9 +34,6 @@ The full list with a status for each idea is under "Planned features" in `HANDOF
 
 Full texts are in the project chat, and project memory says where.
 
-## Started, then paused by the owner
-- **Gear:** stats on gear, seven slots and six rarities (Common, Uncommon, Rare, Legendary, Ancient, Immortal). Gear traits and sets are dropped.
-
 ## Not yet decided: ask the owner first
 - **More for expeditions** (the 14-day one is in `docs/hero.md`): 30-day runs, habit combos, a rest-day economy, a permanent talent tree, a home base. Fatigue, Morale, Injury Risk and Sprain give recovery bonuses only, with no penalties (owner, 2027-01-02).
 - **Combat, items and life skills:** the combat foundation is built (`docs/hero.md`). For the rest, the owner's full design is in `docs/combat-and-life-skills.md`, with the conflicts to settle first. It overlaps the parked game systems.

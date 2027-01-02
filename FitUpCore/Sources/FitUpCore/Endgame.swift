@@ -34,9 +34,9 @@ public enum StarPerk: String, CaseIterable, Identifiable, Sendable {
 
 extension Adventure {
     public static let endgameLevel = 100
-    /// Every fifth tower floor has a chest, and every tenth one holds a mythic item.
+    /// Every fifth tower floor has a chest, and every tenth one holds an immortal item.
     public static let towerChestEvery = 5
-    public static let towerMythicEvery = 10
+    public static let towerImmortalEvery = 10
 
     public var inTower: Bool { activity == .tower }
 
@@ -67,7 +67,7 @@ extension Adventure {
             charge = max(0, charge - duel.strikes)
             beaten[enemy.rawValue, default: 0] += 1
             if towerFloor.isMultiple(of: Self.towerChestEvery) {
-                let rarity = towerFloor.isMultiple(of: Self.towerMythicEvery) ? Rarity.mythic : .epic
+                let rarity = towerFloor.isMultiple(of: Self.towerImmortalEvery) ? Rarity.immortal : .legendary
                 // Tower loot carries on where a deep weekly run ends.
                 events.append(.bossBeaten(floor: towerFloor, loot: dropLoot(
                     luck: bonuses(level: level).luck, floor: 60 + towerFloor, atLeast: rarity)))

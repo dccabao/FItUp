@@ -202,7 +202,7 @@ extension GameState {
         if reward != .tool {
             hero.lastItem += 1
             hero.chests.append(Item(
-                id: hero.lastItem, slot: reward == .weapon ? .weapon : .chest, rarity: .rare, floor: max(Adventure.bossEvery, hero.bestFloor)))
+                id: hero.lastItem, kind: reward == .weapon ? .weapon : .chest, rarity: .rare, floor: max(Adventure.bossEvery, hero.bestFloor)))
         }
         adventure = hero
     }

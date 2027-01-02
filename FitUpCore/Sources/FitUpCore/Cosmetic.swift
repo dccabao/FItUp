@@ -28,34 +28,34 @@ public struct Cosmetic: Identifiable, Hashable, Sendable {
         Cosmetic(.outfit, "clay", "Red Clay", .common),
         Cosmetic(.outfit, "midnight", "Midnight", .rare),
         Cosmetic(.outfit, "rose", "Rosewood", .rare),
-        Cosmetic(.outfit, "glowmoss", "Glowmoss", .epic),
-        Cosmetic(.outfit, "frost", "Frostweave", .epic),
-        Cosmetic(.outfit, "void", "Void Crimson", .legendary),
+        Cosmetic(.outfit, "glowmoss", "Glowmoss", .legendary),
+        Cosmetic(.outfit, "frost", "Frostweave", .legendary),
+        Cosmetic(.outfit, "void", "Void Crimson", .ancient),
 
         Cosmetic(.hair, "class", "Class hair"),
         Cosmetic(.hair, "jet", "Jet", .common),
         Cosmetic(.hair, "sandy", "Sandy", .common),
         Cosmetic(.hair, "ocean", "Ocean", .rare),
         Cosmetic(.hair, "cherry", "Cherry", .rare),
-        Cosmetic(.hair, "mint", "Mint", .epic),
-        Cosmetic(.hair, "starfire", "Starfire", .legendary),
+        Cosmetic(.hair, "mint", "Mint", .legendary),
+        Cosmetic(.hair, "starfire", "Starfire", .ancient),
 
         Cosmetic(.pet, "none", "No pet"),
         Cosmetic(.pet, "pebble", "Pebble", .common),
         Cosmetic(.pet, "drip", "Drip", .common),
         Cosmetic(.pet, "wick", "Wick", .rare),
         Cosmetic(.pet, "mittens", "Mittens", .rare),
-        Cosmetic(.pet, "hoot", "Hoot", .epic),
-        Cosmetic(.pet, "boo", "Boo", .epic),
-        Cosmetic(.pet, "nova", "Nova", .legendary),
+        Cosmetic(.pet, "hoot", "Hoot", .legendary),
+        Cosmetic(.pet, "boo", "Boo", .legendary),
+        Cosmetic(.pet, "nova", "Nova", .ancient),
 
         Cosmetic(.title, "none", "No title"),
         Cosmetic(.title, "survivor", "Desk Survivor", .common),
         Cosmetic(.title, "early", "Early Bird", .common),
         Cosmetic(.title, "tilt", "Tilt-Proof", .rare),
         Cosmetic(.title, "captain", "Posture Captain", .rare),
-        Cosmetic(.title, "comeback", "Comeback Kid", .epic),
-        Cosmetic(.title, "champion", "Eff-It Champion", .legendary),
+        Cosmetic(.title, "comeback", "Comeback Kid", .legendary),
+        Cosmetic(.title, "champion", "Eff-It Champion", .ancient),
     ]
 
     public static func find(_ id: String) -> Cosmetic? { all.first { $0.id == id } }
@@ -68,7 +68,7 @@ extension Rarity {
         switch self {
         case .common: 5
         case .rare: 15
-        case .epic: 40
+        case .legendary: 40
         default: 100
         }
     }

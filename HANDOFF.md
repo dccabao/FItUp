@@ -14,7 +14,8 @@ Updated 2027-01-02, 3:50 PM Manila. Check open pull requests for anything newer.
 **On the iPhone:** `4dd55bd`, with PRs 17, 18, 19 and 21. The combat foundation (PR 24) is not on it yet.
 
 ## Being tested
-- **Task perks, combos and Act 1** (bundle 2, not merged): seven perks from tasks, four combos, and the story with its boss, the Milemarker. Rules are in `docs/hero.md`, and the choices made are in `docs/combat-and-life-skills.md` and `docs/enemies-and-bosses.md`.
+- **Gear stats, 7 armor slots and six rarities** (PR 26, merged, not on the iPhone yet): body, arms, head, pants, feet, accessory, and wings or cape, next to the weapon. Epic is now Legendary, and Mythic is Immortal. Rules are in `docs/hero.md`, and the save migration in `Item.swift`.
+- **Task perks, combos and Act 1** (bundle 2, PR 27, merged, not on the iPhone yet): seven perks from tasks, four combos, and the story with its boss, the Milemarker. Rules are in `docs/hero.md`, and the choices made are in `docs/combat-and-life-skills.md` and `docs/enemies-and-bosses.md`.
 - **Combat foundation** (bundle 1, PR 24, merged, not on the iPhone yet): hero health, lost boss fights that cost nothing, one stat sheet, the order of a hit, and a fight summary. Rules are in `docs/hero.md`, and the choices on the 11 conflicts in `docs/combat-and-life-skills.md`.
 - **Delete all progress** (PR 19, merged, on the iPhone): last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too.
 - **Habit relics, run charge and run history** (PR 18, merged, on the iPhone): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
@@ -146,13 +147,13 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 | Feature | Status | What it is |
 |---|---|---|
 | Item details | Partly built | Left: level requirement, category and where it comes from. |
-| Stats on gear | Being built, paused by the owner | Weapons, armor and accessories get stats, not only power. The first idea named strength, agility, intelligence, luck and crit chance. The hero's sheet now has Power, Focus, Vitality, Precision and Agility. |
-| Seven gear slots | Being built, paused by the owner | Body, arms, head, pants, feet, accessories, and wings or cape, next to the weapon. |
-| Item stat families | Not yet decided | Offense, defense, utility and special. "Stats on gear" comes first. |
-| Named item effects | Not yet decided, overlaps dropped traits | Such as a short shield after a dodge. |
-| Six rarities, and a role for each | Rarities being built, paused by the owner. Roles not yet decided | The owner picked Common, Uncommon, Rare, Legendary, Ancient and Immortal. Needs a save migration. Left: rarity adds effects, not only numbers. |
+| Stats on gear | Being tested | The five stats of the hero's sheet on every kind of gear. |
+| Seven gear slots | Being tested | Head, body, arms, pants, feet, accessory, and wings or cape, next to the weapon. |
+| Item stat families | Partly built, being tested | Gear has Power, Focus, Vitality, Precision and Agility. Left: attack speed, block, resistance and gathering on gear. |
+| Named item effects | Not yet decided | Such as a short shield after a dodge. |
+| Six rarities, and a role for each | Partly built, being tested | Common, Uncommon, Rare, Legendary, Ancient and Immortal. A second stat starts at Rare. Left: effects for the top rarities. |
 | Favorite items stay useful | Partly built | Upgrades exist, but belong to the slot and not to the item. |
-| Looks apart from combat gear | Partly built | The Wardrobe has outfit colors, hair, pets and titles. Left: picking how worn gear looks. |
+| Looks apart from combat gear | Partly built | The Wardrobe has outfit colors, hair, pets and titles. Each item saves its look apart from its power and rarity. Left: picking how worn gear looks. |
 | Drops from ordinary enemies | Not yet decided | Materials and sometimes gear. Only bosses drop loot today. |
 | Elite drops | Not yet decided | Better materials or a focused item. |
 | Boss reward choice | Not yet decided | Pick one of several useful rewards. Today a boss drops one chest. |
@@ -185,7 +186,7 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 | Work that goes on offline | Built | A job runs up to the offline limit. Yields are averages, so bad luck can't block it. |
 | Recipe unlocks | Not yet decided | By level, discovery, rewards or quests. All recipes are open today. |
 | Standard or exceptional quality | Not yet decided | A small bonus or a look, never needed. |
-| Recipe mastery | Not yet decided | Repeats give efficiency, a look or a choice of trait. |
+| Recipe mastery | Not yet decided | Repeats give efficiency or a look. |
 | Batch crafting | Partly built | Refining runs in bulk. Left: crafting several at once. |
 | Favorite recipes | Not yet decided | Pin the ones used most. |
 | Full recipe preview | Partly built | Cost and effect show. Left: odds and quality. |
@@ -318,7 +319,7 @@ Section 14 of the owner's design. **Parked:** the owner answered "yes" on 2027-0
 - Nothing yet. Add notes from playing here.
 
 ## Known problems
-- The glow on a raised epic or legendary sword is cut off at the tip.
+- The glow on a raised legendary or better sword is cut off at the tip.
 - Armor hides new hair in fights.
 - At the largest text size, the button that changes what the hero does breaks words.
 - iOS logs an audio warning at each sound, because sounds start on the main thread. Fix it only if fights stutter on the iPhone.
