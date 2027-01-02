@@ -181,7 +181,7 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 
 ### Task perks (the owner's message of 2027-01-02)
 
-Real tasks give strong perks, and the hero still progresses without them. Details and what to settle are under "Task perks" in [docs/combat-and-life-skills.md](docs/combat-and-life-skills.md). **Decided by the owner on 2027-01-02:** these perks replace the parked task buffs, and habit relics and run charge stay next to them. That settles the design, not when to build it.
+Real tasks give strong perks, and the hero still progresses without them. Details and what to settle are under "Task perks" in [docs/combat-and-life-skills.md](docs/combat-and-life-skills.md). **Decided by the owner on 2027-01-02:** these perks replace the parked task buffs, and habit relics and run charge stay next to them. Being tested as bundle 2, except the milestone rewards.
 
 | Feature | Status | What it is |
 |---|---|---|
@@ -196,11 +196,11 @@ Real tasks give strong perks, and the hero still progresses without them. Detail
 | Claim a perk | Being tested | The player picks one when several are ready. |
 | Perks last for fights | Being tested | A number of fights or activities, never hours. |
 | Saved perk charges | Being tested | Each perk keeps a few charges for a boss. |
-| Milestone rewards | Being tested | Now and then a relic, a look or a talent option. |
+| Milestone rewards | Not yet decided | Now and then a relic, a look or a talent option. |
 
 ### Enemies and bosses (the owner's design of 2027-01-02)
 
-**Decided by the owner on 2027-01-02:** today's four areas stay, and the five acts are story chapters on top of them, and the act stories fit those places. Beating the Act 4 boss opens a story tower for Act 5, while the endless tower stays at level 100. All 17 monsters stay, and The Unfinished King is the one new enemy, as the final boss. That settles the design, not when to build it.
+**Decided by the owner on 2027-01-02:** today's four areas stay, and the five acts are story chapters on top of them, and the act stories fit those places. Beating the Act 4 boss opens a story tower for Act 5, while the endless tower stays at level 100. All 17 monsters stay, and The Unfinished King is the one new enemy, as the final boss. Being tested as bundle 2, except the milestone rewards.
 
 Every enemy, boss phase, counter and drop, with 6 points to settle first, is in [docs/enemies-and-bosses.md](docs/enemies-and-bosses.md). No health task is ever needed to beat an enemy. The boss reward choice, elite drops, fight log and loss hint already have rows above.
 
