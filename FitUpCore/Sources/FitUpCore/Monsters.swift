@@ -93,6 +93,9 @@ public enum EnemyKind: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Magic, fire and breath. Resistance softens these, and armor the rest.
+    public var isMagic: Bool { attack == .breath || attack == .throwing || self == .ghost }
+
     public var flies: Bool { self == .bat || self == .ghost }
     /// Comes in groups now and then. Each one is weaker, so a pack takes as long as a single monster.
     var formsPacks: Bool {

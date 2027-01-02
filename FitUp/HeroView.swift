@@ -64,6 +64,9 @@ struct HeroView: View {
             VStack(spacing: 12) {
                 if let run = hero.expeditionResult { ExpeditionResultCard(run: run) }
                 BattleCard(hero: hero)
+                if let fight = hero.isStuck(level: store.state.level.level) ? hero.fightSummary(level: store.state.level.level) : hero.lastFight {
+                    FightSummaryCard(fight: fight, hint: fight.won ? nil : hero.defeatHint(level: store.state.level.level))
+                }
                 InventoryCard(hero: hero, openInventory: { showingInventory = true }, openChests: { showingChests = true })
                 if hero.wardrobe.pulls > 0 {
                     Button("Use ^[\(hero.wardrobe.pulls) pull](inflect: true)", systemImage: "gift.fill") { showingWardrobe = true }
@@ -75,6 +78,7 @@ struct HeroView: View {
                 if !found.isEmpty { HabitOfferCard(offers: found) }
                 RunCard(hero: hero) { showingHistory = true }
                 ExpeditionCard(hero: hero)
+                StatsCard(stats: hero.stats(level: store.state.level.level))
                 BuildCard(hero: hero) { showingBuilds = true }
                 GearCard(hero: hero) { slot = $0 }
                 if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {
@@ -230,7 +234,7 @@ private struct BattleCard: View {
             let ready = hero.bossReadiness(level: level)
             MeterBar(fraction: ready, color: stuck ? .ember : .accentColor)
             Text(stuck
-                ? "The \(hero.enemy.title) is too strong, \(Int(ready * 100))% ready. Every real task lands a strike, even a glass of water. Send your hero to gather while you wait."
+                ? "The \(hero.enemy.title) is too strong, \(Int(ready * 100))% ready. Your hero falls, rests and tries again, and a lost fight costs nothing. Every real task lands a strike, even a glass of water."
                 : "Boss fight! Your hero can win this one.")
                 .font(.subheadline)
             if hero.inTower {
@@ -251,8 +255,6 @@ private struct BattleCard: View {
             let worn = hero.wardrobe.cosmetic(in: .title)
             if !worn.isStarter { Text(worn.name).font(.subheadline.bold()).foregroundStyle(worn.rarity.color) }
             Label("\(hero.power(level: level)) power", systemImage: "bolt.fill").font(.subheadline.monospacedDigit())
-            Label("\(hero.critChance(level: level))% crit, \(hero.critDamage(level: level))% damage", systemImage: "scope")
-                .font(.subheadline.monospacedDigit())
         }
         .accessibilityElement(children: .combine)
     }

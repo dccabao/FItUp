@@ -1,6 +1,7 @@
 import Foundation
 
-/// What one second of a fight shows. The fight itself runs on averages, so these numbers match it over time.
+/// What one second of a fight shows. Damage on the monster runs on averages, so its numbers match over time.
+/// Hits on the hero in a boss fight are the real ones.
 public struct Blow: Equatable, Sendable {
     /// One for a normal hit, several for a skill.
     public var damage: [Int] = []
@@ -12,8 +13,9 @@ public struct Blow: Equatable, Sendable {
     public var ailment: Int?
     /// The monster strikes back in this second.
     public var monsterAttacks = false
-    /// Nil when the monster misses.
+    /// Nil when the hero dodges. Zero when the shield took all of it.
     public var taken: Int?
+    public var isBlocked = false
     public var healed: Int?
 }
 
@@ -21,8 +23,10 @@ extension Adventure {
     /// Chance out of 100 and extra damage of a critical hit, before any bonus.
     static let baseCrit = 5
     static let baseCritDamage = 50
+    /// Part of the hero's health that a hit on a normal floor takes.
+    static let ordinaryHit = 0.04
 
-    public func critChance(level: Int) -> Int { min(75, Self.baseCrit + bonuses(level: level).crit) }
+    public func critChance(level: Int) -> Int { min(Self.critCap, Self.baseCrit + bonuses(level: level).crit) }
     /// 150 means a critical hit does one and a half times the damage.
     public func critDamage(level: Int) -> Int { max(100, 100 + Self.baseCritDamage + bonuses(level: level).critDamage) }
 
@@ -105,7 +109,7 @@ extension Adventure {
         // Wide skills reach the monsters behind the first one. Bosses stand alone.
         let pack = boss ? 1 : 1 + 0.4 * max(0, 1 + Double(all.area) / 100)
         let total = round(level: level, boss: boss, bonuses: all).reduce(0.0) { sum, beat in
-            let chance = Double(min(75, Self.baseCrit + all.crit + beat.crit)) / 100
+            let chance = Double(min(Self.critCap, Self.baseCrit + all.crit + beat.crit)) / 100
             let extra = Double(max(0, Self.baseCritDamage + all.critDamage + beat.critDamage)) / 100
             return sum + beat.strength * (1 + chance * extra) * (beat.hitsPack ? pack : 1) + beat.ailment
         }
@@ -121,27 +125,42 @@ extension Adventure {
     public func blow(second: Int, level: Int, tapped: Skill? = nil) -> Blow {
         func luck(_ key: String) -> Double { roll("blow.\(second).\(key)") }
         let all = bonuses(level: level)
-        var beat = round(level: level, boss: isBossFight, bonuses: all)[second % Self.roundSeconds]
+        // In a boss fight the picture shows the seconds that the summary counts.
+        let boss = isBossFight ? bossSecond(second, level: level) : nil
+        if isBossFight, boss == nil { return Blow() }
+        var beat = round(level: level, boss: isBossFight, bonuses: all)[(boss?.index ?? second) % Self.roundSeconds]
         if let tapped, beat.skill != tapped {
             (beat.skill, beat.hits, beat.strength) = (tapped, tapped.hits, tapped.strength * max(0.1, 1 + Double(all.skill) / 100))
             beat.hitsPack = tapped.effect.hitsPack || mods(of: tapped).contains(.wide)
         }
         var blow = Blow()
-        // A plain hit shows about a tenth of the hero's power, so the numbers stay small. Only the picture uses them.
-        let base = Double(power(level: level, bonuses: all)) / 10
+        // A plain hit shows about a tenth of the hero's power, so the numbers stay small.
+        let base = Double(power(level: level, bonuses: all)) / 10 * (boss == nil ? 1 : max(0, 1 + Double(all.boss) / 100))
         blow.skill = beat.skill
         blow.hitsPack = beat.hitsPack
 
-        blow.isCritical = luck("crit") * 100 < Double(min(75, Self.baseCrit + all.crit + beat.crit))
+        blow.isCritical = boss?.now.isCritical ?? (luck("crit") * 100 < Double(min(Self.critCap, Self.baseCrit + all.crit + beat.crit)))
         let critical = 1 + Double(max(0, Self.baseCritDamage + all.critDamage + beat.critDamage)) / 100
         let strength = base * beat.strength * (blow.isCritical ? critical : 1)
         // Skills land several hits that stack up.
         blow.damage = (0..<beat.hits).map { max(1, Int((strength / Double(beat.hits) * (0.85 + 0.3 * luck("hit.\($0)"))).rounded())) }
         if beat.ailment > 0 { blow.ailment = max(1, Int((base * beat.ailment * (0.85 + 0.3 * luck("ailment"))).rounded())) }
-        if blow.skill?.effect == .aura { blow.healed = max(1, Int((base * 0.4 * (0.85 + 0.3 * luck("heal"))).rounded())) }
-        if second % 4 == 3, blow.skill == nil {
+
+        var hit = boss?.now.hit
+        if let boss {
+            if boss.now.healed >= 0.5 { blow.healed = Int(boss.now.healed.rounded()) }
+        } else if second % 4 == 3, blow.skill == nil {
+            // Ordinary monsters hit softly, and the hero recovers between two hits. Only a boss can beat it.
+            let guarded = defense(level: level, bonuses: all)
+            var (shield, health) = (0.0, guarded.health)
+            hit = guarded.take(
+                guarded.usualHealth * Self.ordinaryHit * (0.85 + 0.3 * luck("taken")), dodges: luck("miss") >= guarded.hitChance(boss: false),
+                blocks: luck("block") < guarded.block, isMagic: enemy.isMagic, shield: &shield, health: &health)
+        }
+        if let hit {
             blow.monsterAttacks = true
-            if luck("miss") >= 0.25 { blow.taken = max(1, Int((base * 0.15 * (0.85 + 0.3 * luck("taken"))).rounded())) }
+            blow.isBlocked = hit.blocked > 0
+            if hit.dodged == 0 { blow.taken = hit.taken > 0 ? max(1, Int(hit.taken.rounded())) : 0 }
         }
         return blow
     }
@@ -169,6 +188,10 @@ public enum NumberArt {
         "6": Sprite(".##.\n#...\n###.\n#..#\n#..#\n.##."), "7": Sprite("####\n...#\n..#.\n..#.\n.#..\n.#.."),
         "8": Sprite(".##.\n#..#\n.##.\n#..#\n#..#\n.##."), "9": Sprite(".##.\n#..#\n#..#\n.###\n...#\n.##."),
         "K": Sprite("#..#\n#.#.\n##..\n##..\n#.#.\n#..#"), "M": Sprite("#...#\n##.##\n#.#.#\n#...#\n#...#\n#...#"),
+        "B": Sprite("###.\n#..#\n###.\n#..#\n#..#\n###."), "L": Sprite("#..\n#..\n#..\n#..\n#..\n###"),
+        "O": Sprite(".##.\n#..#\n#..#\n#..#\n#..#\n.##."), "C": Sprite(".##\n#..\n#..\n#..\n#..\n.##"),
+        "D": Sprite("###.\n#..#\n#..#\n#..#\n#..#\n###."), "G": Sprite(".###\n#...\n#.##\n#..#\n#..#\n.###"),
+        "E": Sprite("###\n#..\n##.\n#..\n#..\n###"),
         "I": Sprite("#\n#\n#\n#\n#\n#"), "S": Sprite(".###\n#...\n.##.\n...#\n...#\n###."),
     ]
 

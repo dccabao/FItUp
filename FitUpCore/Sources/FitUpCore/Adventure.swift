@@ -65,7 +65,7 @@ public struct Adventure: Codable, Equatable, Sendable {
     static let secondsPerIdleXP = 1800.0
     /// Time away that counts at most.
     public static let awayLimit: TimeInterval = 12 * 3600
-    /// A boss has to fall within this many seconds. Strikes from real tasks add to it.
+    /// A hero without any defense stands this long against a boss. Defense adds to it, and strikes from real tasks do too.
     static let bossSeconds = 30.0
     static let strikeSecondsPerXP = 3.0
     static let gatherPerHour = 25.0
@@ -136,6 +136,8 @@ public struct Adventure: Codable, Equatable, Sendable {
     /// When each skill can be tapped again.
     var taps: [String: Date] = [:]
     public internal(set) var lastSeen: Date
+    /// The last boss that fell. Optional, so older saves still load.
+    public internal(set) var lastFight: FightSummary?
     /// Looks from pulls.
     public internal(set) var wardrobe = Wardrobe()
 
@@ -191,6 +193,7 @@ public struct Adventure: Codable, Equatable, Sendable {
         trailToday = try c.decodeIfPresent(Int.self, forKey: .trailToday) ?? 0
         shelves = try c.decodeIfPresent([String: BuildShelf].self, forKey: .shelves) ?? [:]
         taps = try c.decodeIfPresent([String: Date].self, forKey: .taps) ?? [:]
+        lastFight = try? c.decodeIfPresent(FightSummary.self, forKey: .lastFight)
         days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
         wardrobe = try c.decodeIfPresent(Wardrobe.self, forKey: .wardrobe) ?? Wardrobe()
     }
@@ -258,15 +261,15 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     /// Strike seconds still missing to beat this boss. Zero when the hero can win.
     func chargeMissing(level: Int) -> Double {
-        isBossFight ? max(0, bossTime(level: level) - Self.bossSeconds - charge) : 0
+        isBossFight ? max(0, bossTime(level: level) - bossFight(level: level).survival - charge) : 0
     }
 
-    /// True when the boss is too strong for now. Real tasks, levels and gear fix that.
+    /// True when the hero falls before the boss does. A lost fight costs nothing. Real tasks, levels, gear and defense fix it.
     public func isStuck(level: Int) -> Bool { chargeMissing(level: level) > 0 }
 
     /// How close the saved strikes are to beating this boss, from 0 to 1.
     public func bossReadiness(level: Int) -> Double {
-        min(1, (Self.bossSeconds + charge) / bossTime(level: level))
+        min(1, (bossFight(level: level).survival + charge) / bossTime(level: level))
     }
 
     // MARK: Time
@@ -301,9 +304,12 @@ public struct Adventure: Codable, Equatable, Sendable {
         var left = seconds
         while left > 0 {
             let needed: Double
+            var boss: (fight: BossFight, time: Double)?
             if isBossFloor {
-                if isStuck(level: level) { break }
-                needed = min(bossTime(level: level), Self.bossSeconds)
+                let (fight, time) = (bossFight(level: level), bossTime(level: level))
+                guard time - fight.survival <= charge else { break }
+                needed = min(time, fight.survival)
+                boss = (fight, time)
             } else {
                 let each = max(3, enemyHealth / damage(level: level))
                 let toughness = (0..<Self.enemiesPerFloor).reduce(0) { $0 + enemy(number: $1).toughness(against: heroClass) }
@@ -315,8 +321,9 @@ public struct Adventure: Codable, Equatable, Sendable {
                 break
             }
             left -= toGo
-            if isBossFloor {
-                charge -= max(0, bossTime(level: level) - Self.bossSeconds)
+            if let boss {
+                lastFight = summary(of: boss.fight, time: boss.time, level: level)
+                charge -= max(0, boss.time - needed)
                 beaten[enemy.rawValue, default: 0] += 1
                 if inFinalFight { return events + [beatFinalBoss(level: level, secondsLeft: left)] }
                 events.append(.bossBeaten(floor: floor, loot: dropBossLoot(
@@ -616,6 +623,8 @@ extension GameState {
     public func adventure(at now: Date, level: Int) -> Adventure? {
         guard var hero = adventure else { return nil }
         _ = hero.advance(min(max(0, now.timeIntervalSince(hero.lastSeen)), Adventure.awayLimit), level: level)
+        // Ties the seconds of a boss fight to the clock.
+        hero.lastSeen = now
         return hero
     }
 }

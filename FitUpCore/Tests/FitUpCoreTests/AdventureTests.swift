@@ -192,7 +192,8 @@ private extension GameState {
         floors.append(s.adventure!.towerFloor)
     }
     print("tower", floors[0], floors[6], floors[29], floors[89], "power", s.adventure!.power(level: s.level.level))
-    #expect(floors[0] < 35 && floors[89] > floors[29])
+    // Armor and resistance count since the hero has health, so strong gear starts a few floors higher.
+    #expect(floors[0] < 45 && floors[89] > floors[29])
 }
 
 @Test func criticalHitsMatchTheirChance() {
