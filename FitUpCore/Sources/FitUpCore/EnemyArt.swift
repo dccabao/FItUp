@@ -184,14 +184,141 @@ public enum EnemyArt {
 /// What the hero works on while gathering.
 public enum JobArt {
     public static func image(_ job: LifeSkill) -> PixelImage {
-        let sprite = job == .logging ? tree : rock
+        let sprite = sprite(job)
         var image = PixelImage(width: sprite.width, height: sprite.height)
         image.draw(sprite, x: 0, y: 0, colors: [
             "k": 0x1B1830, "a": 0x3F9A52, "b": 0x2A6E45, "c": 0x7FCB6A, "n": 0x8A5A35, "N": 0x5E3B24,
             "g": 0x8B8FA3, "G": 0x5D6077, "l": 0xB9BDCE, "o": 0x6CD0FF, "O": 0x2F8AC4,
+            "h": 0xC98A55, "H": 0x96602F, "f": 0xFF9A3D, "F": 0xFFE07A, "w": 0xF2E9D8, "W": 0xCFC0A4, "p": 0xE07BB0,
         ])
         return image
     }
+
+    static func sprite(_ job: LifeSkill) -> Sprite {
+        switch job {
+        case .logging: tree
+        case .mining: rock
+        case .fishing: pond
+        case .harvesting: bush
+        case .skinning: hideRack
+        case .smelting: furnace
+        case .woodworking: sawhorse
+        case .leatherworking: tanningFrame
+        case .weaving: loom
+        case .weaponsmithing, .armoring, .jewelcrafting, .cooking, .alchemy: furnace
+        }
+    }
+
+    static let pond = Sprite("""
+    ..kkkkkkkkkkkkkkkkkkkk..
+    .koooooOOOOOOoooooOOOOk.
+    kOOOwwOOOOOOOOOOwwwOOOOk
+    kOOOOOOOwwwOOOOOOOOOOOOk
+    .kOOOOOOOOOOOOOwwOOOOOk.
+    ..kkkkkkkkkkkkkkkkkkkk..
+    """)
+
+    static let bush = Sprite("""
+    .......kkkk......kkk....
+    ......kaaaakk...kpFpk...
+    ...kkkaccaaaakkkkppkk...
+    ..kpFpkaaapppaaaakakk...
+    ..kkppkaaapFpaaaaaaabk..
+    .kaakkaaaapppaaccaaabbk.
+    kaaaaaaaaaaaaaaaaaaaabbk
+    kaaccaaappaaaaaaapppabbk
+    kaaaaaapFpaaaccaapFpbbbk
+    kbaaaaaappaaaaaaapppbbbk
+    .kbbaaaaaaaaaaabbbbbbbk.
+    ..kkbbbbbbbbbbbbbbbbkk..
+    ....kkkkkkkkkkkkkkkk....
+    """)
+
+    static let hideRack = Sprite("""
+    .kkkkkkkkkkkkkkkkkkkkk..
+    knnnnnnnnnnnnnnnnnnnnnk.
+    .kkkkkhkkkkkkkkkkhkkkk..
+    ..kNkkhhhhhhhhhhhhkkNk..
+    ..knkhhhhHhhhhhhhhhknk..
+    ..knkhhhhhhhhhhHhhhknk..
+    ..kNk.khhhhhhhhhhk.kNk..
+    ..knk.khhHhhhhhhhk.knk..
+    ..knk.khhhhhhhhHhk.knk..
+    ..kNkkhhhhhhhhhhhhkkNk..
+    ..knkhhhhhHHhhhhhhhknk..
+    ..knkkhhkkkkkkkkhhkknk..
+    ..kNk.kk........kk.kNk..
+    ..knk..............knk..
+    .kknkk............kknkk.
+    .kkkkk............kkkkk.
+    """)
+
+    static let furnace = Sprite("""
+    .......kkkkk............
+    .......kgGGk............
+    .......kgGGk............
+    .....kkkgGGkkkkk........
+    ...kkgggggggGGGGkk......
+    ..kggllgggggggGGGGk.....
+    .kggkkkkkkkkkkkkGGGk....
+    .kgkkfffFFFFfffkkGGk....
+    kggkffFFFFFFFFffkGGGk...
+    kggkfFFFFwwFFFFfkGGGk...
+    kggkffFFFwwFFFffkGGGk...
+    kGGkkkkkkkkkkkkkkGGGk...
+    kGGGGggGGGGGggGGGGGGk...
+    kkkkkkkkkkkkkkkkkkkkk...
+    """)
+
+    static let sawhorse = Sprite("""
+    .kkkkkkkkkkkkkkkkkkkkkk.
+    kFhhhhhhhhhhhhhhhhhhhhFk
+    khhHHHhhhhhHHHHhhhhhHhhk
+    kFHhhhhhhhhhhhhhhhHHhhFk
+    .kkkkkkkkkkkkkkkkkkkkkk.
+    ....knNk........knNk....
+    ...knNknk......knNknk...
+    ...knk.knk....knk.knk...
+    ..knNk..knk..knNk..knk..
+    ..knk...kNk..knk...kNk..
+    .knNk....knkknNk....knk.
+    .kkk.....kkkkkk.....kkk.
+    """)
+
+    static let tanningFrame = Sprite("""
+    .kkkkkkkkkkkkkkkkkkkk...
+    knnnnnnnnnnnnnnnnnnnnk..
+    knkkwkkkwkkkkwkkkwkknk..
+    kNk.khhhhhhhhhhhhk.kNk..
+    knkwhhhHHhhhhhhhhhwknk..
+    knk.khhhhhhhhhHHhk.knk..
+    kNkwhhhhhhhhhhhhhhwkNk..
+    knk.khhhHhhhhhhhhk.knk..
+    knkwhhhhhhhhhHhhhhwknk..
+    kNkkwkkkwkkkkwkkkwkkNk..
+    knnnnnnnnnnnnnnnnnnnnk..
+    .kkkkkkkkkkkkkkkkkkkk...
+    ..knk............knk....
+    ..kkk............kkk....
+    """)
+
+    static let loom = Sprite("""
+    .kkkkkkkkkkkkkkkkkkkkk..
+    knnnnnnnnnnnnnnnnnnnnnk.
+    .knkwkwkwkwkwkwkwkwknk..
+    .kNkwkwkwkwkwkwkwkwkNk..
+    .knkwkwkwkwkwkwkwkwknk..
+    .knnnnnnnnnnnnnnnnnnnk..
+    .knkppppwwwwppppwwwknk..
+    .kNkwwwwppppwwwwpppkNk..
+    .knkooooooooooooooookk..
+    .knkwwwwppppwwwwpppknk..
+    .kNkppppwwwwppppwwwkNk..
+    knnnnnnnnnnnnnnnnnnnnnk.
+    .kkkkkkkkkkkkkkkkkkkkk..
+    .knk...............knk..
+    .kkk...............kkk..
+    """)
 
     static let tree = Sprite("""
     .........kkkkkk.........
@@ -242,7 +369,7 @@ public enum JobArt {
 
 extension JobArt {
     public static func size(_ job: LifeSkill) -> (width: Double, height: Double) {
-        let sprite = job == .logging ? tree : rock
+        let sprite = sprite(job)
         return (Double(sprite.width), Double(sprite.height))
     }
 }

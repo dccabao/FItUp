@@ -49,9 +49,9 @@ final class SoundPlayer {
     }
 
     /// Sounds of the Hero tab, which have their own volume. `always` is for rare moments that must not be skipped.
-    func playFight(_ name: String, volume: Float, always: Bool = false) {
+    func playFight(_ name: String, volume: Float, always: Bool = false, overPause: Bool = false) {
         let setting = Float(UserDefaults.standard.object(forKey: Self.fightVolumeKey) as? Double ?? Self.fightVolumeDefault)
-        guard isOn, !isFightPaused, setting > 0, always || fightPlayers.values.count(where: \.isPlaying) < Self.fightVoices else { return }
+        guard isOn, overPause || !isFightPaused, setting > 0, always || fightPlayers.values.count(where: \.isPlaying) < Self.fightVoices else { return }
         start(name, volume: volume * setting, in: &fightPlayers)
     }
 

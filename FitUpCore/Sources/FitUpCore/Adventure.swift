@@ -1,14 +1,9 @@
 import Foundation
 
-public enum LifeSkill: String, CaseIterable, Codable, Identifiable, Sendable {
-    case logging, mining
-    public var id: Self { self }
-    public var title: String { rawValue.capitalized }
-}
-
 /// What the hero does by itself right now.
 public enum Activity: String, CaseIterable, Codable, Identifiable, Sendable {
-    case fighting, logging, mining
+    case fighting, logging, mining, fishing, harvesting, skinning
+    case smelting, woodworking, leatherworking, weaving
     /// The endless tower, open from the endgame level.
     case tower
     public var id: Self { self }
@@ -57,7 +52,7 @@ public enum AdventureEvent: Equatable, Sendable {
 public struct Adventure: Codable, Equatable, Sendable {
     public static let bossEvery = 5
     public static let enemiesPerFloor = 20
-    public static let bagLimit = 30
+    public static let bagLimit = 60
     public static let stepsPerChest = 1000
     /// Steps past this give nothing more, so there is no reason to overdo it.
     public static let chestsPerDay = 5
@@ -91,6 +86,10 @@ public struct Adventure: Codable, Equatable, Sendable {
     /// Seconds of extra boss damage saved up from real tasks.
     public internal(set) var charge = 0.0
     public internal(set) var bag: [Item] = []
+    /// Loot the player hasn't opened yet.
+    var chests: [Item] = []
+    /// Items that can't be salvaged, by id.
+    var locked: Set<Int> = []
     var equipped: [String: Int] = [:]
     var upgrades: [String: Int] = [:]
     public internal(set) var wood = 0.0
@@ -107,6 +106,16 @@ public struct Adventure: Codable, Equatable, Sendable {
     var stars: [String: Int] = [:]
     /// How many of each monster were beaten, by its raw value.
     var beaten: [String: Int] = [:]
+    /// Everything but wood and ore.
+    var materials: [String: Double] = [:]
+    var brews: [ActiveBrew] = []
+    var gems: [String: SetGem] = [:]
+    /// Trail chests of the current day.
+    var trailToday = 0
+    /// Saved builds of each class.
+    var shelves: [String: BuildShelf] = [:]
+    /// When each skill can be tapped again.
+    var taps: [String: Date] = [:]
     public internal(set) var lastSeen: Date
     /// Looks from pulls.
     public internal(set) var wardrobe = Wardrobe()
@@ -142,11 +151,19 @@ public struct Adventure: Codable, Equatable, Sendable {
         essence = try c.decodeIfPresent(Int.self, forKey: .essence) ?? 0
         activity = try c.decodeIfPresent(Activity.self, forKey: .activity) ?? .fighting
         gathered = try c.decodeIfPresent([String: Double].self, forKey: .gathered) ?? [:]
-        lastItem = try c.decodeIfPresent(Int.self, forKey: .lastItem) ?? bag.map(\.id).max() ?? 0
+        lastItem = try c.decodeIfPresent(Int.self, forKey: .lastItem) ?? (bag + chests).map(\.id).max() ?? 0
         towerFloor = try c.decodeIfPresent(Int.self, forKey: .towerFloor) ?? 1
         towerProgress = try c.decodeIfPresent(Double.self, forKey: .towerProgress) ?? 0
         stars = try c.decodeIfPresent([String: Int].self, forKey: .stars) ?? [:]
         beaten = try c.decodeIfPresent([String: Int].self, forKey: .beaten) ?? [:]
+        chests = try c.decodeIfPresent([Item].self, forKey: .chests) ?? []
+        locked = try c.decodeIfPresent(Set<Int>.self, forKey: .locked) ?? []
+        materials = try c.decodeIfPresent([String: Double].self, forKey: .materials) ?? [:]
+        brews = try c.decodeIfPresent([ActiveBrew].self, forKey: .brews) ?? []
+        gems = try c.decodeIfPresent([String: SetGem].self, forKey: .gems) ?? [:]
+        trailToday = try c.decodeIfPresent(Int.self, forKey: .trailToday) ?? 0
+        shelves = try c.decodeIfPresent([String: BuildShelf].self, forKey: .shelves) ?? [:]
+        taps = try c.decodeIfPresent([String: Date].self, forKey: .taps) ?? [:]
         days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
         wardrobe = try c.decodeIfPresent(Wardrobe.self, forKey: .wardrobe) ?? Wardrobe()
     }
@@ -176,8 +193,7 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     /// Nil until it is chosen at the class change level.
     public func specialization(level: Int) -> Specialization? {
-        guard level >= HeroClass.specLevel, let index = specs[heroClass.rawValue] else { return nil }
-        return heroClass.specializations[index]
+        specIndex(level: level).map { heroClass.specializations[$0] }
     }
 
     public func title(level: Int) -> String {
@@ -187,7 +203,9 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     func bonuses(level: Int) -> Bonuses {
         var total = boosts.map(\.bonuses).reduce(heroClass.bonuses + starBonuses, +)
-        total = heroClass.unlockedSkills(level: level).map(\.bonuses).reduce(total, +)
+        total = total + passiveBonuses(level: level)
+        for brew in brews { total = total + brew.brew.bonuses }
+        for gem in gems.values { total = total + gem.bonuses }
         total = ItemSlot.allCases.compactMap { item(in: $0)?.bonuses }.reduce(total, +)
         if let spec = specialization(level: level) {
             total = total + spec.bonuses
@@ -197,16 +215,18 @@ public struct Adventure: Codable, Equatable, Sendable {
         return total
     }
 
-    public func power(level: Int) -> Int {
+    public func power(level: Int) -> Int { power(level: level, bonuses: bonuses(level: level)) }
+
+    func power(level: Int, bonuses: Bonuses) -> Int {
         let gear = ItemSlot.allCases.reduce(0) { $0 + (item(in: $1)?.power ?? 0) + 2 * upgradeLevel($1) }
-        return (8 + 4 * level + gear) * (100 + bonuses(level: level).power) / 100
+        return (8 + 4 * level + gear) * max(10, 100 + bonuses.power) / 100
     }
 
     private var enemyHealth: Double { 20 * pow(1.15, Double(floor - 1)) }
 
     /// Seconds the hero needs for this boss.
     func bossTime(level: Int) -> Double {
-        (inTower ? towerHealth : 10 * enemyHealth) * enemy.toughness(against: heroClass) / (damage(level: level) * (1 + Double(bonuses(level: level).boss) / 100))
+        (inTower ? towerHealth : 10 * enemyHealth) * enemy.toughness(against: heroClass) / bossDamage(level: level)
     }
 
     /// Strike seconds still missing to beat this boss. Zero when the hero can win.
@@ -225,9 +245,25 @@ public struct Adventure: Codable, Equatable, Sendable {
     // MARK: Time
 
     mutating func advance(_ seconds: Double, level: Int) -> [AdventureEvent] {
-        if let skill = activity.skill {
-            gather(skill, seconds, level: level)
-            return []
+        var events: [AdventureEvent] = []
+        var left = seconds
+        // Meals and potions run out in the middle, so each stretch uses what was active in it.
+        while left > 0 {
+            let part = min(left, steadySeconds)
+            events += advanceSteadily(part, level: level)
+            wearOff(part)
+            left -= part
+        }
+        return events
+    }
+
+    private mutating func advanceSteadily(_ seconds: Double, level: Int) -> [AdventureEvent] {
+        var seconds = seconds
+        if let job = activity.skill {
+            seconds = work(job, seconds, level: level)
+            guard seconds > 0 || job.source.map({ amount($0) < 0.001 }) == true else { return [] }
+            // Nothing left to refine, so back to the fight.
+            activity = .fighting
         }
         if inTower { return climb(seconds, level: level) }
         var events: [AdventureEvent] = []
@@ -263,18 +299,6 @@ public struct Adventure: Codable, Equatable, Sendable {
         return events
     }
 
-    private mutating func gather(_ job: LifeSkill, _ seconds: Double, level: Int) {
-        let percent = 100 + bonuses(level: level).gather + 2 * (skill(job).level - 1)
-        let amount = seconds / 3600 * Self.gatherPerHour * Double(percent) / 100
-        gathered[job.rawValue, default: 0] += amount
-        switch job {
-        case .logging: wood += amount
-        case .mining: ore += amount
-        }
-    }
-
-    public func skill(_ skill: LifeSkill) -> SkillLevel { SkillLevel(gathered: gathered[skill.rawValue] ?? 0) }
-
     mutating func startRun(week: DayKey) {
         self.week = week
         floor = 1
@@ -296,30 +320,43 @@ public struct Adventure: Codable, Equatable, Sendable {
         // Empty slots fill first, so a new hero gets a full outfit quickly.
         // Wings only come from dragons.
         let wingless = ItemSlot.allCases.filter { $0 != .wings }
-        let empty = enemy.isDragon && item(in: .wings) == nil ? [.wings] : wingless.filter { item(in: $0) == nil }
+        func isEmpty(_ slot: ItemSlot) -> Bool { item(in: slot) == nil && !chests.contains { $0.slot == slot } }
+        let empty = enemy.isDragon && isEmpty(.wings) ? [.wings] : wingless.filter(isEmpty)
         // Each area's boss often carries the same kind of item.
         let usual = roll("usual.\(number)") < 0.5 ? [enemy.isDragon ? .wings : area.bossLoot] : enemy.isDragon ? ItemSlot.allCases : wingless
         let pool = empty.isEmpty ? usual : empty
         let slot = pool[Int(roll("slot.\(number)") * Double(pool.count))]
         let loot = Item(id: number, slot: slot, rarity: max(.pick(roll("rarity.\(number)"), luck: luck), atLeast), floor: floor)
-        add(loot)
+        lastItem = number
+        chests.append(loot)
         return loot
     }
 
     mutating func add(_ item: Item) {
-        lastItem = item.id
+        lastItem = max(lastItem, item.id)
         bag.append(item)
         if self.item(in: item.slot) == nil { equipped[item.slot.rawValue] = item.id }
-        if bag.count > Self.bagLimit, let weakest = bag.filter({ !isEquipped($0) }).min(by: { $0.power < $1.power }) {
-            salvage(weakest)
-        }
     }
 
     mutating func salvage(_ item: Item) {
-        guard !isEquipped(item), let index = bag.firstIndex(of: item) else { return }
+        guard !isEquipped(item), !isLocked(item), let index = bag.firstIndex(of: item) else { return }
         bag.remove(at: index)
         wood += Double(item.salvage)
         ore += Double(item.salvage)
+    }
+
+    public func isLocked(_ item: Item) -> Bool { locked.contains(item.id) }
+
+    /// Unopened chests wait here for as long as the player likes. A full bag only stops the opening.
+    public var chestCount: Int { chests.count }
+    public var bagRoom: Int { max(0, Self.bagLimit - bag.count) }
+
+    /// Oldest first, up to the room in the bag.
+    mutating func openChests(_ count: Int) -> [Item] {
+        let opened = Array(chests.prefix(min(count, bagRoom)))
+        chests.removeFirst(opened.count)
+        for item in opened { add(item) }
+        return opened
     }
 
     public struct Cost: Equatable, Sendable {
@@ -404,6 +441,17 @@ extension GameState {
     }
 
     public mutating func salvage(_ item: Item) { adventure?.salvage(item) }
+
+    /// Salvages several at once. Worn and locked ones stay.
+    public mutating func salvage(_ items: [Item]) { for item in items { adventure?.salvage(item) } }
+
+    public mutating func toggleLock(_ item: Item) {
+        guard let hero = adventure, hero.bag.contains(item) else { return }
+        if hero.isLocked(item) { adventure?.locked.remove(item.id) } else { adventure?.locked.insert(item.id) }
+    }
+
+    /// Opens the oldest chests and returns what was inside. Stops when the bag is full.
+    public mutating func openChests(_ count: Int = 1) -> [Item] { adventure?.openChests(count) ?? [] }
     public mutating func send(to activity: Activity) {
         guard activity != .tower || isEndgame else { return }
         adventure?.activity = activity
@@ -532,6 +580,7 @@ extension GameState {
             from = max(from, monday)
         }
         let seconds = min(max(0, now.timeIntervalSince(from)), Adventure.awayLimit)
+        hero.trailToday = hero.trailChests(on: today)
         // Also covers a clock that was set back.
         hero.lastSeen = now
         if seconds > 0 {

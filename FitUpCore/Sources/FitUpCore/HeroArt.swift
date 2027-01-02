@@ -111,7 +111,10 @@ public enum HeroArt {
             layer.draw(sprite, x: p.hand.x - gripX, y: p.hand.y - gripY + low, colors: colors)
         }
         if let job {
-            hold(tools[job]!, weaponColors(.common), in: &image)
+            var tool = tools[job]!
+            // A cast line goes into the water, which the scene draws.
+            if job == .fishing, p.weapon == .right { tool.sprite = tool.sprite.without("l") }
+            hold(tool, weaponColors(.common), in: &image)
         } else {
             wear(.weapon) { layer, rarity in
                 hold((rarity >= .epic ? grandWeapons : weapons)[look.heroClass]!, weaponColors(rarity), in: &layer)
@@ -457,11 +460,11 @@ public enum HeroArt {
     .kaaaabk.
     .kaaaabk.
     kaaaaabk.
-    kaabaabk.
-    kaabaabk.
-    kabbaabk.
-    kabkabbk.
-    .kk.kkk..
+    kaaaabbk.
+    kaaaaabk.
+    kabaaabk.
+    kabaabbk.
+    .kkkkkk..
     """)
 
     private static let longCape = Sprite("""
@@ -570,7 +573,7 @@ public enum HeroArt {
     private static let wings = [featherWing, featherWing, batWing, grandWing, grandWing]
 
     private struct WeaponArt: Sendable {
-        let sprite: Sprite
+        var sprite: Sprite
         let gripX: Int, gripY: Int
         var rest = 0
     }
@@ -813,11 +816,207 @@ public enum HeroArt {
         ....knk....
         ....kkk....
         """), gripX: 5, gripY: 9),
+        .fishing: WeaponArt(sprite: Sprite("""
+        .......kkk
+        ......knnk
+        .....knkkl
+        ....knk..l
+        ....knk..l
+        ...knk...l
+        ...kNk...l
+        ..knk....l
+        ..knk....l
+        .kgGk.....
+        .kNk......
+        .knk......
+        .kkk......
+        """), gripX: 2, gripY: 10),
+        .harvesting: WeaponArt(sprite: Sprite("""
+        ..kkkkk...
+        .kgglllk..
+        kgGkkkglk.
+        kGk...kgk.
+        kk....kgk.
+        .....kGk..
+        ....kkk...
+        ....knk...
+        ....kNk...
+        ....knk...
+        ....kkk...
+        """), gripX: 5, gripY: 8),
+        .skinning: WeaponArt(sprite: Sprite("""
+        ....k..
+        ...klk.
+        ..kglk.
+        ..kglk.
+        ..kggk.
+        ..kGgk.
+        .kkkkkk
+        ..knnk.
+        ..kNNk.
+        ..knnk.
+        ..kkkk.
+        """), gripX: 3, gripY: 8),
+        .smelting: hammer, .woodworking: WeaponArt(sprite: Sprite("""
+        ...kkk
+        ..klgk
+        ..kgk.
+        ..klgk
+        ..kgk.
+        ..klgk
+        ..kgk.
+        ..klgk
+        .kkkkk
+        .knnnk
+        .knkNk
+        .knnnk
+        .kkkkk
+        """), gripX: 3, gripY: 10),
+        .leatherworking: hammer, .weaving: WeaponArt(sprite: Sprite("""
+        ..kkk..
+        .knnnk.
+        kkkkkkk
+        .klllk.
+        .kgggk.
+        .klllk.
+        .kgggk.
+        kkkkkkk
+        .knNnk.
+        ..kkk..
+        """), gripX: 3, gripY: 8),
     ]
+
+    // MARK: Items on their own
+
+    /// An item as it looks on the hero, trimmed to a square with room for the glow. `glow` runs from 0 to 3, as on the hero.
+    public static func icon(_ slot: ItemSlot, _ rarity: Rarity, _ heroClass: HeroClass, glow: Int = 0) -> PixelImage {
+        let cloth = clothColors(heroClass).merging(armor(rarity)) { $1 }
+        let (sprite, colors): (Sprite, [Character: UInt32]) = switch slot {
+        case .weapon: ((rarity >= .epic ? grandWeapons : weapons)[heroClass]!.sprite, weaponColors(rarity))
+        case .helmet: (helmets[rarity.rawValue], cloth)
+        case .chest: (chests[rarity.rawValue], cloth)
+        case .gloves: (glove, cloth)
+        case .boots: (boot, cloth)
+        case .cape: (capes[rarity.rawValue], cloth)
+        case .wings: (wings[rarity.rawValue], cloth)
+        }
+        let pair = slot == .wings
+        let wide = pair ? sprite.width * 2 + 1 : sprite.width
+        let side = max(wide, sprite.height) + 4
+        var image = PixelImage(width: side, height: side)
+        let (x, y) = ((side - wide) / 2, (side - sprite.height) / 2)
+        // The simplest chest pieces only make sense over the shirt.
+        if slot == .chest { image.draw(torso, x: x + 1, y: y, colors: cloth) }
+        image.draw(sprite, x: x, y: y, colors: colors)
+        if pair { image.draw(sprite.mirrored, x: x + sprite.width + 1, y: y, colors: colors) }
+        if glow > 0 {
+            let color = glowColor(rarity)
+            image.fillEmpty(image.ring(), color | (glow == 1 ? 0x80 : 0x20) << 24)
+            if glow >= 2 { image.fillEmpty(image.ring(), color | (glow == 3 ? 0x60 : 0xA8) << 24) }
+        }
+        return image
+    }
+
+    private static let glove = Sprite("""
+    ...kk.kk....
+    ..kcakcakk..
+    ..kcakcakak.
+    ..kcakcakakk
+    .kkcaaaaakak
+    kckcaaaaakak
+    kcakaaaaaaak
+    .kcaaaaaaabk
+    ..kcaaaaabk.
+    ...kaaaabk..
+    ..kllllllbk.
+    ..kcaaaabbk.
+    ..kkkkkkkkk.
+    """)
+
+    private static let boot = Sprite("""
+    .kkkkkkk....
+    .kllllbk....
+    .kcaaabk....
+    .kcaaabk....
+    .kcaaabk....
+    .kcaaabk....
+    .kcaaabkkk..
+    .kcaaaaaaakk
+    kccaaaaaaaak
+    kcaaaaaaaabk
+    kbbbbbbbbbbk
+    kkkkkkkkkkkk
+    """)
+
+    /// A loot chest, closed or open.
+    public static func chest(open: Bool) -> PixelImage {
+        let sprite = open ? openChest : closedChest
+        var image = PixelImage(width: sprite.width, height: sprite.height)
+        image.draw(sprite, x: 0, y: 0, colors: [
+            "k": ink, "n": 0xA9683A, "N": 0x74432A, "h": 0xD08F55, "g": 0xF0B030, "G": 0xB9741C, "l": 0xFFF1A8, "d": 0x3A2233, "w": 0xFFFFFF,
+        ])
+        return image
+    }
+
+    private static let closedChest = Sprite("""
+    ......................
+    ......................
+    ......................
+    ......................
+    ...kkkkkkkkkkkkkkkk...
+    ..kghhhhhhhhhhhhhhgk..
+    .kgghnnnnnnnnnnnnhggk.
+    .kggnnnnnnnnnnnnnnggk.
+    .kgGnnnnnnnnnnnnnnGgk.
+    .kgGNNNNNNkkkkNNNNGgk.
+    .kkkkkkkkkkllkkkkkkkk.
+    .kggggggggkggkggggggk.
+    .kgGhhhhhhkkGkhhhhGgk.
+    .kgGnnnnnnkkkknnnnGgk.
+    .kgGnnnnnnnnnnnnnnGgk.
+    .kgGnnnnnnnnnnnnnnGgk.
+    .kgGNNNNNNNNNNNNNNGgk.
+    .kkkkkkkkkkkkkkkkkkkk.
+    """)
+
+    private static let openChest = Sprite("""
+    ...kkkkkkkkkkkkkkkk...
+    ..kgNNNNNNNNNNNNNNgk..
+    .kggNddddddddddddNggk.
+    .kgGNddddddddddddNGgk.
+    .kgGNddddddddddddNGgk.
+    .kgGNNNNNNNNNNNNNNGgk.
+    .kkkkkkkkkkkkkkkkkkkk.
+    .kddllddlwlddllddlddk.
+    .kdlggllglgllggllgldk.
+    .klggglgggggglgggglgk.
+    .kkkkkkkkkkkkkkkkkkkk.
+    .kggggggggkggkggggggk.
+    .kgGhhhhhhkGGkhhhhGgk.
+    .kgGnnnnnnkkkknnnnGgk.
+    .kgGnnnnnnnnnnnnnnGgk.
+    .kgGnnnnnnnnnnnnnnGgk.
+    .kgGNNNNNNNNNNNNNNGgk.
+    .kkkkkkkkkkkkkkkkkkkk.
+    """)
+    /// A small hammer for the forge and the tanning rack.
+    private static let hammer = WeaponArt(sprite: Sprite("""
+    .kkkkkkk.
+    kglllgggk
+    kggggGGGk
+    kGGGGGGGk
+    .kkknkkk.
+    ...kNk...
+    ...knk...
+    ...knk...
+    ...kNk...
+    ...knk...
+    ...kkk...
+    """), gripX: 4, gripY: 8)
 
     static var allSprites: [Sprite] {
         let held = Array(weapons.values) + Array(grandWeapons.values) + Array(tools.values)
         let body = [head, shutEyes, torso, stand, lunge, armLow, armHigh, armOut]
-        return body + helmets + chests + capes + wings + held.map(\.sprite)
+        return body + [glove, boot, closedChest, openChest] + helmets + chests + capes + wings + held.map(\.sprite)
     }
 }

@@ -3,7 +3,7 @@ import Testing
 @testable import FitUpCore
 
 @Test func spritesAreRectangular() {
-    for sprite in HeroArt.allSprites + EnemyKind.allCases.flatMap(EnemyArt.frames) + [JobArt.tree, JobArt.rock] {
+    for sprite in HeroArt.allSprites + EnemyKind.allCases.flatMap(EnemyArt.frames) + LifeSkill.allCases.map(JobArt.sprite) + GoodsArt.allSprites {
         #expect(sprite.isRectangular, "\(sprite.rows.map { String($0) }.joined(separator: "\n"))")
     }
     for kind in EnemyKind.allCases { #expect(Set(EnemyArt.frames(kind).map(\.height)).count == 1) }
@@ -71,10 +71,17 @@ let monsters = EnemyKind.allCases.map { EnemyArt.image($0, frame: 0) }
         })
     }
     rows.append(NumberArt.Style.allCases.map { NumberArt.image($0 == .miss ? "MISS" : "1234567890K".prefix($0 == .normal ? 8 : 5) + "", $0) } + [NumberArt.burst])
+    for (rarity, heroClass) in zip(Rarity.allCases, HeroClass.allCases) {
+        rows.append(ItemSlot.allCases.map { HeroArt.icon($0, rarity, heroClass, glow: min(3, rarity.rawValue)) })
+    }
+    let goods = Material.allCases.map { GoodsArt.image($0) } + [GoodsArt.essence] + Brew.allCases.map { GoodsArt.image($0) } + GemKind.allCases.map { GoodsArt.image($0) }
+    for start in stride(from: 0, to: goods.count, by: 7) { rows.append(Array(goods[start..<min(start + 7, goods.count)])) }
+    rows.append([HeroArt.chest(open: false), HeroArt.chest(open: true)])
     let plain = HeroLook(heroClass: .mage, gear: [.chest: .rare, .boots: .rare])
-    rows.append(LifeSkill.allCases.flatMap { job in
+    let jobs = LifeSkill.allCases.filter { $0.kind != .crafting }.map { job in
         [HeroArt.image(plain, .windup, job: job), HeroArt.image(plain, .strike, job: job), JobArt.image(job)]
-    })
+    }
+    for pair in stride(from: 0, to: jobs.count, by: 2) { rows.append(jobs[pair..<min(pair + 2, jobs.count)].flatMap(\.self)) }
     let (w, h) = (48 * 7, 37 * rows.count)
     var sheet = PixelImage(width: w, height: h)
     for (r, row) in rows.enumerated() {

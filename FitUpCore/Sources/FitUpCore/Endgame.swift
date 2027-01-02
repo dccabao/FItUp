@@ -47,7 +47,7 @@ extension Adventure {
     var towerArea: Area { Area.allCases[(towerFloor - 1) / Self.towerChestEvery % Area.allCases.count] }
 
     /// Rises slowly without an end. Floor 1 suits a fresh level 100 hero.
-    var towerHealth: Double { 54_000 * pow(1.04, Double(towerFloor - 1)) }
+    var towerHealth: Double { 900_000 * pow(1.04, Double(towerFloor - 1)) }
 
     mutating func climb(_ seconds: Double, level: Int) -> [AdventureEvent] {
         var events: [AdventureEvent] = []

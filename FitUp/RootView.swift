@@ -20,11 +20,17 @@ struct RootView: View {
     @AppStorage("appearance") private var appearance = Appearance.dark
     @State private var screen = Screen.today
 
+    /// Chests to open, or a mark when a choice is waiting.
+    private var heroBadge: Text? {
+        let chests = store.state.adventure?.chestCount ?? 0
+        return chests > 0 ? Text("\(chests)") : store.heroNeedsYou ? Text("!") : nil
+    }
+
     var body: some View {
         TabView(selection: $screen) {
             Tab("Today", systemImage: "bolt.fill", value: .today) { TodayView() }
             Tab("Hero", systemImage: "shield.fill", value: .hero) { HeroView() }
-                .badge(store.heroNeedsYou ? Text("!") : nil)
+                .badge(heroBadge)
             Tab("Journey", systemImage: "map.fill", value: .journey) { JourneyView() }
             Tab("Progress", systemImage: "chart.bar.fill", value: .progress) { ProgressTab() }
             Tab("Settings", systemImage: "gearshape.fill", value: .settings) { SettingsView() }

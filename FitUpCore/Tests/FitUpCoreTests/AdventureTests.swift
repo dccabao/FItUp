@@ -154,6 +154,8 @@ private extension GameState {
     for _ in 0..<9 { s.spendStar(on: .might) }
     #expect(s.adventure!.stars(in: .might) == stars && s.adventure!.freeStars(level: s.level.level) == 0)
 
+    s.specialize(0)
+    s.use(.slayer)
     s.send(to: .tower)
     #expect(s.adventure!.activity == .tower)
     s.adventure!.charge = 5000
@@ -175,6 +177,8 @@ private extension GameState {
         s.adventure!.add(item); s.equip(item)
         s.adventure!.upgrades[slot.rawValue] = 30
     }
+    s.specialize(1)
+    s.use(.slayer)
     s.send(to: .tower)
     var floors: [Int] = []
     for d in 0..<90 {
@@ -183,11 +187,12 @@ private extension GameState {
         for id in ["chin-tucks", "breaks", "sleep"] { s.done(id, day) }
         s.sync(cal.date(bySettingHour: 22, minute: 0, second: 0, of: day.date(calendar: cal))!)
         while s.adventure!.freeStars(level: s.level.level) > 0 { s.spendStar(on: .slayer) }
+        _ = s.openChests(99)
         for item in s.adventure!.bag where item.power > s.adventure!.item(in: item.slot)!.power { s.equip(item) }
         floors.append(s.adventure!.towerFloor)
     }
     print("tower", floors[0], floors[6], floors[29], floors[89], "power", s.adventure!.power(level: s.level.level))
-    #expect(floors[0] < 25 && floors[89] > floors[29])
+    #expect(floors[0] < 35 && floors[89] > floors[29])
 }
 
 @Test func criticalHitsMatchTheirChance() {
@@ -198,8 +203,8 @@ private extension GameState {
     let crits = blows.count { $0.isCritical }
     #expect((520...680).contains(crits))
     #expect(blows[7] == a.blow(second: 7, level: 10))
-    #expect(blows[1].skill?.name == "Triple Shot" && blows[1].damage.count == 3 && blows[5].skill?.name == "Arrow Rain")
-    #expect(blows[3].monsterAttacks && blows[2].damage.count == 1)
+    #expect(blows[0].skill?.name == "Triple Shot" && blows[0].damage.count == 3 && blows[2].skill?.name == "Arrow Rain")
+    #expect(blows[3].monsterAttacks && blows[3].damage.count == 1)
     #expect(NumberArt.text(99_999) == "99999" && NumberArt.text(123_456) == "123K")
 }
 
@@ -235,7 +240,7 @@ private extension GameState {
     var (a, b) = (hero(), hero())
     a.sync(at(1, 11))
     for minute in 1...120 { b.sync(at(1, 9, minute)) }
-    #expect(a.adventure!.floor == b.adventure!.floor && a.adventure!.bag == b.adventure!.bag)
+    #expect(a.adventure!.floor == b.adventure!.floor && a.adventure!.chests == b.adventure!.chests)
 }
 
 @Test func gearSwapsUpgradesAndSalvage() {
@@ -257,8 +262,6 @@ private extension GameState {
     #expect(s.adventure!.upgradeLevel(.weapon) == 1)
     s.adventure!.wood = 1000; s.adventure!.ore = 1000
     check(s.upgrade(.weapon), false) // level 1 hero, level 1 upgrade
-    for id in 51...99 { s.adventure!.add(Item(id: id, slot: .boots, rarity: .common, floor: 1)) }
-    #expect(s.adventure!.bag.count == Adventure.bagLimit && s.adventure!.isEquipped(new))
 }
 
 @Test func classChangesAtTwentyAndFifty() {
@@ -296,6 +299,7 @@ private extension GameState {
             if hour == 13 { s.done("chin-tucks", day); s.done("breaks", day) }
             if hour == 18 { s.done("sleep", day); s.recordSteps(3000, on: day) }
             while let boost = s.boostOffer?.first { s.pick(boost) }
+            _ = s.openChests(99)
             for item in s.adventure!.bag where item.power > s.adventure!.item(in: item.slot)!.power { s.equip(item) }
             while let slot = ItemSlot.allCases.filter({ s.adventure!.canUpgrade($0, level: s.level.level) })
                 .min(by: { s.adventure!.upgradeLevel($0) < s.adventure!.upgradeLevel($1) }) { s.upgrade(slot) }
@@ -309,4 +313,29 @@ private extension GameState {
     }
     print(report.joined(separator: "\n"))
     #expect(s.adventure!.bestFloor > 25 && s.adventure!.bestFloor < 100)
+}
+
+@Test func lootWaitsInChestsAndNothingIsLost() throws {
+    var s = hero()
+    s.adventure!.charge = 5000
+    s.sync(at(1, 20))
+    let waiting = s.adventure!.chests
+    #expect(waiting.count >= 2 && s.adventure!.bag.count == 1)
+    #expect(Set(waiting.prefix(5).map(\.slot)).count == min(5, waiting.count)) // empty slots fill first
+    #expect(try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(s)) == s)
+    let first = s.openChests()
+    #expect(first == [waiting[0]] && s.adventure!.isEquipped(waiting[0]) && s.adventure!.chestCount == waiting.count - 1)
+
+    // A full bag stops the opening and keeps everything.
+    for id in 1000..<1100 where s.adventure!.bagRoom > 1 { s.adventure!.add(Item(id: id, slot: .boots, rarity: .common, floor: 1)) }
+    let second = s.openChests(99)
+    #expect(second == [waiting[1]] && s.adventure!.bag.count == Adventure.bagLimit)
+    let third = s.openChests()
+    #expect(third.isEmpty && s.adventure!.chestCount == waiting.count - 2)
+
+    // Worn and locked items survive salvaging everything.
+    s.toggleLock(s.adventure!.bag.last { !s.adventure!.isEquipped($0) }!)
+    let kept = s.adventure!.bag.filter { s.adventure!.isEquipped($0) || s.adventure!.isLocked($0) }
+    s.salvage(s.adventure!.bag)
+    #expect(s.adventure!.bag == kept)
 }

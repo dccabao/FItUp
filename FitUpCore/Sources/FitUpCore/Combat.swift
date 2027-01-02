@@ -6,6 +6,10 @@ public struct Blow: Equatable, Sendable {
     public var damage: [Int] = []
     public var isCritical = false
     public var skill: Skill?
+    /// The cast lands on every monster of a pack.
+    public var hitsPack = false
+    /// Poison, burn and the like.
+    public var ailment: Int?
     /// The monster strikes back in this second.
     public var monsterAttacks = false
     /// Nil when the monster misses.
@@ -20,28 +24,121 @@ extension Adventure {
 
     public func critChance(level: Int) -> Int { min(75, Self.baseCrit + bonuses(level: level).crit) }
     /// 150 means a critical hit does one and a half times the damage.
-    public func critDamage(level: Int) -> Int { 100 + Self.baseCritDamage + bonuses(level: level).critDamage }
+    public func critDamage(level: Int) -> Int { max(100, 100 + Self.baseCritDamage + bonuses(level: level).critDamage) }
 
-    /// Average damage in a second, critical hits included.
-    func damage(level: Int) -> Double {
-        Double(power(level: level)) * (1 + Double(critChance(level: level) * (critDamage(level: level) - 100)) / 10_000)
+    /// The hero repeats a minute of fighting. Skills come back on their own clocks, in the order of the slots.
+    struct Beat {
+        var skill: Skill?
+        /// Damage before critical hits, where a plain normal hit is 1.
+        var strength = 0.0
+        var hits = 1
+        var hitsPack = false
+        /// On top of the hero's own chance and damage.
+        var crit = 0
+        var critDamage = 0
+        /// Poison, burn and the like that ticks in this second. It can't be critical.
+        var ailment = 0.0
     }
 
-    /// Every second has fixed numbers, so the picture, the sound and the buzz always agree.
-    public func blow(second: Int, level: Int) -> Blow {
-        func luck(_ key: String) -> Double { roll("blow.\(second).\(key)") }
-        var blow = Blow()
-        let base = Double(power(level: level)) * 7
-        let skills = heroClass.unlockedSkills(level: level)
-        if second % 4 == 1, !skills.isEmpty { blow.skill = skills[second / 4 % skills.count] }
+    private static let roundSeconds = 60
+    private static let ailmentSeconds = 4
+    private static let ailmentPerHit = 0.5
 
-        blow.isCritical = luck("crit") * 100 < Double(critChance(level: level))
-        let strength = base * (blow.isCritical ? Double(critDamage(level: level)) / 100 : 1)
+    func round(level: Int, boss: Bool, bonuses all: Bonuses) -> [Beat] {
+        var skills = loadout(level: level)
+        if all.solo > 0 { skills = Array(skills.prefix(1)) }
+        let mods = skills.map { Set(self.mods(of: $0)) }
+        let haste = max(0.3, 1 + Double(all.haste) / 100)
+        let rests = zip(skills, mods).map { skill, mods in
+            max(2, (skill.cooldown + (mods.contains(.heavy) ? 2 : 0)) * (mods.contains(.quick) ? 0.67 : 1) * (all.solo > 0 ? 0.5 : 1) / haste)
+        }
+        var ready = skills.indices.map { Double($0) }
+        var casts = skills.map { _ in 0 }
+        var (buffed, buff) = (-1.0, Beat())
+        var beats = [Beat](repeating: Beat(strength: max(0, 1 + Double(all.basic) / 100)), count: Self.roundSeconds)
+        let skillPower = max(0.1, 1 + Double(all.skill) / 100)
+
+        func leaveAilment(_ hits: Int, at second: Int) {
+            let total = Double(hits) * Self.ailmentPerHit * max(0, 1 + Double(all.ailment) / 100) * (boss ? 1.35 : 0.65)
+            for late in 1...Self.ailmentSeconds { beats[(second + late) % Self.roundSeconds].ailment += total / Double(Self.ailmentSeconds) }
+        }
+
+        for second in 0..<Self.roundSeconds {
+            let time = Double(second)
+            var beat = beats[second]
+            if let index = skills.indices.first(where: { ready[$0] <= time }) {
+                let (skill, mods) = (skills[index], mods[index])
+                ready[index] = time + rests[index]
+                casts[index] += 1
+                let echo = mods.contains(.echo) && casts[index] % 3 == 0 ? 2.0 : 1
+                beat.skill = skill
+                beat.hits = skill.hits + (mods.contains(.splinter) ? 2 : 0)
+                beat.strength = skill.strength * skillPower * (mods.contains(.splinter) ? 1.15 : mods.contains(.heavy) ? 1.45 : 1) * echo
+                beat.hitsPack = skill.effect.hitsPack || mods.contains(.wide)
+                if mods.contains(.precise) { (beat.crit, beat.critDamage) = (20, 40) }
+                if mods.contains(.slayer), boss { beat.strength *= 1.3 }
+                if skill.effect == .aura {
+                    // The aura lends its upgrades to every hit while it lasts.
+                    buffed = time + Skill.auraSeconds + (mods.contains(.lasting) ? 3 : 0)
+                    buff = Beat(strength: Double(Skill.auraPercent) / 100 * skillPower * echo * (mods.contains(.slayer) && boss ? 1.3 : 1))
+                    if mods.contains(.precise) { (buff.crit, buff.critDamage) = (10, 20) }
+                    buff.hits = mods.contains(.ailment) ? 1 : 0
+                } else if mods.contains(.ailment) {
+                    leaveAilment(beat.hits * Int(echo), at: second)
+                }
+            }
+            if time <= buffed, beat.skill?.effect != .aura {
+                beat.strength *= 1 + buff.strength
+                beat.crit += buff.crit
+                beat.critDamage += buff.critDamage
+                if buff.hits > 0 { leaveAilment(1, at: second) }
+            }
+            // Ailments of this second were added while it was worked out.
+            beat.ailment = beats[second].ailment
+            beats[second] = beat
+        }
+        return beats
+    }
+
+    private func average(level: Int, boss: Bool) -> Double {
+        let all = bonuses(level: level)
+        // Wide skills reach the monsters behind the first one. Bosses stand alone.
+        let pack = boss ? 1 : 1 + 0.4 * max(0, 1 + Double(all.area) / 100)
+        let total = round(level: level, boss: boss, bonuses: all).reduce(0.0) { sum, beat in
+            let chance = Double(min(75, Self.baseCrit + all.crit + beat.crit)) / 100
+            let extra = Double(max(0, Self.baseCritDamage + all.critDamage + beat.critDamage)) / 100
+            return sum + beat.strength * (1 + chance * extra) * (beat.hitsPack ? pack : 1) + beat.ailment
+        }
+        return Double(power(level: level, bonuses: all)) * total / Double(Self.roundSeconds) * (boss ? 1 + Double(all.boss) / 100 : 1)
+    }
+
+    /// Average damage in a second on normal floors, and against a boss.
+    func damage(level: Int) -> Double { average(level: level, boss: false) }
+    func bossDamage(level: Int) -> Double { average(level: level, boss: true) }
+
+    /// Every second has fixed numbers, so the picture, the sound and the buzz always agree.
+    /// `tapped` is a skill the player cast by hand in this second.
+    public func blow(second: Int, level: Int, tapped: Skill? = nil) -> Blow {
+        func luck(_ key: String) -> Double { roll("blow.\(second).\(key)") }
+        let all = bonuses(level: level)
+        var beat = round(level: level, boss: isBossFight, bonuses: all)[second % Self.roundSeconds]
+        if let tapped, beat.skill != tapped {
+            (beat.skill, beat.hits, beat.strength) = (tapped, tapped.hits, tapped.strength * max(0.1, 1 + Double(all.skill) / 100))
+            beat.hitsPack = tapped.effect.hitsPack || mods(of: tapped).contains(.wide)
+        }
+        var blow = Blow()
+        let base = Double(power(level: level, bonuses: all)) * 7
+        blow.skill = beat.skill
+        blow.hitsPack = beat.hitsPack
+
+        blow.isCritical = luck("crit") * 100 < Double(min(75, Self.baseCrit + all.crit + beat.crit))
+        let critical = 1 + Double(max(0, Self.baseCritDamage + all.critDamage + beat.critDamage)) / 100
+        let strength = base * beat.strength * (blow.isCritical ? critical : 1)
         // Skills land several hits that stack up.
-        let hits = blow.skill == nil ? 1 : 3
-        blow.damage = (0..<hits).map { Int(strength * (0.85 + 0.3 * luck("hit.\($0)")) * (hits > 1 ? 0.6 : 1)) }
+        blow.damage = (0..<beat.hits).map { max(1, Int(strength / Double(beat.hits) * (0.85 + 0.3 * luck("hit.\($0)")))) }
+        if beat.ailment > 0 { blow.ailment = max(1, Int(base * beat.ailment * (0.85 + 0.3 * luck("ailment")))) }
         if blow.skill?.effect == .aura { blow.healed = Int(base * 0.4 * (0.85 + 0.3 * luck("heal"))) }
-        if second % 4 == 3 {
+        if second % 4 == 3, blow.skill == nil {
             blow.monsterAttacks = true
             if luck("miss") >= 0.25 { blow.taken = max(1, Int(base * 0.15 * (0.85 + 0.3 * luck("taken")))) }
         }
@@ -62,7 +159,7 @@ extension Item {
 
 /// Damage numbers in an original pixel font, with a dark outline.
 public enum NumberArt {
-    public enum Style: CaseIterable, Sendable { case normal, critical, total, taken, healed, miss }
+    public enum Style: CaseIterable, Sendable { case normal, critical, total, taken, healed, miss, ailment }
 
     private static let glyphs: [Character: Sprite] = [
         "0": Sprite(".##.\n#..#\n#..#\n#..#\n#..#\n.##."), "1": Sprite(".#\n##\n.#\n.#\n.#\n.#"),
@@ -88,6 +185,7 @@ public enum NumberArt {
         case .total: (0xFFE14D, 0xF09A1A)
         case .taken: (0xFF8A7A, 0xE8352F)
         case .healed: (0xB6FF9A, 0x3FCB5A)
+        case .ailment: (0xF0B8FF, 0xB45CF0)
         case .miss: (0xC9CFDD, 0x8C95AB)
         }
         var x = 1

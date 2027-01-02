@@ -6,7 +6,14 @@ struct HeroView: View {
     @State private var choosingClass = false
     @State private var slot: ItemSlot?
     @State private var showingMonsters = false
+    @State private var showingBuilds = false
+    @State private var showingInventory = false
+    @State private var showingChests = false
+    @State private var showingWorkshop = false
     @State private var showingWardrobe = false
+
+    /// One of the big screens is open on top of the fight.
+    private var coversFight: Bool { showingWardrobe || showingInventory || showingChests || showingBuilds || showingWorkshop }
 
     var body: some View {
         NavigationStack {
@@ -33,10 +40,14 @@ struct HeroView: View {
             }
         }
         .sheet(item: $slot) { SlotSheet(slot: $0) }
+        .sheet(isPresented: $showingInventory) { InventoryView() }
+        .sheet(isPresented: $showingChests) { ChestsView() }
+        .sheet(isPresented: $showingBuilds) { BuildsView() }
+        .sheet(isPresented: $showingWorkshop) { WorkshopView() }
         .sheet(isPresented: $showingMonsters) { MonsterBook() }
         .sheet(isPresented: $showingWardrobe) { WardrobeView() }
-        // So the fight behind it doesn't talk over a pull.
-        .onChange(of: showingWardrobe) { SoundPlayer.shared.isFightPaused = showingWardrobe }
+        // So the fight behind them doesn't talk over a pull, a chest or the anvil.
+        .onChange(of: coversFight) { SoundPlayer.shared.isFightPaused = coversFight }
         .task {
             // Keeps the numbers in step with the fight while this screen is open.
             while !Task.isCancelled {
@@ -50,19 +61,19 @@ struct HeroView: View {
         ScrollView {
             VStack(spacing: 12) {
                 BattleCard(hero: hero)
-                if !store.newLoot.isEmpty { LootCard(hero: hero) }
+                InventoryCard(hero: hero, openInventory: { showingInventory = true }, openChests: { showingChests = true })
                 if hero.wardrobe.pulls > 0 {
                     Button("Use ^[\(hero.wardrobe.pulls) pull](inflect: true)", systemImage: "gift.fill") { showingWardrobe = true }
                         .buttonStyle(PrimaryButtonStyle())
                 }
                 if store.state.canSpecialize { SpecializationCard(hero: hero) }
                 if let offer = store.state.boostOffer { BoostCard(offer: offer) }
+                BuildCard(hero: hero) { showingBuilds = true }
                 GearCard(hero: hero) { slot = $0 }
                 if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {
                     StarsCard(hero: hero)
                 }
-                SkillsCard(hero: hero)
-                CampCard(hero: hero)
+                WorkshopCard(hero: hero) { showingWorkshop = true }
                 TrailCard(hero: hero)
                 if !hero.boosts.isEmpty { RunBoostsCard(hero: hero) }
             }
@@ -84,7 +95,7 @@ extension Rarity {
     }
 }
 
-private struct CardTitle: View {
+struct CardTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View { Text(text).font(.headline).accessibilityAddTraits(.isHeader) }
@@ -151,7 +162,7 @@ private struct SpecializationCard: View {
     }
 }
 
-private struct ChoiceRow: View {
+struct ChoiceRow: View {
     let symbol: String
     let title: String
     let detail: String
@@ -190,14 +201,12 @@ private struct BattleCard: View {
             }
             BattleScene()
             if hero.activity.skill == nil {
+                if !hero.loadout(level: level).isEmpty { SkillBar(hero: hero) }
                 let weak = hero.enemy.weakTo.map(\.title).joined(separator: " and ")
                 Text("\(hero.area.title). \(hero.enemy.isDragon ? "A rare dragon! " : "")\(hero.enemy.title) is weak to \(weak).")
                     .font(.subheadline.bold())
             }
-            Picker("What your hero does", selection: Binding { hero.activity } set: { job in store.update { $0.send(to: job) } }) {
-                ForEach(Activity.allCases.filter { $0 != .tower || store.state.isEndgame || hero.inTower }) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
+            ActivityMenu(hero: hero)
             status(level: level, stuck: stuck)
         }
         .cardStyle()
@@ -208,6 +217,7 @@ private struct BattleCard: View {
         if let job = hero.activity.skill {
             let skill = hero.skill(job)
             MeterBar(fraction: skill.fraction)
+            WorkText(hero: hero, job: job, level: level).font(.subheadline.bold())
             Text("\(job.title) level \(skill.level). The run waits on floor \(hero.floor) until your hero is back.")
                 .font(.subheadline).foregroundStyle(.secondary)
         } else if hero.isBossFight {
@@ -282,29 +292,6 @@ private struct RunBoostsCard: View {
             ForEach(Array(hero.boosts.enumerated()), id: \.offset) { _, boost in
                 Label("\(boost.title): \(boost.detail)", systemImage: boost.symbol).font(.subheadline)
             }
-        }
-        .cardStyle()
-    }
-}
-
-// MARK: Skills
-
-private struct SkillsCard: View {
-    @Environment(GameStore.self) private var store
-    let hero: Adventure
-
-    var body: some View {
-        let level = store.state.level.level
-        VStack(alignment: .leading, spacing: 12) {
-            CardTitle("Skills")
-            ForEach(hero.heroClass.skills) { skill in
-                let open = skill.level <= level
-                ChoiceRow(symbol: open ? skill.symbol : "lock.fill", title: skill.name,
-                          detail: open ? skill.bonuses.summary : "Opens at level \(skill.level). \(skill.bonuses.summary)",
-                          color: open ? .accentColor : .secondary)
-                    .accessibilityElement(children: .combine)
-            }
-            Text("Your hero casts these by itself in fights.").font(.footnote).foregroundStyle(.secondary)
         }
         .cardStyle()
     }
@@ -389,25 +376,6 @@ private struct MonsterCell: View {
 
 // MARK: Gear
 
-private struct LootCard: View {
-    @Environment(GameStore.self) private var store
-    let hero: Adventure
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                CardTitle("Boss loot!")
-                Spacer()
-                Button("Done") { store.clearLoot() }.frame(minHeight: 44)
-            }
-            // The newest few. The rest waits in the bag.
-            ForEach(store.newLoot.suffix(5).reversed()) { ItemRow(hero: hero, item: $0) }
-        }
-        .cardStyle()
-        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Color.ember, lineWidth: 2) }
-    }
-}
-
 private struct ItemRow: View {
     @Environment(GameStore.self) private var store
     let hero: Adventure
@@ -417,6 +385,7 @@ private struct ItemRow: View {
     var body: some View {
         let change = item.power - (hero.item(in: item.slot)?.power ?? 0)
         HStack(spacing: 8) {
+            ItemIcon(hero: hero, item: item).frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name(for: hero.heroClass)).font(.subheadline.bold())
                 Text("\(item.rarity.title), \(item.power) power").font(.caption).foregroundStyle(item.rarity.color)
@@ -430,7 +399,7 @@ private struct ItemRow: View {
             if hero.isEquipped(item) {
                 Label("On", systemImage: "checkmark").font(.subheadline.bold()).foregroundStyle(Color.accentColor)
             } else {
-                if canSalvage {
+                if canSalvage, !hero.isLocked(item) {
                     Button { store.update { $0.salvage(item) } } label: {
                         Image(systemName: "hammer").frame(width: 44, height: 44).contentShape(.rect)
                     }
@@ -456,6 +425,11 @@ private struct GearCard: View {
                 HStack(spacing: 8) {
                     Button { open(slot) } label: {
                         HStack {
+                            if let item = hero.item(in: slot) {
+                                ItemIcon(hero: hero, item: item).frame(width: 48, height: 48)
+                            } else {
+                                RoundedRectangle(cornerRadius: 10).fill(Color.track).frame(width: 48, height: 48)
+                            }
                             VStack(alignment: .leading, spacing: 2) {
                                 if let item = hero.item(in: slot) {
                                     Text("\(item.name(for: hero.heroClass))\(hero.upgradeLevel(slot) > 0 ? " +\(hero.upgradeLevel(slot))" : "")")
@@ -530,31 +504,6 @@ private struct SlotSheet: View {
 }
 
 // MARK: Camp and trail
-
-private struct CampCard: View {
-    let hero: Adventure
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            CardTitle("Materials")
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) { materials }
-                VStack(alignment: .leading, spacing: 8) { materials }
-            }
-            .font(.subheadline.bold().monospacedDigit())
-            Text("Send your hero logging or mining for wood and ore. Essence only comes from real tasks and walking.")
-                .font(.subheadline).foregroundStyle(.secondary)
-        }
-        .cardStyle()
-    }
-
-    @ViewBuilder
-    private var materials: some View {
-        Label("\(Int(hero.wood)) wood", systemImage: "tree.fill").foregroundStyle(Color.accentColor)
-        Label("\(Int(hero.ore)) ore", systemImage: "mountain.2.fill").foregroundStyle(Color.sky)
-        Label("\(hero.essence) essence", systemImage: "sparkles").foregroundStyle(Color.violet)
-    }
-}
 
 private struct TrailCard: View {
     @Environment(GameStore.self) private var store

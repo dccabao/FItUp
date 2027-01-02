@@ -6,6 +6,7 @@ import SwiftUI
 enum PixelCache {
     private struct HeroKey: Hashable { let look: HeroLook, pose: HeroPose, job: LifeSkill?, shine: Bool }
     private struct EnemyKey: Hashable { let kind: EnemyKind, frame: Int, style: EnemyArt.Style }
+    private struct ItemKey: Hashable { let slot: ItemSlot, rarity: Rarity, heroClass: HeroClass, glow: Int }
     private struct NumberKey: Hashable { let text: String, style: NumberArt.Style }
     private static var images: [AnyHashable: Image] = [:]
 
@@ -19,6 +20,19 @@ enum PixelCache {
     }
 
     static var burst: Image { image("burst") { NumberArt.burst } }
+
+    static func item(_ item: Item, for heroClass: HeroClass, glow: Int = 0) -> Image {
+        image(ItemKey(slot: item.slot, rarity: item.rarity, heroClass: heroClass, glow: glow)) {
+            HeroArt.icon(item.slot, item.rarity, heroClass, glow: glow)
+        }
+    }
+
+    static func goods(_ material: Material) -> Image { image(material) { GoodsArt.image(material) } }
+    static func goods(_ brew: Brew) -> Image { image(brew) { GoodsArt.image(brew) } }
+    static func goods(_ gem: GemKind) -> Image { image(gem) { GoodsArt.image(gem) } }
+    static var essence: Image { image("essence") { GoodsArt.essence } }
+
+    static func chest(open: Bool) -> Image { image(open ? "open chest" : "chest") { HeroArt.chest(open: open) } }
 
     static func job(_ job: LifeSkill) -> Image { image(job) { JobArt.image(job) } }
 
@@ -62,6 +76,13 @@ struct HeroPortrait: View {
     }
 }
 
+extension Adventure {
+    /// Counts every monster of a run, so the scene can tell them apart.
+    var enemyNumber: Int {
+        (inTower ? towerFloor : floor) * Self.enemiesPerFloor + (isBossFight ? 0 : Int(fightProgress * Double(Self.enemiesPerFloor)))
+    }
+}
+
 /// The fight, drawn from the real progress of the run.
 struct BattleScene: View {
     @Environment(GameStore.self) private var store
@@ -101,9 +122,12 @@ struct BattleScene: View {
     private func landsCritical(at date: Date) -> Bool {
         let level = store.state.level.level
         guard let hero = store.state.adventure(at: date, level: level), hero.activity.skill == nil,
-              hero.isStuck(level: level) || Self.fight(hero) >= Self.walkPart else { return false }
-        return hero.blow(second: Int(date.timeIntervalSinceReferenceDate), level: level).isCritical
+              hero.isStuck(level: level) || Self.fight(hero) >= Self.walkPart || store.isTapped(hero, time: date.timeIntervalSinceReferenceDate)
+        else { return false }
+        return blow(hero, second: Int(date.timeIntervalSinceReferenceDate), level: level).isCritical
     }
+
+    private func blow(_ hero: Adventure, second: Int, level: Int) -> Blow { store.blow(hero, second: second, level: level) }
 
     /// The first part of each enemy is the walk to it.
     static let walkPart = 0.3
@@ -118,14 +142,13 @@ struct BattleScene: View {
 
         let fight = Self.fight(hero)
         let walkPart = Self.walkPart
-        let walked = stuck ? 1 : min(1, fight / walkPart)
+        let walked = stuck || store.isTapped(hero, time: time) ? 1 : min(1, fight / walkPart)
         let walking = walked < 1
-        let steps = Double((hero.inTower ? hero.towerFloor : hero.floor) * Adventure.enemiesPerFloor) 
-            + (hero.isBossFight ? 0 : (hero.fightProgress * Double(Adventure.enemiesPerFloor)).rounded(.down)) + walked
+        let steps = Double(hero.enemyNumber) + walked
         let gap: CGFloat = 64
 
         let beat = reduceMotion || walking ? 0 : time.truncatingRemainder(dividingBy: 1)
-        let blow = hero.blow(second: Int(time), level: level)
+        let blow = blow(hero, second: Int(time), level: level)
         var context = context
         if blow.isCritical, !walking, (0.72..<0.9).contains(beat) {
             context.translateBy(x: Int(time * 12) % 2 == 0 ? 1 : -1, y: 0)
@@ -134,7 +157,7 @@ struct BattleScene: View {
 
         // A miss still shows the attack, but the hero doesn't flinch.
         let hitsBack = !walking && !reduceMotion && blow.monsterAttacks && (0.15..<0.4).contains(beat)
-        // Skills take turns, one every fourth beat.
+        // The build decides which skill is cast in which second.
         let skill = walking || reduceMotion ? nil : blow.skill
         let casting = skill != nil
         let pose: HeroPose = if walking { Int(time * 6) % 2 == 0 ? .walk : .idle }
@@ -173,7 +196,7 @@ struct BattleScene: View {
         let stepUp = alive < pack ? spacing * max(0, 1 - (Double(alive) - standing) / 0.25) : 0
         for member in (0..<alive).reversed() {
             let front = member == 0
-            let hit = enemyHit && (front || skill?.effect.hitsPack == true)
+            let hit = enemyHit && (front || (skill != nil && blow.hitsPack))
             // Members stand a little apart in depth and don't move in step.
             let spot = CGPoint(x: (front ? x : near + gap * (1 - walked) + spacing * CGFloat(member)) + stepUp, y: (front ? y : Self.ground - body.height + 1 - (kind.flies ? 10 : 0)) - CGFloat(member % 2) * 2)
             drawMonster(kind, at: spot, size: body, frame: reduceMotion ? 0 : (Int(time * 2) + member) % 2, hit: hit,
@@ -200,7 +223,7 @@ struct BattleScene: View {
         let bar = CGRect(x: near + (body.width - barWidth) / 2, y: 4, width: barWidth, height: 3)
         context.fill(Path(bar), with: .color(.black.opacity(0.5)))
         context.fill(Path(CGRect(x: bar.minX, y: bar.minY, width: bar.width * health, height: bar.height)), with: .color(.red))
-        drawNumbers(blow, previous: hero.blow(second: Int(time) - 1, level: level), beat: reduceMotion ? 0.8 : beat,
+        drawNumbers(blow, previous: self.blow(hero, second: Int(time) - 1, level: level), beat: reduceMotion ? 0.8 : beat,
                     over: CGPoint(x: near + body.width / 2, y: max(14, y)),
                     others: (1..<max(1, alive)).map { near + body.width / 2 + spacing * CGFloat($0) }, in: context)
     }
@@ -246,15 +269,19 @@ struct BattleScene: View {
 
         for (blow, late) in [(previous, 1.0), (blow, 0.0)] {
             if reduceMotion, late > 0 { continue }
+            // Low and behind, so it never covers a hit.
+            if let ailment = blow.ailment {
+                number(NumberArt.text(ailment), .ailment, x: target.x + 14, y: min(target.y + 22, Self.ground), age: beat + late - 0.35, scale: 0.9, pop: 0.2, drift: 4)
+            }
             if blow.skill != nil {
-                let hitsPack = blow.skill?.effect.hitsPack == true && !others.isEmpty
+                let hitsPack = blow.hitsPack && !others.isEmpty
                 if hitsPack {
                     // One number on each of the pack, in two rows so neighbors don't cover each other.
                     for (index, x) in ([target.x] + others).enumerated() {
                         number(NumberArt.text(blow.damage[index % blow.damage.count]), .normal, x: x, y: target.y + (index % 2 == 0 ? 8 : -1),
                                age: beat + late - 0.6 - Double(index) * 0.05, pop: 0.2, drift: 2)
                     }
-                } else {
+                } else if blow.damage.count > 1 {
                     for (index, damage) in blow.damage.enumerated() {
                         number(NumberArt.text(damage), .normal, x: target.x - 6 + CGFloat(index * 6), y: target.y + CGFloat(index * 2),
                                age: beat + late - 0.6 - Double(index) * 0.1, drift: CGFloat(index * 6 - 6))
@@ -310,17 +337,46 @@ struct BattleScene: View {
         let hit = (0.7..<0.8).contains(beat)
         let art = JobArt.size(job)
         context.draw(PixelCache.job(job), in: CGRect(
-            x: (job == .logging ? 52 : 56) + (hit ? 1 : 0), y: Self.ground - art.height + 1, width: art.width, height: art.height))
+            // Only what gets struck shakes.
+            x: (job == .logging ? 52 : 54) + (hit && Self.chips(job) != nil ? 1 : 0), y: Self.ground - art.height + 1, width: art.width, height: art.height))
         draw(PixelCache.hero(hero.look, pose, job: job), x: pose == .strike ? (job == .logging ? 21 : 16) : 10, in: context)
-        guard (0.7..<1).contains(beat) else { return }
-        // Chips fly off.
+        if job == .smelting, !reduceMotion {
+            // Smoke from the chimney.
+            for puff in 0..<3 {
+                let age = (time / 2 + Double(puff) / 3).truncatingRemainder(dividingBy: 1)
+                context.fill(Path(CGRect(x: 63 + 3 * sin(age * 5), y: Self.ground - 16 - 18 * age, width: 3, height: 3)), with: .color(.white.opacity(0.5 * (1 - age))))
+            }
+        }
+        guard (0.7..<1).contains(beat), let color = Self.chips(job) else { return }
         let flight = (beat - 0.7) / 0.3
-        let start = job == .logging ? CGPoint(x: 62, y: Self.ground - 8) : CGPoint(x: 58, y: Self.ground - 14)
+        if job == .fishing {
+            // A fish jumps out of the pond and falls back in.
+            let jump = 4 * flight * (1 - flight)
+            var air = context
+            air.clip(to: Path(CGRect(x: 0, y: 0, width: 104, height: Self.ground - 3)))
+            air.draw(PixelCache.goods(.fish), in: CGRect(x: 60 + 4 * flight, y: Self.ground - 4 - 18 * jump, width: 12, height: 12))
+        }
+        // Chips fly off.
+        let start = switch job {
+        case .logging: CGPoint(x: 62, y: Self.ground - 8)
+        case .fishing: CGPoint(x: 66, y: Self.ground - 5)
+        default: CGPoint(x: 58, y: Self.ground - 14)
+        }
         for chip in 0..<3 {
             let side = CGFloat(chip - 1) * 6 - 4
             let up = 14 * flight * (1.2 - flight) + CGFloat(chip) * 2
             context.fill(Path(CGRect(x: start.x + side * flight, y: start.y - up, width: 2, height: 2)),
-                         with: .color(job == .logging ? .brown : .cyan))
+                         with: .color(color))
+        }
+    }
+
+    private static func chips(_ job: LifeSkill) -> Color? {
+        switch job {
+        case .logging, .woodworking, .leatherworking: .brown
+        case .mining, .fishing: .cyan
+        case .harvesting: .green
+        case .smelting: .orange
+        case .skinning, .weaving, .weaponsmithing, .armoring, .jewelcrafting, .cooking, .alchemy: nil
         }
     }
 

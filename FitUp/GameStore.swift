@@ -29,8 +29,8 @@ final class GameStore {
     var celebration: Celebration?
     /// Quest to open after a tap on its notification.
     var questToOpen: String?
-    /// Boss loot the player hasn't looked at yet.
-    private(set) var newLoot: [Item] = []
+    /// The latest casts by hand, one for each second.
+    private(set) var taps: [Tap] = []
     private(set) var stepAccess = StepCounter.access
 
     @ObservationIgnored private let file: SaveFile
@@ -58,13 +58,12 @@ final class GameStore {
     func update<T>(_ change: (inout GameState) -> T) -> T {
         var next = state
         // Time that already passed counts with the old gear, then the change gets its rewards.
-        var events = next.syncAdventure(now: .now, calendar: calendar)
+        next.syncAdventure(now: .now, calendar: calendar)
         let result = change(&next)
-        events += next.syncAdventure(now: .now, calendar: calendar)
+        next.syncAdventure(now: .now, calendar: calendar)
         guard next != state else { return result }
         let remindersChanged = plan(for: next) != plan(for: state)
         state = next
-        collect(events)
         save()
         if remindersChanged { syncReminders() }
         return result
@@ -180,7 +179,8 @@ final class GameStore {
 
     // MARK: Hero
 
-    var heroNeedsYou: Bool { state.boostOffer != nil || state.canSpecialize || (state.adventure?.freeStars(level: state.level.level) ?? 0) > 0 }
+    var heroNeedsYou: Bool { state.boostOffer != nil || state.canSpecialize || (state.adventure?.freeStars(level: state.level.level) ?? 0) > 0
+        || (state.adventure?.freePassives(level: state.level.level) ?? 0) > 0 }
 
     /// Moves the hero up to now. Time is replayed from the last save, so only real events need a new one.
     func syncAdventure() {
@@ -188,20 +188,48 @@ final class GameStore {
         let events = next.syncAdventure(now: .now, calendar: calendar)
         guard next != state else { return }
         state = next
-        collect(events)
         if !events.isEmpty { save() }
-    }
-
-    private func collect(_ events: [AdventureEvent]) {
-        for case .bossBeaten(_, let loot) in events { newLoot.append(loot) }
-        newLoot.removeAll { state.adventure?.bag.contains($0) != true }
     }
 
     func chooseClass(_ heroClass: HeroClass) {
         update { $0.chooseClass(heroClass, now: .now, calendar: self.calendar) }
     }
 
-    func clearLoot() { newLoot = [] }
+    /// A skill cast by hand, and the second of the fight in which it shows.
+    struct Tap: Equatable {
+        let skill: Skill
+        let second: Int
+        /// The monster it lands on, which the scene keeps in reach.
+        let enemy: Int?
+    }
+
+    func tap(_ skill: Skill) {
+        let now = Date.now
+        guard update({ $0.tap(skill, now: now) }) != nil else { return }
+        // Quick taps line up, so every cast shows.
+        let second = max(Int(now.timeIntervalSinceReferenceDate), taps.last?.second ?? 0) + 1
+        let hero = state.adventure(at: Date(timeIntervalSinceReferenceDate: Double(second)), level: state.level.level)
+        taps = taps.suffix(3) + [Tap(skill: skill, second: second, enemy: hero?.enemyNumber)]
+    }
+
+    /// A cast by hand needs its monster in reach, so that one skips the rest of its walk.
+    func isTapped(_ hero: Adventure, time: Double) -> Bool {
+        taps.contains { $0.second == Int(time) || (Double($0.second) <= time && $0.enemy == hero.enemyNumber) }
+    }
+
+    /// What this second of the fight shows and sounds like, casts by hand included.
+    func blow(_ hero: Adventure, second: Int, level: Int) -> Blow {
+        hero.blow(second: second, level: level, tapped: taps.first { $0.second == second }?.skill)
+    }
+
+    /// Works out a ready-made build without freezing the screen. Drops it when the player moved on meanwhile.
+    func use(_ recipe: BuildRecipe) async {
+        guard let hero = state.adventure else { return }
+        let level = state.level.level
+        let build = await Task.detached(priority: .userInitiated) { hero.recipe(recipe, level: level) }.value
+        guard let now = state.adventure, now.heroClass == hero.heroClass, now.activeBuild == hero.activeBuild, now.build == hero.build else { return }
+        update { $0.replaceBuild(with: build) }
+    }
 
     /// Asks for Motion access the first time.
     func turnOnSteps() async {
