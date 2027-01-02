@@ -205,8 +205,8 @@ private extension GameState {
     #expect(blows[7] == a.blow(second: 7, level: 10))
     #expect(blows[0].skill?.name == "Triple Shot" && blows[0].damage.count == 3 && blows[2].skill?.name == "Arrow Rain")
     #expect(blows[3].monsterAttacks && blows[3].damage.count == 1)
-    // A plain hit shows about the hero's power.
-    let power = Double(a.power(level: 10))
+    // A plain hit shows about a tenth of the hero's power.
+    let power = Double(a.power(level: 10)) / 10
     let plain = blows.filter { $0.skill == nil && !$0.isCritical }.flatMap(\.damage).map(Double.init)
     #expect(!plain.isEmpty && plain.allSatisfy { abs($0 - power) <= power * 0.15 + 1 })
     #expect(NumberArt.text(99_999) == "99999" && NumberArt.text(123_456) == "123K")

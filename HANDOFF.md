@@ -7,14 +7,14 @@ Updated 2027-01-02, 10:45 AM Manila. Check open pull requests for anything newer
 - **Journey and Progress:** four stages, XP, ranks, streaks, badges, charts.
 - **Hero:** five classes, idle fights, weekly runs, monsters and dragons, skills, crits, capes, wings, glow, steps, level 100 tower.
 - **Builds and items:** passive trees, active skills, saved builds, inventory, loot chests, item icons, 14 life skills.
-- **Fight numbers:** a plain hit shows about the hero's power, a seventh of before. Skill totals, healing and higher levels were not seen on screen yet.
+- **Fight numbers:** a plain hit shows about a tenth of the hero's power, so 70 became 7. Display only.
 - **Wardrobe:** pulls for outfit colors, hair, pets and titles.
 - **Sounds:** tasks, reminders, fights and loot.
 
 **On the iPhone:** `092a493`, with PR 10 and PR 14.
 
 ## Being tested
-- Nothing open.
+- **Fight numbers at one tenth:** waiting for the owner's merge. It isn't on the iPhone yet.
 
 ## Next
 1. The owner plays and picks the next task, from the planned features below or from play notes.
