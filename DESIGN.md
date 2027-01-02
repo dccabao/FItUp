@@ -27,15 +27,19 @@ Do a real task, the hero gets stronger, a boss falls, loot shows on the hero, an
 ## Parked: don't build until the owner asks
 The full list with a status for each idea is under "Planned features" in `HANDOFF.md`.
 
-- **Stats on gear:** strength, agility, intelligence, luck and crit chance on weapons, armor and jewelry.
-- **Game systems:** five stats, gear sets, enemy roles, status effects, story Acts 2-5.
+- **Game systems:** enemy roles and boss phases, shared status effects, the owner's five classes, a signature skill, coins and keys, weekly challenges.
+- **Other people and outdoors:** squads, GPS territory, supply caches and the online part. They need a server or location access.
+- **Comfort and polish:** skipping fight animations, music, a "hide helmet" switch, high contrast.
 - **A game-like interface** with backgrounds.
 
-The first two overlap and differ from what is built (classes, slots, stat names). Settle that with the owner first. Full texts are in the project chat, and project memory says where.
+Full texts are in the project chat, and project memory says where.
+
+## Started, then paused by the owner
+- **Gear:** stats on gear, seven slots and six rarities (Common, Uncommon, Rare, Legendary, Ancient, Immortal). Gear traits and sets are dropped.
 
 ## Not yet decided: ask the owner first
-- **More for expeditions** (the 14-day one is in `docs/hero.md`): 30-day runs, habit combos, a rest-day economy, a permanent talent tree, a home base, squad raids, GPS territory. Fatigue, Morale, Injury Risk and Sprain give recovery bonuses only, with no penalties (owner, 2027-01-02).
-- **Combat, items and life skills:** the combat foundation is built (`docs/hero.md`). For the rest, the owner's full design is in `docs/combat-and-life-skills.md`, with the conflicts to settle first. It overlaps the parked stats and game systems.
-- **Enemies and bosses:** five acts of enemies, elites and bosses are in `docs/enemies-and-bosses.md`, with the points to settle first. It overlaps the parked enemy roles, status effects and story acts. Act 1 and its boss are built (`docs/hero.md`).
-- **Smaller ideas:** Apple Health checks, a camera rep counter, music, a "hide helmet" switch, a sure crit after a real task.
-- **Multiplayer** (needs a server) and **TestFlight** (paid Apple account).
+- **More for expeditions** (the 14-day one is in `docs/hero.md`): 30-day runs, habit combos, a rest-day economy, a permanent talent tree, a home base. Fatigue, Morale, Injury Risk and Sprain give recovery bonuses only, with no penalties (owner, 2027-01-02).
+- **Combat, items and life skills:** the combat foundation is built (`docs/hero.md`). For the rest, the owner's full design is in `docs/combat-and-life-skills.md`, with the conflicts to settle first. It overlaps the parked game systems.
+- **Enemies and bosses:** five acts of enemies, elites and bosses are in `docs/enemies-and-bosses.md`, with the points to settle first. It overlaps the parked enemy roles and status effects. The acts are story chapters on top of today's areas. Act 1 and its boss are built (`docs/hero.md`).
+- **Smaller ideas:** Apple Health checks, a camera rep counter, a sure crit after a real task.
+- **TestFlight** (paid Apple account).

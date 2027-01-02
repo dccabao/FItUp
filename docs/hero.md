@@ -82,6 +82,6 @@ Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero
 
 ## Later
 
-- **Parked by the owner: stats on gear.** Weapons, armor and jewelry get stats such as strength, agility, intelligence, luck and crit chance, not only power. Don't build it yet. `Bonuses` already holds crit chance, crit damage, luck and more, and `Item.bonuses` is where gloves and wings add theirs, so rolled stats would start there. Jewelry needs its own slots.
+- **Stats on gear: started, then paused by the owner.** Slots, rarities and status are in `HANDOFF.md`. `Bonuses` already holds crit chance, crit damage, luck and more, and `Item.bonuses` is where gloves and wings add theirs, so rolled stats would start there. Accessories need their own slots.
 - **Known flaw:** the glow of an epic or legendary sword is cut off at the tip when it is raised or swung, because the hero picture (48 by 36) ends there.
 - Multiplayer needs a server and accounts.
