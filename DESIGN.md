@@ -34,5 +34,6 @@ The first two overlap and differ from what is built (classes, slots, stat names)
 
 ## Not yet decided: ask the owner first
 - **Expeditions:** 14 or 30-day runs with relics, habit combos, a rest-day economy, a permanent talent tree, a home base, squad raids, GPS territory. Fatigue, Morale, Injury Risk and Sprain give recovery bonuses only, with no penalties (owner, 2027-01-02).
+- **Combat, items and life skills:** the owner's full design is in `docs/combat-and-life-skills.md`, with the conflicts to settle first. It overlaps the parked stats and game systems.
 - **Smaller ideas:** Apple Health checks, a camera rep counter, music, a "hide helmet" switch, a sure crit after a real task.
 - **Multiplayer** (needs a server) and **TestFlight** (paid Apple account).
