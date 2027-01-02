@@ -198,7 +198,9 @@ Real tasks give strong perks, and the hero still progresses without them. Detail
 
 ### Enemies and bosses (the owner's design of 2027-01-02)
 
-Every enemy, boss phase, counter and drop, with 8 points to settle first, is in [docs/enemies-and-bosses.md](docs/enemies-and-bosses.md). No health task is ever needed to beat an enemy. The boss reward choice, elite drops, fight log and loss hint already have rows above.
+**Decided by the owner on 2027-01-02:** today's four areas stay, and the five acts are story chapters on top of them, and the act stories fit those places. Beating the Act 4 boss opens a story tower for Act 5, while the endless tower stays at level 100. All 17 monsters stay, and The Unfinished King is the one new enemy, as the final boss. That settles the design, not when to build it.
+
+Every enemy, boss phase, counter and drop, with 6 points to settle first, is in [docs/enemies-and-bosses.md](docs/enemies-and-bosses.md). No health task is ever needed to beat an enemy. The boss reward choice, elite drops, fight log and loss hint already have rows above.
 
 | Feature | Status | What it is |
 |---|---|---|
@@ -206,12 +208,12 @@ Every enemy, boss phase, counter and drop, with 8 points to settle first, is in 
 | Tells and boss phases | Not yet decided, overlaps parked enemy roles | A text or icon before a big attack, and bosses that change in three phases. |
 | Enemy status effects | Not yet decided, overlaps parked status effects | Expose, Slow and Marked, plus Poison, Root, Drenched and cleansing, which are new. |
 | Enemy data sheet | Not yet decided | Role, act, fight values, attacks, tells, counters and loot for each enemy. No hidden rule breaks. |
-| Map of today's 17 monsters | Not yet decided, open question | Which ones stay, and with which role and act. The dragons need a place too. |
-| Act 1: The First Steps | Not yet decided, overlaps parked story acts | Roadside Nibbler, Brambleback, Lantern Moth, Hedgeward. Elite: Rift-Touched Brambleback. Boss: The Milemarker. |
-| Act 2: The Overgrown Road | Not yet decided, overlaps parked story acts | Sapspitter, Rootsnare, Barkmaw, Thornlings. Elite: Hollow Treant. Boss: Mother of Thorns. |
-| Act 3: The Sunken Archive | Not yet decided, overlaps parked story acts | Archive Sentry, Ink Wisp, Floodbound, Rune Scribe. Elite: Archive Custodian. Boss: The Drowned Index. |
-| Act 4: The Broken Sky | Not yet decided, overlaps parked story acts | Galehook, Stormglass, Cloud Ram, Kite Warden. Elite: Tempest Harrier. Boss: The Skybound Colossus. |
-| Act 5: The Tower Beyond | Not yet decided, overlaps parked story acts | Oathbreaker, Mirror Shade, Bellkeeper, Crown Guard. Elite: Twin Echoes. Final boss: The Unfinished King. |
+| Map of today's 17 monsters | Proposed, waits for the owner | Role, act and signature move for each one. Split 3, 4, 3, 3, 4, with the dragons in Act 5. |
+| Act 1: The First Steps | Not yet decided, overlaps parked story acts | Ideas for moves and rewards: Roadside Nibbler, Brambleback, Lantern Moth, Hedgeward. Elite: Rift-Touched Brambleback. Boss: The Milemarker. |
+| Act 2: The Overgrown Road | Not yet decided, overlaps parked story acts | Ideas for moves and rewards: Sapspitter, Rootsnare, Barkmaw, Thornlings. Elite: Hollow Treant. Boss: Mother of Thorns. |
+| Act 3: The Sunken Archive | Not yet decided, overlaps parked story acts | Ideas for moves and rewards: Archive Sentry, Ink Wisp, Floodbound, Rune Scribe. Elite: Archive Custodian. Boss: The Drowned Index. |
+| Act 4: The Broken Sky | Not yet decided, overlaps parked story acts | Ideas for moves and rewards: Galehook, Stormglass, Cloud Ram, Kite Warden. Elite: Tempest Harrier. Boss: The Skybound Colossus. |
+| Act 5: The Tower Beyond | Not yet decided, overlaps parked story acts | Ideas for moves and rewards: Oathbreaker, Mirror Shade, Bellkeeper, Crown Guard. Elite: Twin Echoes. Final boss: The Unfinished King. |
 | Elite modifiers | Not yet decided | Armored, Frenzied, Siphoning, Rifted, Packbound, Quickened. One for each elite at first. |
 | Replay variants | Not yet decided | Veteran, Rifted, challenge bosses, a daily or weekly enemy, and named rematches. |
 | Act materials | Not yet decided | Each act has its own material family that combines with life skill materials. |
@@ -255,7 +257,7 @@ Every enemy, boss phase, counter and drop, with 8 points to settle first, is in 
 1. Keep merges case by case? That is how it works now: nothing merges until the owner says so.
 2. Which theme for expeditions: dark fantasy, post-apocalyptic, sci-fi or cozy/anime? The first one uses today's forest, crypt, north and volcano.
 3. Combat, items and life skills: which part comes first, and do the parked parts that came back in it stay parked? The 11 conflicts are at the top of `docs/combat-and-life-skills.md`.
-4. Enemies and bosses: which of today's 17 monsters stay, with which role and act, and do the acts replace today's four areas or sit beside them? More points are at the top of `docs/enemies-and-bosses.md`.
+4. Enemies and bosses: is the map of the 17 monsters right? It is in `docs/enemies-and-bosses.md`, with the other points.
 
 ## For the next build
 - Nothing yet. Add notes from playing here.

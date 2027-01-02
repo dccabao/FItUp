@@ -4,24 +4,60 @@
 
 **Goal:** enemies teach combat, challenge different builds, and feed gear and life skills. Each has a behavior you recognize, a counter you can read and a useful reward. Fights run by themselves. The player prepares with build, gear, skills, consumables and task perks, and never has to keep tapping to survive.
 
+## Decided by the owner on 2027-01-02
+
+This settles the design. It is not a go-ahead to build.
+
+- **Areas stay.** Today's four areas are places. The five acts are story chapters on top of them, and don't replace them.
+- **Acts 1 to 4** each focus on one of today's areas. **Act 5** takes place in the tower. An act may use two areas, or reuse a place with a changed story state.
+- **Act names stay, and each story fits its place:**
+  1. The First Steps: the edge of the Overgrown Forest.
+  2. The Overgrown Road: a road down into the Quiet Crypt, split open by roots.
+  3. The Sunken Archive: a ruin under the ice of the Frozen North.
+  4. The Broken Sky: ash storms and broken rocks that float over Ember Peak.
+  5. The Tower Beyond: a short story tower.
+- **Way into Act 5:** beating the Act 4 boss opens the story tower. The endless tower still opens at level 100.
+- **Final boss:** The Unfinished King, as the one new enemy. The four dragons guard the way up to him.
+- **All 17 monsters stay.** Sort them by what they do in a fight, then place them where that fits the story.
+- **Reuse and reframe first.** A new enemy comes only to cover a missing role or story beat, never to fill a slot. So the enemies under "Act 1" to "Act 5" below are ideas for moves, tells, counters and drops, not a list to build.
+
+## Today's 17 monsters in the five acts
+
+A first proposal by Claude, for the owner to change. The Unfinished King comes on top of these as the final boss of Act 5. The name, area, attack and packs come from `Monsters.swift`. Role, act and signature move are proposals. **Keep** means that today's behavior already fits. **Rework** means the same name and art with a new move. The moves reuse ideas from the owner's enemies, named in brackets.
+
+| # | Monster | Kind | Area today | What it does today | Role | Act | Keep or rework | Signature move |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Couch Slime | Ordinary | Forest | Hops, sometimes in packs of 3 or 5 | Swarm | 1 | Keep | Comes as a pack (Thornlings) |
+| 2 | Spore Cap | Ordinary | Forest | Hops | Trickster | 1 | Rework | A spore cloud that applies Slow (Lantern Moth) |
+| 3 | Slouch Golem | Boss | Forest | Lunges | Bruiser | 1 | Rework | "Winding Up", then a heavy strike (Brambleback, The Milemarker) |
+| 4 | Night Flutter | Ordinary | Forest, Crypt | Flies and swoops, sometimes in packs | Skirmisher | 2 | Rework | Hard to hit in the air, open after a dive (Galehook) |
+| 5 | Rattlebones | Ordinary | Crypt, Ember Peak | Lunges, sometimes in packs | Guard | 2 | Rework | "Brace", then it shields an ally (Archive Sentry) |
+| 6 | Pale Whisper | Ordinary | Crypt | Flies and swoops | Support | 2 | Rework | Mends or strengthens allies until interrupted (Rune Scribe) |
+| 7 | Bone King | Boss | Crypt | Lunges | Guard | 2 | Rework | Calls two Rattlebones, one to protect and one to attack (The Drowned Index) |
+| 8 | Frostbound | Ordinary | Frozen North | Lunges, and gets up again in the middle of the fight | Bruiser | 3 | Keep | Gets up once more |
+| 9 | Rime Wolf | Ordinary | Frozen North | Lunges, sometimes in packs | Skirmisher | 3 | Rework | Stronger while the pack is together (Packbound) |
+| 10 | Snow Brute | Boss | Frozen North | Lunges | Bruiser | 3 | Rework | Charges in a line, and is open after a miss or block (Cloud Ram) |
+| 11 | Cinder Imp | Ordinary | Ember Peak | Throws, sometimes in packs | Trickster | 4 | Rework | Thrown embers that apply Burn |
+| 12 | Coal Crawler | Ordinary | Ember Peak | Breathes fire | Bruiser | 4 | Rework | "Gathering Charge", then a big breath (Stormglass) |
+| 13 | Magma Crab | Boss | Ember Peak | Lunges | Guard | 4 | Rework | A short armor stance, then a weak point (Barkmaw, The Drowned Index) |
+| 14 | Moss Dragon | Dragon, boss | Forest | Breath attack | Trickster | 5 | Rework | An announced poison field (Mother of Thorns) |
+| 15 | Grave Dragon | Dragon, boss | Crypt | Breath attack | Support | 5 | Rework | Rings in a stronger attack after a countdown (Bellkeeper) |
+| 16 | Frost Dragon | Dragon, boss | Frozen North | Breath attack | Trickster | 5 | Rework | A breath that applies Slow (Stormglass) |
+| 17 | Ember Dragon | Dragon, boss | Ember Peak | Breath attack | Bruiser | 5 | Rework | A long charge, then a hit that applies Expose (Oathbreaker) |
+
+- **Split:** 3, 4, 3, 3 and 4, one monster off the owner's target of 3, 3, 3, 4 and 4. This way Acts 1 to 4 each end with their area's boss, and the dragons fill the tower. Moving one monster from Act 2 to Act 4 would hit the target. Rattlebones fits, because it already appears in Ember Peak.
+- **Runs don't change.** In the weekly run, the expedition and the tower, every monster and dragon keeps its place of today. Acts only decide who the story is about.
+- **Roles covered:** Swarm, Trickster, Bruiser, Skirmisher, Guard and Support. **Missing:** elites. The elite modifiers below can turn any of these into one, without new art.
+- **Poison** isn't in the five shared status effects, so the Moss Dragon needs point 1 below.
+
 ## To settle with the owner first
 
-1. **Today's 17 monsters.** The app has 9 ordinary monsters, 4 bosses and 4 dragons in four areas that repeat every 20 floors. The design has 20 ordinary enemies, 5 elites and 5 bosses in five acts, and none of them is in the app. Which of today's monsters stay, which role and act does each one get, and where do the dragons go? The design's own first step is this check, and to rename or redesign only after looking at art, references and progress. Monster counts are saved by name, so a renamed monster needs a migration.
-
-   | Area today | Monsters | Boss | Dragon |
-   |---|---|---|---|
-   | Overgrown Forest | Couch Slime, Spore Cap, Night Flutter | Slouch Golem | Moss Dragon |
-   | Quiet Crypt | Rattlebones, Pale Whisper, Night Flutter | Bone King | Grave Dragon |
-   | Frozen North | Frostbound, Rime Wolf | Snow Brute | Frost Dragon |
-   | Ember Peak | Cinder Imp, Coal Crawler, Rattlebones | Magma Crab | Ember Dragon |
-
-2. **Acts and runs.** The app has no acts, and Story Acts 1-5 are parked with the same names. Do the acts replace the four areas in the weekly run and the expedition, or sit beside them as a story mode? "The Tower Beyond" is also close to the endless tower that opens at level 100.
-3. **Parked parts.** Enemy roles, boss phases and the five status effects are parked, and this design needs them.
-4. **New fight rules come first.** The hero has no health today, fights run on averages, and nothing has a turn, tell, interrupt or target. See conflicts 2 and 7 in `docs/combat-and-life-skills.md`.
-5. **Tasks are never needed to beat an enemy.** Today a boss that is too strong waits for strikes from real tasks, a higher level or better gear. That gate has to change or get another way through. See conflict 4 there.
-6. **More effects than the five shared ones.** Poison, Root, Drenched, a staggered hero, cleansing and disrupted resources are in the enemies below but not in that list (Burn, Slow, Expose, Guarded, Marked).
-7. **Two counters or one?** Today each monster is weak to one class, which makes the fight 25% shorter. Keep that next to the new counters?
-8. **Names and details that clash.** Rifted is an elite modifier and a replay variant. Guarded is a posture and a status effect. Guard is a role and a resource. The loot example gives bark plates to the Brambleback, but its own entry drops tough hide and wood scraps, and bark plates come from the Barkmaw.
+1. **More effects than the five shared ones.** Poison, Root, Drenched, a staggered hero, cleansing and disrupted resources are in the enemies below but not in that list (Burn, Slow, Expose, Guarded, Marked).
+2. **Parked parts.** Enemy roles, boss phases and the five status effects are parked, and this design needs them.
+3. **New fight rules come first.** The hero has no health today, fights run on averages, and nothing has a turn, tell, interrupt or target. See conflicts 2 and 7 in `docs/combat-and-life-skills.md`.
+4. **Tasks are never needed to beat an enemy.** Today a boss that is too strong waits for strikes from real tasks, a higher level or better gear. That gate has to change or get another way through. See conflict 4 there.
+5. **Two counters or one?** Today each monster is weak to one class, which makes the fight 25% shorter. Keep that next to the new counters?
+6. **Names and details that clash.** Rifted is an elite modifier and a replay variant. Guarded is a posture and a status effect. Guard is a role and a resource. The loot example gives bark plates to the Brambleback, but its own entry drops tough hide and wood scraps, and bark plates come from the Barkmaw.
 
 ## Rules for every enemy
 
@@ -41,6 +77,8 @@ Enemies follow the shared rules for hits, evasion, block, armor, shields, crits 
 | Boss | Phases, tells, a memorable reward | |
 
 Roles can mix, but each enemy has one main identity. No fight stacks several counters without a fair answer.
+
+**The five acts below are the owner's first version.** Since the decision above they are ideas for moves and rewards, and today's monsters come first.
 
 ## Act 1: The First Steps
 
