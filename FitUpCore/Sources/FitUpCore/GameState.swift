@@ -95,6 +95,20 @@ public struct GameState: Codable, Equatable, Sendable {
         adventure = try c.decodeIfPresent(Adventure.self, forKey: .adventure)
     }
 
+    /// The same settings with no progress. Everything that isn't copied here goes, so new saved progress is reset by default.
+    public func startedOver(today: DayKey) -> GameState {
+        var fresh = GameState(today: today)
+        fresh.remindersOn = remindersOn
+        // Custom tasks go, so their reminder choices go too.
+        let builtIn = Set(Catalog.quests.map(\.id))
+        fresh.reminderTimes = reminderTimes.filter { builtIn.contains($0.key) }
+        fresh.mutedQuests = mutedQuests.intersection(builtIn)
+        fresh.breaks = breaks
+        fresh.wakeTime = wakeTime
+        fresh.waterIntervalMinutes = waterIntervalMinutes
+        return fresh
+    }
+
     // MARK: Quests
 
     public var unlockedQuests: [Quest] { allQuests.filter { $0.stage <= stage && isOpen($0) } }
