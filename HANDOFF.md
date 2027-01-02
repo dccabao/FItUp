@@ -198,9 +198,9 @@ Real tasks give strong perks, and the hero still progresses without them. Detail
 
 ### Enemies and bosses (the owner's design of 2027-01-02)
 
-**Decided by the owner on 2027-01-02:** today's four areas stay, and the five acts are story chapters on top of them, with Act 5 in the tower. All 17 monsters stay, and a new enemy comes only for a missing role or story beat. That settles the design, not when to build it.
+**Decided by the owner on 2027-01-02:** today's four areas stay, and the five acts are story chapters on top of them, and the act stories fit those places. Beating the Act 4 boss opens a story tower for Act 5, while the endless tower stays at level 100. All 17 monsters stay, and The Unfinished King is the one new enemy, as the final boss. That settles the design, not when to build it.
 
-Every enemy, boss phase, counter and drop, with 9 points to settle first, is in [docs/enemies-and-bosses.md](docs/enemies-and-bosses.md). No health task is ever needed to beat an enemy. The boss reward choice, elite drops, fight log and loss hint already have rows above.
+Every enemy, boss phase, counter and drop, with 6 points to settle first, is in [docs/enemies-and-bosses.md](docs/enemies-and-bosses.md). No health task is ever needed to beat an enemy. The boss reward choice, elite drops, fight log and loss hint already have rows above.
 
 | Feature | Status | What it is |
 |---|---|---|
@@ -257,7 +257,7 @@ Every enemy, boss phase, counter and drop, with 9 points to settle first, is in 
 1. Keep merges case by case? That is how it works now: nothing merges until the owner says so.
 2. Which theme for expeditions: dark fantasy, post-apocalyptic, sci-fi or cozy/anime? The first one uses today's forest, crypt, north and volcano.
 3. Combat, items and life skills: which part comes first, and do the parked parts that came back in it stay parked? The 11 conflicts are at the top of `docs/combat-and-life-skills.md`.
-4. Enemies and bosses: is the map of the 17 monsters right, and do the act stories change to fit the areas? It is in `docs/enemies-and-bosses.md`, with the other points.
+4. Enemies and bosses: is the map of the 17 monsters right? It is in `docs/enemies-and-bosses.md`, with the other points.
 
 ## For the next build
 - Nothing yet. Add notes from playing here.

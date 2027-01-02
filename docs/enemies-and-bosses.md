@@ -10,12 +10,20 @@ This settles the design. It is not a go-ahead to build.
 
 - **Areas stay.** Today's four areas are places. The five acts are story chapters on top of them, and don't replace them.
 - **Acts 1 to 4** each focus on one of today's areas. **Act 5** takes place in the tower. An act may use two areas, or reuse a place with a changed story state.
+- **Act names stay, and each story fits its place:**
+  1. The First Steps: the edge of the Overgrown Forest.
+  2. The Overgrown Road: a road down into the Quiet Crypt, split open by roots.
+  3. The Sunken Archive: a ruin under the ice of the Frozen North.
+  4. The Broken Sky: ash storms and broken rocks that float over Ember Peak.
+  5. The Tower Beyond: a short story tower.
+- **Way into Act 5:** beating the Act 4 boss opens the story tower. The endless tower still opens at level 100.
+- **Final boss:** The Unfinished King, as the one new enemy. The four dragons guard the way up to him.
 - **All 17 monsters stay.** Sort them by what they do in a fight, then place them where that fits the story.
 - **Reuse and reframe first.** A new enemy comes only to cover a missing role or story beat, never to fill a slot. So the enemies under "Act 1" to "Act 5" below are ideas for moves, tells, counters and drops, not a list to build.
 
 ## Today's 17 monsters in the five acts
 
-A first proposal by Claude, for the owner to change. The name, area, attack and packs come from `Monsters.swift`. Role, act and signature move are proposals. **Keep** means that today's behavior already fits. **Rework** means the same name and art with a new move. The moves reuse ideas from the owner's enemies, named in brackets.
+A first proposal by Claude, for the owner to change. The Unfinished King comes on top of these as the final boss of Act 5. The name, area, attack and packs come from `Monsters.swift`. Role, act and signature move are proposals. **Keep** means that today's behavior already fits. **Rework** means the same name and art with a new move. The moves reuse ideas from the owner's enemies, named in brackets.
 
 | # | Monster | Kind | Area today | What it does today | Role | Act | Keep or rework | Signature move |
 |---|---|---|---|---|---|---|---|---|
@@ -38,22 +46,18 @@ A first proposal by Claude, for the owner to change. The name, area, attack and 
 | 17 | Ember Dragon | Dragon, boss | Ember Peak | Breath attack | Bruiser | 5 | Rework | A long charge, then a hit that applies Expose (Oathbreaker) |
 
 - **Split:** 3, 4, 3, 3 and 4, one monster off the owner's target of 3, 3, 3, 4 and 4. This way Acts 1 to 4 each end with their area's boss, and the dragons fill the tower. Moving one monster from Act 2 to Act 4 would hit the target. Rattlebones fits, because it already appears in Ember Peak.
-- **Places:** Act 1 Overgrown Forest, Act 2 Quiet Crypt, Act 3 Frozen North, Act 4 Ember Peak, Act 5 the tower.
 - **Runs don't change.** In the weekly run, the expedition and the tower, every monster and dragon keeps its place of today. Acts only decide who the story is about.
 - **Roles covered:** Swarm, Trickster, Bruiser, Skirmisher, Guard and Support. **Missing:** elites. The elite modifiers below can turn any of these into one, without new art.
-- **Poison** isn't in the five shared status effects, so the Moss Dragon needs point 4 below.
+- **Poison** isn't in the five shared status effects, so the Moss Dragon needs point 1 below.
 
 ## To settle with the owner first
 
-1. **Act themes and places.** The owner's themes don't all match the areas in floor order: Act 2 is a living forest but lands in the crypt, Act 3 a flooded ruin in the snow, and Act 4 floating ruins at a volcano. Change the act stories to fit the places, or change which act uses which area?
-2. **Opening the tower.** It opens at level 100 today, so Act 5 would wait until then. Keep that, or give the story its own way in?
-3. **The final boss.** Is it one of the dragons, or is The Unfinished King a story beat worth a new enemy?
-4. **More effects than the five shared ones.** Poison, Root, Drenched, a staggered hero, cleansing and disrupted resources are in the enemies below but not in that list (Burn, Slow, Expose, Guarded, Marked).
-5. **Parked parts.** Enemy roles, boss phases and the five status effects are parked, and this design needs them.
-6. **New fight rules come first.** The hero has no health today, fights run on averages, and nothing has a turn, tell, interrupt or target. See conflicts 2 and 7 in `docs/combat-and-life-skills.md`.
-7. **Tasks are never needed to beat an enemy.** Today a boss that is too strong waits for strikes from real tasks, a higher level or better gear. That gate has to change or get another way through. See conflict 4 there.
-8. **Two counters or one?** Today each monster is weak to one class, which makes the fight 25% shorter. Keep that next to the new counters?
-9. **Names and details that clash.** Rifted is an elite modifier and a replay variant. Guarded is a posture and a status effect. Guard is a role and a resource. The loot example gives bark plates to the Brambleback, but its own entry drops tough hide and wood scraps, and bark plates come from the Barkmaw.
+1. **More effects than the five shared ones.** Poison, Root, Drenched, a staggered hero, cleansing and disrupted resources are in the enemies below but not in that list (Burn, Slow, Expose, Guarded, Marked).
+2. **Parked parts.** Enemy roles, boss phases and the five status effects are parked, and this design needs them.
+3. **New fight rules come first.** The hero has no health today, fights run on averages, and nothing has a turn, tell, interrupt or target. See conflicts 2 and 7 in `docs/combat-and-life-skills.md`.
+4. **Tasks are never needed to beat an enemy.** Today a boss that is too strong waits for strikes from real tasks, a higher level or better gear. That gate has to change or get another way through. See conflict 4 there.
+5. **Two counters or one?** Today each monster is weak to one class, which makes the fight 25% shorter. Keep that next to the new counters?
+6. **Names and details that clash.** Rifted is an elite modifier and a replay variant. Guarded is a posture and a status effect. Guard is a role and a resource. The loot example gives bark plates to the Brambleback, but its own entry drops tough hide and wood scraps, and bark plates come from the Barkmaw.
 
 ## Rules for every enemy
 
