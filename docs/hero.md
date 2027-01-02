@@ -28,9 +28,9 @@
   - **Win or lose.** The hero wins when the boss falls before the health runs out, saved strikes included. A lost fight takes nothing, shows one hint, and starts again by itself. On normal floors the hero recovers faster than it is hurt and can't fall.
   - **Order of a hit.** Dodge, block (60% less), armor or resistance, shield, health. Magic, fire and breath meet resistance, and all other hits meet armor. Both stop at 60%.
   - **No luck.** A 25% block stops every fourth hit, so the result is the same on the screen and after hours away. Damage on the boss still comes from the average below.
-  - **One stat sheet.** Power (damage), Focus (skill damage), Vitality (health), Precision (crits) and Agility (dodge and skill speed). They show the numbers in `Bonuses`, with no second set behind them.
-  - **Where defense comes from.** Armor is the power of the head, body, arms, pants and feet, and resistance that of the accessory and the wings or cape. Each class has one defense: Warrior blocks 25%, Ranger dodges more, Mage starts with a shield of 20% health, Monk heals 2% every 3 seconds, Engineer has more armor. Bulwark and Ironpalm have more health, also as advanced classes. Aura skills heal 4%.
-  - **Summary.** The Hero screen shows the last boss that fell, or the fight that is being lost: damage, strikes, crits, healing, blocks, dodges, why it ended, and where the boss's hits went. Only the last win is saved.
+  - **One stat sheet.** `HeroStats` in `Fight.swift` holds every number of the hero. The fight, the hero screen, item cards and comparisons use the same functions. The formulas are under "Combat formulas" below.
+  - **Class defenses.** Warrior blocks 25%, Ranger dodges more, Mage starts with a shield of 20% health, Monk heals 2% every 3 seconds, Engineer has more armor. Bulwark and Ironpalm have more health, also as advanced classes. Aura skills heal 4%.
+  - **Summary.** The Hero screen shows the last boss that fell, or the fight that is being lost: damage, strikes, crits, misses, healing, blocks, dodges, why it ended, and where the boss's hits went. Only the last win is saved.
 - **Task perks.** Seven perks, one for each kind of task. `Perks.swift`
   - A task saves its perk once a day, up to 3 of each, and they never run out. The app says "saved", because run charge and strikes already use the word charge.
   - The player starts a perk. It lasts for 3 beaten bosses, in the run, the tower or the story. Time and lost fights use up nothing.
@@ -56,11 +56,15 @@
 - **Critical hits.** 5% chance for 150% damage to start with. Rangers, gloves, wings, some skills, relics and stars add to it. Fights run on averages, and `Combat.swift` turns them into the numbers on the screen, the same for the picture, the sound and the buzz. A plain hit shows about a tenth of the hero's power, and never less than 1. Reduce Motion keeps the numbers still and turns the shaking and buzzing off.
 - **Gear.** A weapon and seven pieces of armor: head, body, arms, pants, feet, accessory, and wings or cape. Upgraded gear glows from +5, stronger at +10, and pulses at +15. Crafting upgrades the slot, so swapping items loses nothing. `Item.swift`
   - **Rarities.** Common, Uncommon, Rare, Legendary, Ancient and Immortal, with odds of 48/28/15/7/2 before luck. Immortal comes only from the tower. Weapons are bigger from Legendary on.
-  - **Stats.** Every item has power. It also has Focus, Vitality, Precision or Agility, for 2, 3, 4, 8, 9 or 10 points by rarity, and a second one at half the points from Rare on. Helmets give Focus, body and pants Vitality, gloves Precision, boots and wings Agility. Weapons, amulets and capes differ from item to item. Wings also add crit damage.
+  - **Attributes.** Every item has Power. It also has Focus, Vitality, Precision or Agility, for 2, 3, 4, 8, 9 or 10 points by rarity, and a second one at half the points from Rare on. Helmets give Focus, body and pants Vitality, gloves Precision, boots and wings Agility. Weapons, amulets and capes differ from item to item. Wings also add crit damage.
+  - **Weapons** are fast, balanced or slow, and each class has its own name for them, such as Shortsword, Sword and Greatsword. Fast ones suit builds around normal hits, slow ones builds around skills. Every rarity can be any of the three.
+  - **Armor weight.** Head, body, arms, pants and feet are light, medium or heavy. Light gives up armor for Evasion and movement speed, and heavy does the opposite. The accessory and the wings or cape have no weight and give resistance.
+  - There are no gear sets and no traits.
   - **Capes and wings** share a slot, and each keeps its own way to drop: capes from any boss, wings only from dragons.
-  - **Comparing.** Every place with an Equip button shows what changes on the hero's stat sheet first.
+  - **Comparing.** Every place with an Equip button shows what the item gives and what changes on the hero's stat sheet first. A worn item shows what it adds.
   - **Looks** are saved apart from rarity and power (`GearLook`), and fights never read them.
   - **Old saves.** The five old rarities were saved as numbers and the new ones are saved by name. Common and Rare stay, Epic becomes Legendary, Legendary stays and Mythic becomes Immortal. Old items keep their power and look. A hero with both a cape and wings keeps the stronger one on, the higher upgrade and the better gem. The other upgrade and gem are paid back.
+  - **Saves from before cadence and weight.** Old weapons become balanced and old armor medium, which fight as they always did. Armor is the old one or more: body armor gets the new 1.5, and old boots keep 1 in place of 0.7. Nothing else on an item changes. The Hero tab shows the stat sheet before and after, once.
 - **Life skills.** Fourteen, each with its own level. One job at a time, and the run waits meanwhile, which fits a boss that is still too strong. Time away counts up to 12 hours. `LifeSkills.swift`
   - **Gathering:** logging, mining (sometimes a gem), fishing, harvesting, skinning.
   - **Refining:** smelting, woodworking, leatherworking and weaving turn two raw pieces into one. With nothing left to refine, the hero goes back to the fight.
@@ -71,6 +75,52 @@
 - **Endgame, from level 100.** The endless tower is a separate climb of bosses and dragons that never resets. It uses the same strikes, so real tasks still decide how far the hero gets. Every fifth floor drops a legendary item, and every tenth an immortal one, a rarity found nowhere else. Every level from 100 on gives a star for a permanent bonus.
 - **Level curve.** A level costs 500 XP at most, which puts level 100 at about 46,000 XP: under 8 months at 200 XP a day. Saves can only move up from this.
 - **Pulls.** Each cleared day gives a pull, and every seventh one gives 2 more. A new level gives one, once a day at most, and a new stage gives 3. Pulls give looks only: outfit colors, hair, pets and titles. Odds are 60/27/10/3 for Common, Rare, Legendary and Ancient, with a legendary or better within 10 pulls and an ancient within 40. Duplicates become shards, which craft any look.
+
+## Combat formulas
+
+The code is in `Combat.swift` (damage), `Fight.swift` (defense and the stat sheet) and `Item.swift` (what an item gives). "Points" are the sum over all worn items. Percent bonuses come from classes, passives, relics, gems, meals, perks and stars. They all add up before they are used.
+
+**Attributes**
+
+| Attribute | One point gives |
+|---|---|
+| Power | 1 power of the hero, before percent bonuses |
+| Vitality | 1% health |
+| Precision | 1% crit chance and 0.5% accuracy |
+| Agility | 1% attack speed, 1% skill speed, 1% movement speed and 1 evasion point |
+| Focus | 1% skill damage, and 0.5% damage of normal hits with a magic weapon. Cooldowns belong to Agility, because faster skills made some older builds weaker |
+
+**Offense**
+
+- Hero power = (8 + 4 × level + power of all gear + 2 for each upgrade) × (1 + power bonuses)
+- Physical or magic attack = hero power ÷ 9 × weapon hit × (1 + normal hit bonuses) × (1 + Focus ÷ 200, only for magic). The Mage's weapons are magic, all others physical.
+- Base damage of a weapon = its power ÷ 9 × weapon hit
+- Attack speed = weapon attacks a second × (1 + Agility%), 2.5 at most. A skill takes the place of the normal attack in its second.
+- Accuracy = 90% + Precision ÷ 2, 100% at most. It counts for normal hits and skills, not for ailments and skills cast by hand. The ÷ 9 in place of ÷ 10 makes up for the usual misses, so nobody got weaker when accuracy came in.
+- Crit chance = 5% + Precision + crit bonuses, 75% at most. Crit damage = 150% + bonuses.
+- Skill damage = weapon skill × (1 + Focus + skill bonuses). Each skill has its own base on top.
+- Cooldown = the skill's own ÷ (1 + Agility + skill speed bonuses), 2 seconds at least. Cooldown reduction = 1 − 1 ÷ that sum.
+- Boss damage a second = the average of a minute of all this, with crits, misses, ailments and boss bonuses.
+
+| Weapon | Attacks a second | Weapon hit | Weapon skill |
+|---|---|---|---|
+| Fast | 1.5 | 0.8 | 0.9 |
+| Balanced | 1 | 1 | 1 |
+| Slow | 0.6 | 1.5 | 1.1 |
+
+**Defense**
+
+- Health = (50 + 5 × level) × (1 + Vitality + health bonuses)
+- Armor of an item = its power × 1.5 for body, 0.7 for feet, 1 for head, arms and pants × 0.7 for light, 1 for medium, 1.3 for heavy. Each upgrade adds 2.
+- Damage reduction = Armor ÷ (Armor + 20 + 4 × level), 60% at most. Armor bonuses are a percent of 20 + 4 × level. So the same armor does less at a higher level, and each point does a bit less than the one before.
+- Resistance = R ÷ (R + 10 + 2 × level), 60% at most, where R is the power and upgrades of the accessory and the wings or cape. It covers magic, fire and breath.
+- Evasion points = Agility + dodge bonuses + armor weight. Chance to dodge a boss = 5% + 100 × points ÷ (100 + points), from 2% to 90%. Other monsters miss 10% more often.
+- Block only comes from a class, skill or other bonus, 60% at most. A blocked hit does 60% less.
+
+**Movement and weight**
+
+- Movement speed = 100% + Agility + speed bonuses + armor weight, 30% at least. Normal floors take that much less time. It does nothing against a boss.
+- Light: +1 evasion point and +2% movement for each piece, and twice that for body and feet. Heavy: the same with a minus. Medium: nothing.
 
 ## Guard rails
 

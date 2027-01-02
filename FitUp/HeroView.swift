@@ -64,6 +64,7 @@ struct HeroView: View {
             VStack(spacing: 12) {
                 if let run = hero.expeditionResult { ExpeditionResultCard(run: run) }
                 BattleCard(hero: hero)
+                if hero.gearNews { GearNewsCard(hero: hero) }
                 // A fresh win in the story comes first, also when the run waits at a boss it is losing to.
                 if hero.storyRewardWaits {
                     if let fight = hero.lastFight, fight.act != nil { FightSummaryCard(fight: fight, hint: nil) }
@@ -85,7 +86,7 @@ struct HeroView: View {
                 if !found.isEmpty { HabitOfferCard(offers: found) }
                 RunCard(hero: hero) { showingHistory = true }
                 ExpeditionCard(hero: hero)
-                StatsCard(stats: hero.stats(level: store.state.level.level))
+                StatsCard(hero: hero, level: store.state.level.level)
                 BuildCard(hero: hero) { showingBuilds = true }
                 GearCard(hero: hero) { slot = $0 }
                 if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {
@@ -381,7 +382,7 @@ private struct ItemRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name(for: hero.heroClass)).font(.subheadline.bold())
                 Text("\(item.rarity.title), \(hero.powerText(item))").font(.caption).foregroundStyle(item.rarity.color)
-                Text(item.statText).font(.caption)
+                Text(hero.details(item)).font(.caption)
                 if !hero.isEquipped(item) {
                     let changes = hero.changes(wearing: item, level: store.state.level.level)
                     Text(changes.isEmpty ? "No change for your hero" : "If you equip it: \(changes.map(\.text).joined(separator: ", "))")
@@ -401,6 +402,14 @@ private struct ItemRow: View {
                 Button("Equip") { store.update { $0.equip(item) } }.buttonStyle(.bordered).frame(minHeight: 44)
             }
         }
+    }
+}
+
+extension Adventure {
+    /// For example "Heavy armor. Armor +18, Vitality +4". Power stands next to it already.
+    func details(_ item: Item) -> String {
+        let facts = item.facts(for: heroClass).filter { $0.name != "Power" }.map(\.text).joined(separator: ", ")
+        return (item.category(for: heroClass).map { "\($0). " } ?? "") + facts
     }
 }
 
@@ -430,7 +439,7 @@ private struct GearCard: View {
                                         .font(.subheadline.bold())
                                     Text("\(item.rarity.title), \(item.power + 2 * hero.upgradeLevel(slot)) power")
                                         .font(.caption).foregroundStyle(item.rarity.color)
-                                    Text(item.statText).font(.caption).foregroundStyle(.secondary)
+                                    Text(hero.details(item)).font(.caption).foregroundStyle(.secondary)
                                 } else {
                                     Text("No \(slot.noun) yet").font(.subheadline.bold())
                                     Text(slot == .back ? "Bosses drop capes, and dragons drop wings" : "Bosses drop \(slot.dropsAsPair ? "them" : "it")").font(.caption).foregroundStyle(.secondary)

@@ -185,7 +185,7 @@ struct WorkshopView: View {
                     Button("Keep in bag", role: .cancel) {}
                 } message: { item in
                     let changes = hero.changes(wearing: item, level: store.state.level.level).map(\.text).joined(separator: ", ")
-                    Text("\(item.power) power, \(item.statText). \(hero.isEquipped(item) ? "You are wearing it." : changes.isEmpty ? "No change for your hero." : "If you equip it: \(changes).")")
+                    Text("\(item.power) power. \(hero.details(item)). \(hero.isEquipped(item) ? "You are wearing it." : changes.isEmpty ? "No change for your hero." : "If you equip it: \(changes).")")
                 }
                 .sensoryFeedback(.success, trigger: made) { $1 != nil }
             }
@@ -272,7 +272,7 @@ private struct CraftCard: View {
 
     private func row(_ recipe: Recipe) -> some View {
         let (title, detail): (String, String) = switch recipe {
-        case .gear(let kind): (kind == .weapon ? hero.heroClass.weapon : kind.title, "As strong as loot from floor \(hero.craftFloor(skill))")
+        case .gear(let kind): (kind == .weapon ? hero.heroClass.weapon(.balanced) : kind.title, "As strong as loot from floor \(hero.craftFloor(skill))")
         case .brew(let brew): (brew.title, brew.bonuses.summary)
         case .gem(let kind, _): (kind.title, SetGem.preview(kind, tier: hero.gemTier))
         }

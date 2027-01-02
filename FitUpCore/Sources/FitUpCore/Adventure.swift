@@ -154,6 +154,10 @@ public struct Adventure: Codable, Equatable, Sendable {
     var storyProgress = 0.0
     public internal(set) var storyBeaten = false
     var storyReward: String?
+    /// True until the player has seen what cadence, weight and armor did to an older hero.
+    public internal(set) var gearNews = false
+    /// Only ever set on a copy, to show the numbers from before that update.
+    var usesOldGearRules: Bool?
     /// Looks from pulls.
     public internal(set) var wardrobe = Wardrobe()
 
@@ -219,6 +223,7 @@ public struct Adventure: Codable, Equatable, Sendable {
         storyReward = try c.decodeIfPresent(String.self, forKey: .storyReward)
         days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
         wardrobe = try c.decodeIfPresent(Wardrobe.self, forKey: .wardrobe) ?? Wardrobe()
+        gearNews = try c.decodeIfPresent(Bool.self, forKey: .gearNews) ?? true
         OldBackSlots.merge(into: &self)
     }
 
@@ -268,6 +273,12 @@ public struct Adventure: Codable, Equatable, Sendable {
         total = total + perkBonuses
         if pickedStoryReward == .tool { total = total + StoryReward.toolBonus }
         if relics.contains(.trophyHunter) { total.power += 5 * bossesBeaten }
+        // Attributes turn into percents here and nowhere else.
+        total.skill += total.focus
+        total.crit += total.precision
+        total.haste += total.agility
+        total.dodge += total.agility
+        if usesOldGearRules != true { total.speed += total.agility }
         return total
     }
 
@@ -344,7 +355,7 @@ public struct Adventure: Codable, Equatable, Sendable {
             } else {
                 let each = max(3, enemyHealth / damage(level: level))
                 let toughness = (0..<Self.enemiesPerFloor).reduce(0) { $0 + enemy(number: $1).toughness(against: heroClass) }
-                needed = toughness * each / (1 + Double(bonuses(level: level).speed) / 100)
+                needed = toughness * each / Self.movement(bonuses(level: level))
             }
             let toGo = needed * (1 - progress)
             guard left >= toGo else {
@@ -406,7 +417,7 @@ public struct Adventure: Codable, Equatable, Sendable {
         let usual = roll("usual.\(number)") < 0.5 ? [enemy.isDragon ? .wings : area.bossLoot] : enemy.isDragon ? ItemKind.allCases : wingless
         let pool = empty.isEmpty ? usual : empty
         let kind = pool[Int(roll("slot.\(number)") * Double(pool.count))]
-        let loot = Item(id: number, kind: kind, rarity: max(.pick(roll("rarity.\(number)"), luck: luck), atLeast), floor: floor)
+        let loot = Item(id: number, kind: kind, rarity: max(.pick(roll("rarity.\(number)"), luck: luck), atLeast), floor: floor, make: roll("make.\(number)"))
         lastItem = number
         chests.append(loot)
         return loot

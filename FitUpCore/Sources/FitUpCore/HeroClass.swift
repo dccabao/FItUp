@@ -40,12 +40,16 @@ public struct Bonuses: Equatable, Sendable {
     public var sidesteps = 0
     /// Hits a boss loses at the start of the fight.
     public var stagger = 0
+    /// Attributes, in points. Only gear gives them. `Adventure.bonuses` turns them into the percents above, once.
+    public var focus = 0
+    public var precision = 0
+    public var agility = 0
 
     public init(
         power: Int = 0, boss: Int = 0, speed: Int = 0, charge: Int = 0, gather: Int = 0, luck: Int = 0, crit: Int = 0, critDamage: Int = 0,
         basic: Int = 0, skill: Int = 0, haste: Int = 0, area: Int = 0, ailment: Int = 0, solo: Int = 0,
         vitality: Int = 0, block: Int = 0, dodge: Int = 0, armor: Int = 0, shield: Int = 0, recovery: Int = 0,
-        sidesteps: Int = 0, stagger: Int = 0
+        sidesteps: Int = 0, stagger: Int = 0, focus: Int = 0, precision: Int = 0, agility: Int = 0
     ) {
         (self.power, self.boss, self.speed) = (power, boss, speed)
         (self.charge, self.gather, self.luck) = (charge, gather, luck)
@@ -55,6 +59,7 @@ public struct Bonuses: Equatable, Sendable {
         (self.vitality, self.block, self.dodge) = (vitality, block, dodge)
         (self.armor, self.shield, self.recovery) = (armor, shield, recovery)
         (self.sidesteps, self.stagger) = (sidesteps, stagger)
+        (self.focus, self.precision, self.agility) = (focus, precision, agility)
     }
 
     static func + (a: Bonuses, b: Bonuses) -> Bonuses {
@@ -63,7 +68,8 @@ public struct Bonuses: Equatable, Sendable {
                 basic: a.basic + b.basic, skill: a.skill + b.skill, haste: a.haste + b.haste, area: a.area + b.area,
                 ailment: a.ailment + b.ailment, solo: a.solo + b.solo,
                 vitality: a.vitality + b.vitality, block: a.block + b.block, dodge: a.dodge + b.dodge, armor: a.armor + b.armor, shield: a.shield + b.shield, recovery: a.recovery + b.recovery,
-                sidesteps: a.sidesteps + b.sidesteps, stagger: a.stagger + b.stagger)
+                sidesteps: a.sidesteps + b.sidesteps, stagger: a.stagger + b.stagger,
+                focus: a.focus + b.focus, precision: a.precision + b.precision, agility: a.agility + b.agility)
     }
 
     static func * (a: Bonuses, n: Int) -> Bonuses {
@@ -72,7 +78,8 @@ public struct Bonuses: Equatable, Sendable {
                 basic: a.basic * n, skill: a.skill * n, haste: a.haste * n, area: a.area * n,
                 ailment: a.ailment * n, solo: a.solo * n,
                 vitality: a.vitality * n, block: a.block * n, dodge: a.dodge * n, armor: a.armor * n, shield: a.shield * n, recovery: a.recovery * n,
-                sidesteps: a.sidesteps * n, stagger: a.stagger * n)
+                sidesteps: a.sidesteps * n, stagger: a.stagger * n,
+                focus: a.focus * n, precision: a.precision * n, agility: a.agility * n)
     }
 
     /// For example "+15% power, -20% boss damage".
@@ -91,6 +98,8 @@ public struct Bonuses: Equatable, Sendable {
         return words.joined(separator: ", ")
     }
 }
+
+public enum DamageType: String, Sendable { case physical, magic }
 
 /// A class change. The name grows up at the advanced level.
 public struct Specialization: Equatable, Sendable {
@@ -119,15 +128,20 @@ public enum HeroClass: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    public var weapon: String {
-        switch self {
-        case .warrior: "Sword"
-        case .ranger: "Bow"
-        case .mage: "Staff"
-        case .monk: "Pole"
-        case .engineer: "Hammer"
+    /// What a weapon is called in the hands of this class.
+    public func weapon(_ cadence: Cadence) -> String {
+        let names = switch self {
+        case .warrior: ["Shortsword", "Sword", "Greatsword"]
+        case .ranger: ["Shortbow", "Bow", "Longbow"]
+        case .mage: ["Rod", "Staff", "War Staff"]
+        case .monk: ["Short Pole", "Pole", "Great Pole"]
+        case .engineer: ["Light Hammer", "Hammer", "Sledgehammer"]
         }
+        return names[Cadence.allCases.firstIndex(of: cadence)!]
     }
+
+    /// Magic weapons scale with Focus as well as Power.
+    public var damageType: DamageType { self == .mage ? .magic : .physical }
 
     public var bonuses: Bonuses {
         switch self {

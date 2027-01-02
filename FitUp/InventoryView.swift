@@ -217,7 +217,7 @@ struct InventoryView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(item.name(for: hero.heroClass)), \(item.rarity.title), \(item.power) power\(locked ? ", locked" : "")")
-        .accessibilityValue(change > 0 ? "\(change) stronger than yours" : "")
+        .accessibilityValue(change > 0 ? "\(change) more power than yours" : "")
         .accessibilityAddTraits(isMarked ? .isSelected : [])
     }
 
@@ -235,7 +235,7 @@ struct InventoryView: View {
         let gain = chosen.reduce(0) { $0 + $1.salvage }
         let precious = chosen.count { $0.rarity >= .rare }
         return VStack(spacing: 8) {
-            Button("Mark all commons no stronger than yours") {
+            Button("Mark all commons without more power") {
                 let weak = items(hero).filter { $0.rarity == .common && !hero.isLocked($0) && $0.power <= hero.item(in: $0.slot)?.power ?? 0 }
                 marked?.formUnion(weak.map(\.id))
             }
@@ -279,13 +279,12 @@ private struct ItemSheet: View {
                     if let worn, worn != item {
                         HStack(spacing: 12) {
                             ItemIcon(hero: hero, item: worn).frame(width: 44, height: 44)
-                            Text("You wear \(worn.name(for: hero.heroClass)), \(hero.powerText(worn))").font(.subheadline)
+                            Text("You wear \(worn.name(for: hero.heroClass))\(worn.category(for: hero.heroClass).map { " (\($0.lowercased()))" } ?? "")").font(.subheadline)
                             Spacer(minLength: 0)
                         }
                     }
-                    if !hero.isEquipped(item) {
-                        StatChangeList(hero: hero, item: item)
-                    }
+                    ItemFactList(hero: hero, item: item)
+                    StatChangeList(hero: hero, item: item, level: store.state.level.level)
                     ButtonRow {
                         Button(locked ? "Unlock" : "Lock", systemImage: locked ? "lock.open.fill" : "lock.fill") { store.update { $0.toggleLock(item) } }
                         if !hero.isEquipped(item) {
@@ -315,7 +314,7 @@ private struct ItemSheet: View {
                 }
             }
             // The comparison needs the full height to show before Equip.
-            .presentationDetents(hero.isEquipped(item) ? [.medium, .large] : [.large])
+            .presentationDetents([.large])
             .presentationBackground(Color.card)
             .confirmationDialog("Salvage this \(item.rarity.title.lowercased()) item?", isPresented: $confirming, titleVisibility: .visible) {
                 Button("Salvage", role: .destructive) { salvage() }
@@ -331,41 +330,6 @@ private struct ItemSheet: View {
     }
 }
 
-/// The stat sheet before and after, shown before equipping.
-private struct StatChangeList: View {
-    @Environment(GameStore.self) private var store
-    @Environment(\.dynamicTypeSize) private var typeSize
-    let hero: Adventure
-    let item: Item
-
-    var body: some View {
-        // At the largest text sizes the numbers go below the name, so nothing breaks in the middle.
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())
-        let changes = hero.changes(wearing: item, level: store.state.level.level)
-        VStack(alignment: .leading, spacing: 6) {
-            Text(changes.isEmpty ? "No change for your hero" : "If you equip it").font(.subheadline.bold())
-            ForEach(changes) { change in
-                layout {
-                    Text(change.name)
-                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
-                    // One text, so both numbers shrink together.
-                    let after = Text("\(change.afterText) \(Image(systemName: change.isBetter ? "arrow.up" : "arrow.down"))").bold()
-                        .foregroundStyle(change.isBetter ? Color.accentColor : .ember)
-                    Text("\(Text("\(change.beforeText) →").foregroundStyle(.secondary)) \(after)")
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                }
-                .font(.subheadline.monospacedDigit())
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(change.name), \(change.beforeText) to \(change.afterText)")
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.track.opacity(0.4), in: .rect(cornerRadius: 12))
-    }
-}
-
 private struct ItemText: View {
     let hero: Adventure
     let item: Item
@@ -377,9 +341,9 @@ private struct ItemText: View {
         VStack(spacing: 4) {
             Text(item.rarity.title.uppercased()).font(.caption.bold()).foregroundStyle(item.rarity.color)
             Text(item.name(for: hero.heroClass)).font(.title2.bold()).fontDesign(.rounded)
-            Text("\(hero.powerText(item)), \(item.statText)").font(.subheadline)
+            Text([item.slot.title, item.category(for: hero.heroClass), "Item level \(item.floor)"].compactMap(\.self).joined(separator: " · ")).font(.subheadline)
             if change != 0 {
-                Text(change > 0 ? "\(change) stronger than yours" : "\(-change) weaker than yours").font(.subheadline.bold())
+                Text("\(abs(change)) \(change > 0 ? "more" : "less") Power than yours").font(.subheadline.bold())
                     .foregroundStyle(change > 0 ? Color.accentColor : .secondary)
             }
         }
@@ -461,10 +425,9 @@ struct ChestsView: View {
             .frame(height: 280)
             .onAppear { withAnimation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.4)) { burst = true } }
             ItemText(hero: hero, item: item, before: before)
-            // One short text, so it fits above the buttons.
-            let changes = hero.changes(wearing: item, level: store.state.level.level).map(\.text).joined(separator: ", ")
-            Text(hero.isEquipped(item) ? "Your hero wears it now." : changes.isEmpty ? "No change for your hero" : "If you equip it: \(changes)")
-                .font(.subheadline).multilineTextAlignment(.center)
+            if hero.isEquipped(item) { Text("Your hero wears it now.").font(.subheadline) }
+            StatChangeList(hero: hero, item: item, level: store.state.level.level)
+            ItemFactList(hero: hero, item: item)
         }
     }
 

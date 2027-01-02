@@ -25,6 +25,7 @@ struct FightSummaryCard: View {
                 StatRow("Damage dealt", "\(fight.dealt)")
                 if fight.strikes > 0 { StatRow("Strikes from real tasks", "\(fight.strikes)") }
                 StatRow("Critical hits", "\(fight.crits)")
+                if let misses = fight.misses { StatRow("Misses", "\(misses)") }
                 StatRow("Damage taken", "\(fight.taken)")
                 StatRow("Healing", "\(fight.healed)")
                 StatRow("Blocks", "\(fight.blocks) of \(fight.hits) hits")
@@ -53,34 +54,7 @@ struct FightSummaryCard: View {
     private func less(_ amount: Int) -> String { amount > 0 ? "-\(amount)" : "0" }
 }
 
-/// The one stat sheet of the hero.
-struct StatsCard: View {
-    let stats: HeroStats
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            CardTitle("Stats")
-            VStack(spacing: 10) {
-                StatRow("Power", "\(stats.power)", detail: "Damage of every hit")
-                StatRow("Focus", "\(stats.focus)%", detail: "Skill damage")
-                StatRow("Vitality", "\(stats.vitality)", detail: "Health in a boss fight")
-                StatRow("Precision", "\(stats.precision)%", detail: "Critical hits, for \(stats.critDamage)% damage")
-                StatRow("Agility", "\(stats.agility)%", detail: "Dodge\(stats.haste == 0 ? "" : ", and skills \(abs(stats.haste))% \(stats.haste > 0 ? "faster" : "slower")")")
-            }
-            Divider()
-            VStack(spacing: 10) {
-                StatRow("Armor", "-\(stats.armor)%", detail: "Physical hits. From head, body, arms, pants and feet")
-                StatRow("Resistance", "-\(stats.resistance)%", detail: "Magic, fire and breath. From accessory and wings or cape")
-                if stats.block > 0 { StatRow("Block", "\(stats.block)%", detail: "A blocked hit does 60% less") }
-                if stats.shield > 0 { StatRow("Shield", "\(stats.shield)", detail: "Takes damage before health") }
-                if stats.recovery > 0 { StatRow("Recovery", "\(stats.recovery)", detail: "Health back every 3 seconds") }
-            }
-        }
-        .cardStyle()
-    }
-}
-
-private struct StatRow: View {
+struct StatRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     let value: String
