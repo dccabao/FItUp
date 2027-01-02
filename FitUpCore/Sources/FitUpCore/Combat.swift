@@ -127,8 +127,8 @@ extension Adventure {
             beat.hitsPack = tapped.effect.hitsPack || mods(of: tapped).contains(.wide)
         }
         var blow = Blow()
-        // A plain hit shows about the hero's power, so the numbers stay small and easy to compare.
-        let base = Double(power(level: level, bonuses: all))
+        // A plain hit shows about a tenth of the hero's power, so the numbers stay small. Only the picture uses them.
+        let base = Double(power(level: level, bonuses: all)) / 10
         blow.skill = beat.skill
         blow.hitsPack = beat.hitsPack
 
