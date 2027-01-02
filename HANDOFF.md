@@ -61,12 +61,12 @@ Every idea the owner has shared that isn't fully built, checked on 2027-01-02 ag
 ### Rest and recovery
 | Feature | Status | What it is |
 |---|---|---|
-| Campfire actions | Not yet decided | Rest days, stretching and sleep goals clear debuffs and boost the next heavy session. The boost alone fits the rules. |
-| Fatigue, Morale and Injury Risk | Not yet decided, **conflict** | Pushing hard every day raises Fatigue, which cuts XP. |
-| Sprain | Not yet decided, **conflict** | A status that locks high-intensity quests. |
-| Juggernaut's sleep penalty | Not yet decided, **conflict** | More Fatigue after less than 7 hours of sleep. |
+| Campfire actions | Not yet decided | Rest days, stretching and sleep goals boost the next heavy session. |
+| Fatigue, Morale and Injury Risk | Not yet decided, bonuses only | Recovering gives a bonus. Pushing hard never cuts XP. |
+| Sprain | Not yet decided, bonuses only | Recovering gives a bonus. It never locks quests. |
+| Juggernaut's sleep rule | Not yet decided, bonuses only | Good sleep gives a bonus. Short sleep costs nothing. |
 
-**Conflict:** these three penalize the player, and the owner's rule is to never penalize pain, low energy, rest or missed days. The owner decides: drop them, turn them into bonuses only, or change the rule.
+**Decided by the owner on 2027-01-02:** these are recovery bonuses only, with no penalties. That settles how they work, not when to build them.
 
 ### With other people and outdoors
 | Feature | Status | What it is |
@@ -109,8 +109,7 @@ Every idea the owner has shared that isn't fully built, checked on 2027-01-02 ag
 ### Open questions for the owner
 1. Start the 14-day expeditions after a week of play?
 2. Keep merges case by case? That is how it works now: nothing merges until the owner says so.
-3. Fatigue, Sprain and the sleep penalty: drop, bonuses only, or change the rule?
-4. If expeditions go ahead: which theme (dark fantasy, post-apocalyptic, sci-fi, cozy/anime), and which core habits?
+3. If expeditions go ahead: which theme (dark fantasy, post-apocalyptic, sci-fi, cozy/anime), and which core habits?
 
 ## For the next build
 - Nothing yet. Add notes from playing here.
