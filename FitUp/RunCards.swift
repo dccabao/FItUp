@@ -82,7 +82,8 @@ private struct RelicChoices: View {
                 .buttonStyle(.plain)
             }
             if offer.canReroll || offer.canExtend {
-                RunChargeMeter(charge: charge)
+                // The meter itself is in the run card below.
+                Text("You have \(charge) run charge").font(.subheadline).foregroundStyle(.secondary)
                 ViewThatFits(in: .horizontal) {
                     HStack { spending(charge) }
                     VStack(alignment: .leading) { spending(charge) }
