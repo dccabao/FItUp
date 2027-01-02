@@ -119,7 +119,7 @@ struct InventoryView: View {
                     }
                     ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
                 }
-                .sheet(item: $selected) { ItemSheet(item: $0).presentationDetents([.medium, .large]) }
+                .sheet(item: $selected) { ItemSheet(item: $0) }
                 .sheet(isPresented: $showingChests) { ChestsView() }
             }
         }
@@ -314,6 +314,8 @@ private struct ItemSheet: View {
                     .background(Color.card)
                 }
             }
+            // The comparison needs the full height to show before Equip.
+            .presentationDetents(hero.isEquipped(item) ? [.medium, .large] : [.large])
             .presentationBackground(Color.card)
             .confirmationDialog("Salvage this \(item.rarity.title.lowercased()) item?", isPresented: $confirming, titleVisibility: .visible) {
                 Button("Salvage", role: .destructive) { salvage() }
@@ -346,17 +348,16 @@ private struct StatChangeList: View {
                 layout {
                     Text(change.name)
                     if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
-                    HStack {
-                        Text(change.beforeText).foregroundStyle(.secondary)
-                        Image(systemName: "arrow.right").font(.caption).foregroundStyle(.secondary).accessibilityLabel("to")
-                        Text("\(change.afterText) \(Image(systemName: change.isBetter ? "arrow.up" : "arrow.down"))").bold()
-                            .foregroundStyle(change.isBetter ? Color.accentColor : .ember)
-                    }
+                    // One text, so both numbers shrink together.
+                    let after = Text("\(change.afterText) \(Image(systemName: change.isBetter ? "arrow.up" : "arrow.down"))").bold()
+                        .foregroundStyle(change.isBetter ? Color.accentColor : .ember)
+                    Text("\(Text("\(change.beforeText) →").foregroundStyle(.secondary)) \(after)")
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                 }
                 .font(.subheadline.monospacedDigit())
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(change.name), \(change.beforeText) to \(change.afterText)")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
