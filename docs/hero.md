@@ -90,7 +90,7 @@ Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero
 
 The owner's design of 2027-01-02. Full rules, build order and what to settle first are in `docs/roguelike-runs.md`. The rules above stay true until a part is built.
 
-- **Route:** a small map over today's floors, with Battle, Elite, Treasure, Camp, Event and Boss rooms. A boss stays on every fifth floor. Reward categories and hazards show before the choice.
+- **Route:** a small map over today's floors, with Battle, Elite, Treasure, Camp, Event and Boss rooms. A boss stays on every fifth floor. Reward categories and hazards show before the choice. While the player is away, the run waits at its last floor and picks nothing.
 - **Rewards:** every room pays at once, and that is banked. Elites and bosses give 1 of 3 rewards.
 - **Relics:** the 25 habit relics, run charge and the draft after bosses stay. New relics change how a build plays, combinations show before the pick, and a limit asks which relic to replace.
 - **Risk:** optional modifiers for a better next reward. A failed push loses only its bonus cache, never XP from tasks, gear, looks or saved progress.

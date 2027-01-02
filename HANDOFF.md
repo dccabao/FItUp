@@ -37,12 +37,12 @@ Every idea the owner has shared that isn't fully built. On 2027-01-02 at noon ev
 
 ### The roguelike part
 
-The owner added the full design for routes, rewards and risk on 2027-01-02. Rules, build order, acceptance criteria and 7 points to settle first are in [docs/roguelike-runs.md](docs/roguelike-runs.md). Design only: nothing is built, merged or installed until the owner asks.
+The owner added the full design for routes, rewards and risk on 2027-01-02. Rules, build order, acceptance criteria and 6 points to settle first are in [docs/roguelike-runs.md](docs/roguelike-runs.md). Design only: nothing is built, merged or installed until the owner asks.
 
 | Feature | Status | What it is |
 |---|---|---|
 | Weekly run | Built | New run each Monday: floors, a boss every 5 floors, pick 1 of 3 relics at the start and after each boss. Only the floor and relics reset. |
-| Run map | Design decided, not when to build | A small branching map over the weekly floors. Shows the next two or three rooms with their reward categories and hazards. |
+| Run map | Design decided, not when to build | A small branching map over the weekly floors. Shows the next two or three rooms with their reward categories and hazards. While the player is away, the run waits at its last floor and picks nothing. |
 | Room types | Design decided, not when to build | Battle, Elite, Treasure, Camp, Event and Boss. |
 | Room rewards | Design decided, not when to build | Every room pays something small right away. Elites give 1 of 3 rewards. |
 | Camp rooms | Design decided, not when to build | Recover, swap a skill or build, remove a minor effect, or take a few materials. |
@@ -331,7 +331,7 @@ Section 14 of the owner's design. **Parked:** the owner answered "yes" on 2027-0
 3. Combat, items and life skills: which part comes first, and do enemy roles, boss phases, status effects, keys and goals, which are parked but came back in it, stay parked? The 11 conflicts are at the top of `docs/combat-and-life-skills.md`.
 4. Which habits are at the core of a run: workouts, steps, food, sleep or your own?
 5. Enemies and bosses: is the map of the 17 monsters right? It is in `docs/enemies-and-bosses.md`, with the other points.
-6. Roguelike runs: the 7 points at the end of `docs/roguelike-runs.md`. The biggest are what the hero does on the map while the player is away, and whether run bosses can fall without real tasks.
+6. Roguelike runs: the 6 points at the end of `docs/roguelike-runs.md`. The biggest is whether run bosses can fall without real tasks.
 
 ## For the next build
 - Nothing yet. Add notes from playing here.

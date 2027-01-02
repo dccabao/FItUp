@@ -11,7 +11,7 @@ The excitement comes from earned choices and reveals. No real-money stakes, no p
 - The 25 habit relics, run charge for rerolls and a fourth choice, and past runs.
 - The optional 14-day expedition with its modifier and final boss.
 - Task perks: 3 beaten bosses each, one of each a day, up to 3 saved.
-- The 12-hour limit on time away.
+- The 12-hour limit on time away. It still counts for life skills, but a run with a route waits.
 - The endless tower at level 100, and the four areas with five story acts on top. The Act 5 story tower is separate from the endless tower.
 
 **Two kinds of bonus, kept apart:** task perks are earned with real tasks. Run relics are drafted in a run and last for that run.
@@ -38,6 +38,7 @@ A small branching map for the weekly run. The first version shows the next two o
 
 - Examples: Battle, Treasure, Elite. Camp, Battle, Boss. Event, Elite, Treasure.
 - Reward categories and hazards show before the choice. Exact rewards don't, so there is room for surprise.
+- **While the player is away, the run waits** (decided by the owner on 2027-01-02). It pauses at its last floor. The hero never picks a route, enters a room or takes a risk alone. Today floors clear by themselves, so this changes when the map is built.
 - No fast reactions. The player can look at the choices in peace and let the fight play by itself.
 - Every room shows its reward right after it. No long stretch of fights without visible progress.
 
@@ -176,10 +177,9 @@ Missed days are never punished, and no daily login is needed to keep progress.
 ## To settle with the owner before building
 Found by Claude while comparing the design with the app. The suggestions are not decided.
 
-1. **Time away.** Floors clear by themselves for up to 12 hours, but a route needs a choice. Suggestion: the hero takes the safe path when nobody chooses, and never an elite, an event or a risk.
-2. **No task needed to finish.** A boss that is too strong waits for strikes from real tasks, or for a stronger hero, and the expedition's final boss is sized in strikes. The design wants no task to be required. Suggestion: size run bosses so that time and a better build are enough, like the Milemarker, and let tasks make it faster.
-3. **Losing a run.** Today a lost boss fight starts again by itself, and no run ends in defeat. Suggestion: keep that, so a loss costs only the unbanked bonus cache.
-4. **Healing and camps.** Normal floors can't be lost, and no damage carries over between fights, so "recover health" and "less healing" would do nothing yet. Health has to carry between rooms first, or camps give a shield for the next boss.
-5. **Relic limit.** There is none today, and most relics stack. The design gives no number, so the owner picks one.
-6. **Parked parts.** Extra boss phases, shared status effects (Burn in Dragon Tooth, and what a camp removes) and coins are parked. The first version can leave them out.
-7. **Run material and daily limits.** "Run material" and "useful currency" aren't defined. Suggestion: use today's materials. More rooms must also not get around the daily XP limit.
+1. **No task needed to finish.** A boss that is too strong waits for strikes from real tasks, or for a stronger hero, and the expedition's final boss is sized in strikes. The design wants no task to be required. Suggestion: size run bosses so that time and a better build are enough, like the Milemarker, and let tasks make it faster.
+2. **Losing a run.** Today a lost boss fight starts again by itself, and no run ends in defeat. Suggestion: keep that, so a loss costs only the unbanked bonus cache.
+3. **Healing and camps.** Normal floors can't be lost, and no damage carries over between fights, so "recover health" and "less healing" would do nothing yet. Health has to carry between rooms first, or camps give a shield for the next boss.
+4. **Relic limit.** There is none today, and most relics stack. The design gives no number, so the owner picks one.
+5. **Parked parts.** Extra boss phases, shared status effects (Burn in Dragon Tooth, and what a camp removes) and coins are parked. The first version can leave them out.
+6. **Run material and daily limits.** "Run material" and "useful currency" aren't defined. Suggestion: use today's materials. More rooms must also not get around the daily XP limit.
