@@ -150,7 +150,7 @@ private struct ClassPicker: View {
     }
 
     private func look(_ heroClass: HeroClass) -> HeroLook {
-        HeroLook(heroClass: heroClass, gear: store.state.adventure?.look.gear ?? [.weapon: .common])
+        HeroLook(heroClass: heroClass, gear: store.state.adventure?.look.gear ?? [.weapon: .traveler])
     }
 }
 
