@@ -33,7 +33,7 @@ struct RootView: View {
                 .badge(heroBadge)
             Tab("Journey", systemImage: "map.fill", value: .journey) { JourneyView() }
             Tab("Progress", systemImage: "chart.bar.fill", value: .progress) { ProgressTab() }
-            Tab("Settings", systemImage: "gearshape.fill", value: .settings) { SettingsView() }
+            Tab("Settings", systemImage: "gearshape.fill", value: .settings) { SettingsView { screen = .today } }
         }
         .overlay(alignment: .top) { CelebrationOverlay() }
         .preferredColorScheme(appearance.scheme)

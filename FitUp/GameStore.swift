@@ -86,6 +86,22 @@ final class GameStore {
         }
     }
 
+    /// Deletes all progress for good and keeps the settings. Returns false when it could not be saved, and then nothing is deleted.
+    func startOver() -> Bool {
+        let now = DayKey(.now, calendar: calendar)
+        let fresh = state.startedOver(today: now)
+        do { try file.save(fresh) } catch { return false }
+        try? file.deleteBackups()
+        today = now
+        state = fresh
+        saveFailed = false
+        celebration = nil
+        questToOpen = nil
+        taps = []
+        ReminderCenter.shared.sync(state, plan: plan(for: state), startingOver: true)
+        return true
+    }
+
     func syncReminders() { ReminderCenter.shared.sync(state, plan: plan(for: state)) }
 
     private func plan(for state: GameState) -> [PlannedReminder] {

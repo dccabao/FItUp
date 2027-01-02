@@ -208,6 +208,54 @@ private func clear(_ s: inout GameState, _ n: Int) {
     #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).contains { $0.contains("broken") })
 }
 
+@Test func startingOverKeepsOnlySettings() throws {
+    var s = GameState(today: friday)
+    s.remindersOn = true
+    s.reminderTimes = ["chin-tucks": TimeOfDay(9)]
+    s.mutedQuests = ["water"]
+    s.breaks.intervalMinutes = 45
+    s.wakeTime = TimeOfDay(6)
+    s.waterIntervalMinutes = 90
+    var expected = GameState(today: day(3))
+    expected.remindersOn = true
+    expected.reminderTimes = s.reminderTimes
+    expected.mutedQuests = s.mutedQuests
+    expected.breaks = s.breaks
+    expected.wakeTime = s.wakeTime
+    expected.waterIntervalMinutes = 90
+
+    s.stage = 2
+    let custom = CustomQuest(title: "Read")
+    #expect(s.addCustom(custom))
+    s.reminderTimes[custom.id] = TimeOfDay(20)
+    s.mutedQuests.insert(custom.id)
+    clear(&s, 0)
+    s.complete(custom.id, on: friday, calendar: cal)
+    s.logWeight(80.5, on: friday, calendar: cal)
+    s.log(BodyLog(day: friday, neck: 1, shoulders: 1, back: 1, warningSigns: false), calendar: cal)
+    s.chooseClass(.mage, now: date(1, 9), calendar: cal)
+    s.syncAdventure(now: date(3, 9), calendar: cal)
+    s.recordSteps(4000, on: friday)
+    #expect(s.totalXP > 0 && s.adventure != nil)
+
+    let fresh = s.startedOver(today: day(3))
+    #expect(fresh == expected)
+    #expect(fresh.totalXP == 0 && fresh.adventure == nil && fresh.streak(today: day(3), calendar: cal) == 0)
+
+    // Nothing old is left on disk, in the save or in an unreadable one that was moved aside.
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let file = SaveFile(url: dir.appendingPathComponent("save.json"))
+    try file.save(s)
+    try Data("oops".utf8).write(to: file.url)
+    #expect(file.load() == nil)
+    try file.save(s)
+    try file.save(fresh)
+    try file.deleteBackups()
+    #expect(file.load() == expected)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path) == ["save.json"])
+}
+
 @Test func catalogIsConsistent() {
     #expect(Set(Catalog.quests.map(\.id)).count == Catalog.quests.count)
     #expect(Catalog.stages.map(\.id) == [1, 2, 3, 4])

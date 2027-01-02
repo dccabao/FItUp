@@ -15,6 +15,7 @@ Updated 2027-01-02, 10:45 AM Manila. Check open pull requests for anything newer
 
 ## Being tested
 - **Fight numbers at one tenth:** waiting for the owner's merge. It isn't on the iPhone yet.
+- **Delete all progress:** last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too. Waiting for the owner's merge. It isn't on the iPhone yet.
 
 ## Next
 1. The owner plays and picks the next task, from the planned features below or from play notes.
