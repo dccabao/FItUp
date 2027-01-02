@@ -14,7 +14,7 @@ Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer
 **On the iPhone:** `bd99537`, with PR 17.
 
 ## Being tested
-- **Combat foundation** (bundle 1, its own pull request, not merged): hero health, lost boss fights that cost nothing, one stat sheet, the order of a hit, and a fight summary. Rules are in `docs/hero.md`, and the choices on the 11 conflicts in `docs/combat-and-life-skills.md`.
+- **Combat foundation** (bundle 1, PR 24, merged, not on the iPhone yet): hero health, lost boss fights that cost nothing, one stat sheet, the order of a hit, and a fight summary. Rules are in `docs/hero.md`, and the choices on the 11 conflicts in `docs/combat-and-life-skills.md`.
 - **Delete all progress** (PR 19, merged, not on the iPhone yet): last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too.
 - **Habit relics, run charge and run history** (PR 18, merged, not on the iPhone yet): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
 - **14-day expedition** (PR 21, merged): one modifier, a final boss on day 14, leave any time. Rules are in `docs/hero.md`.
