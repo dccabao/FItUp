@@ -31,7 +31,7 @@ struct ExpeditionCard: View {
         Button("Leave early") { confirming = true }
             .buttonStyle(.bordered).frame(minHeight: 44)
             .confirmationDialog("Leave the expedition?", isPresented: $confirming, titleVisibility: .visible) {
-                Button("Leave and keep everything earned") { store.update { $0.leaveExpedition(on: store.today) } }
+                Button("Leave early") { store.update { $0.leaveExpedition(on: store.today) } }
                 Button("Stay", role: .cancel) {}
             } message: {
                 Text("You keep your gear, chests, materials, strikes and run charge. The relics of this run end, and a weekly run starts on floor 1.")
@@ -49,7 +49,7 @@ struct ExpeditionCard: View {
         ModifierRow(modifier: plan.modifier)
         BossRow(boss: plan.boss, detail: "Final boss. Drops an epic item or better and \(Adventure.expeditionPulls) pulls.")
         if isOpen {
-            Button("Start expedition", systemImage: "map.fill") { confirming = true }
+            Button("Start") { confirming = true }
                 .buttonStyle(PrimaryButtonStyle())
                 .confirmationDialog("Start the expedition?", isPresented: $confirming, titleVisibility: .visible) {
                     Button("Start on floor 1") {

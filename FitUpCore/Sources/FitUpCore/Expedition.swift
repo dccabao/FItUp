@@ -90,11 +90,17 @@ extension Adventure {
 
     /// The same number always gives the same plan, so looking again can't reroll it.
     func expeditionPlan(_ number: Int) -> ExpeditionPlan {
-        func pick<T>(_ all: [T], _ key: String) -> T { all[Int(roll("expedition.\(number).\(key)") * Double(all.count))] }
-        return ExpeditionPlan(modifier: pick(ExpeditionModifier.allCases, "modifier"), boss: pick(Area.allCases, "area").dragon)
+        // Each step moves on by 1 to 4 places out of 5, so a modifier never comes twice in a row.
+        let all = ExpeditionModifier.allCases
+        let place = (1...number).reduce(0) { $0 + 1 + Int(roll("expedition.\($1).modifier") * Double(all.count - 1)) }
+        return ExpeditionPlan(modifier: all[place % all.count], boss: finalBoss(number))
     }
 
-    public var finalBoss: EnemyKind? { expedition.map { expeditionPlan($0.number).boss } }
+    private func finalBoss(_ number: Int) -> EnemyKind {
+        Area.allCases[Int(roll("expedition.\(number).area") * Double(Area.allCases.count))].dragon
+    }
+
+    public var finalBoss: EnemyKind? { expedition.map { finalBoss($0.number) } }
     var finalArea: Area? { finalBoss.flatMap { boss in Area.allCases.first { $0.dragon == boss } } }
 
     /// Relic choices on top of the one that every run starts with.

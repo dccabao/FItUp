@@ -62,20 +62,19 @@ struct HeroView: View {
     private func adventure(_ hero: Adventure) -> some View {
         ScrollView {
             VStack(spacing: 12) {
+                if let run = hero.expeditionResult { ExpeditionResultCard(run: run) }
                 BattleCard(hero: hero)
                 InventoryCard(hero: hero, openInventory: { showingInventory = true }, openChests: { showingChests = true })
                 if hero.wardrobe.pulls > 0 {
                     Button("Use ^[\(hero.wardrobe.pulls) pull](inflect: true)", systemImage: "gift.fill") { showingWardrobe = true }
                         .buttonStyle(PrimaryButtonStyle())
                 }
-                if let run = hero.expeditionResult { ExpeditionResultCard(run: run) }
                 if store.state.canSpecialize { SpecializationCard(hero: hero) }
                 if let offer = store.state.runOffer { RunOfferCard(offer: offer) }
                 let found = store.state.habitOffers
                 if !found.isEmpty { HabitOfferCard(offers: found) }
-                if hero.onExpedition { ExpeditionCard(hero: hero) }
                 RunCard(hero: hero) { showingHistory = true }
-                if !hero.onExpedition { ExpeditionCard(hero: hero) }
+                ExpeditionCard(hero: hero)
                 BuildCard(hero: hero) { showingBuilds = true }
                 GearCard(hero: hero) { slot = $0 }
                 if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {

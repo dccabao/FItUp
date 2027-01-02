@@ -5,7 +5,7 @@
 - **One level.** The hero's level is the app's level, so the ranks stay as they are and old saves keep theirs. A full day of stage 1 tasks gives about 205 XP. Idle time gives 10 at most and steps 25.
 - **Run.** Each Monday starts a new run on floor 1. Floors clear by themselves and every fifth floor is a boss. A run starts with a choice of 1 of 3 relics, and each boss gives another. The new week resets only the floor and relics, and the finished run goes into "Past runs" with its floor, bosses and relics.
 - **Expedition.** An optional 14-day run in place of the weekly one, with its own seed. `Expedition.swift`
-  - Before the start the player sees one modifier and the final boss. Looking again can't change them. The five modifiers are Iron Hides, Treasure Road, Dragon Season, Relic Hoard and Rising Tide.
+  - Before the start the player sees one modifier and the final boss. Looking again can't change them, and a modifier never comes twice in a row. The five modifiers are Iron Hides, Treasure Road, Dragon Season, Relic Hoard and Rising Tide.
   - Starting ends the weekly run. Mondays don't reset an expedition, and each kind of habit can give one relic in each of its two weeks.
   - On day 14 a dragon arrives as the final boss, from any floor, and waits with no deadline. Its health is set to the hero's strength at that moment: 450 strike seconds on top of the usual fight, which is most of a full day or about 4 small days. Saved strikes count. A deeper floor gives better loot.
   - Beating it gives an epic item or better and 3 pulls, then a weekly run starts. Leaving early keeps everything but the relics and the floor.

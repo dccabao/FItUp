@@ -64,6 +64,7 @@ private struct Player {
     let hero = Player().hero
     #expect(Set((1...40).map { hero.expeditionPlan($0).modifier }) == Set(ExpeditionModifier.allCases))
     #expect(Set((1...40).map { hero.expeditionPlan($0).boss.rawValue }).count == 4)
+    #expect((1...40).allSatisfy { hero.expeditionPlan($0).modifier != hero.expeditionPlan($0 + 1).modifier })
 }
 
 @Test func missedDaysNeverEndItAndTheFinalBossWaits() {
