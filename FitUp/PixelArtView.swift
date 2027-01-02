@@ -167,6 +167,10 @@ struct BattleScene: View {
             else if walking { Int(time * 6) % 2 == 0 ? .walk : .idle }
             else if hitsBack, blow.taken != nil { .hurt }
             else if casting { .win }
+            // A slow weapon rests in some seconds, and a fast one strikes twice in others.
+            else if !blow.isMiss, blow.damage.isEmpty { beat < 0.25 ? .idle : .breathe }
+            else if blow.damage.count > 1, (0.4..<0.5).contains(beat) || (0.6..<0.7).contains(beat) { .windup }
+            else if blow.damage.count > 1, (0.5..<0.6).contains(beat) { .strike }
             else if (0.5..<0.7).contains(beat) { .windup }
             else if (0.7..<0.9).contains(beat) { .strike }
             else { beat < 0.25 ? .idle : .breathe }
@@ -178,7 +182,7 @@ struct BattleScene: View {
         let look = hero.look
         // Strong glow pulses twice a second.
         let shine = look.shimmers && !reduceMotion && Int(time * 4) % 2 == 0
-        let enemyHit = down ? false : casting ? beat >= 0.6 && Int(beat * 12) % 2 == 0 : look.heroClass.isRanged ? (0.82..<0.95).contains(beat) : (0.72..<0.88).contains(beat)
+        let enemyHit = down || blow.damage.isEmpty ? false : casting ? beat >= 0.6 && Int(beat * 12) % 2 == 0 : look.heroClass.isRanged ? (0.82..<0.95).contains(beat) : (0.72..<0.88).contains(beat)
         if down {
             // Lies on the back until the next try, on top of the cape and wings. They would reach below the picture.
             var body = look
@@ -229,9 +233,11 @@ struct BattleScene: View {
             SkillArt.draw(skill.effect, at: CGPoint(x: near + body.width / 2, y: y + body.height / 2), ground: Self.ground, beat: beat, in: context)
         }
 
-        if look.heroClass.isRanged, pose == .strike, beat < 0.82 {
+        // The first shot of a fast weapon leaves sooner.
+        let shot = beat < 0.65 ? 0.5 : 0.7
+        if look.heroClass.isRanged, pose == .strike, (beat - shot) < 0.12 {
             let magic = look.heroClass == .mage
-            let flown = (beat - 0.7) / 0.12
+            let flown = (beat - shot) / 0.12
             // From the bow or staff down to the body, so a low slime is not shot over.
             let target = kind.flies ? 15 : min(body.height * 0.45, 13)
             context.fill(
@@ -294,7 +300,7 @@ struct BattleScene: View {
 
     /// Damage jumps off the target, arcs and fades. Numbers live for most of a second, so they can run into the next beat.
     private func drawNumbers(_ blow: Blow, previous: Blow, beat: Double, over target: CGPoint, others: [CGFloat], in context: GraphicsContext) {
-        func number(_ text: String, _ style: NumberArt.Style, x: CGFloat, y: CGFloat, age: Double, scale: CGFloat = 1, pop: CGFloat = 0.8, drift: CGFloat = 8) {
+        func number(_ text: String, _ style: NumberArt.Style, x: CGFloat, y: CGFloat, age: Double, scale: CGFloat = 1, pop: CGFloat = 0.8, drift: CGFloat = 8, burst: Bool = true) {
             guard (0..<0.8).contains(age) else { return }
             let life = age / 0.8
             let art = PixelCache.number(text, style)
@@ -307,7 +313,7 @@ struct BattleScene: View {
             let center = CGPoint(x: min(x + (reduceMotion ? 0 : drift * life), Self.size.width - art.size.width * size / 2), y: max(halfHeight, y - rise))
             var layer = context
             layer.opacity = reduceMotion ? 1 : min(1, (1 - life) * 2.5)
-            if style == .critical {
+            if style == .critical, burst {
                 layer.draw(PixelCache.burst, in: CGRect(
                     x: center.x - 15.5 * size * 0.8, y: center.y - 10.5 * size * 0.8, width: 31 * size * 0.8, height: 21 * size * 0.8))
             }
@@ -322,7 +328,9 @@ struct BattleScene: View {
             if let ailment = blow.ailment {
                 number(NumberArt.text(ailment), .ailment, x: target.x + 14, y: min(target.y + 22, Self.ground), age: beat + late - 0.35, scale: 0.9, pop: 0.2, drift: 4)
             }
-            if blow.skill != nil {
+            if blow.isMiss {
+                number("MISS", .miss, x: target.x, y: target.y + 2, age: beat + late - 0.72)
+            } else if blow.skill != nil {
                 let hitsPack = blow.hitsPack && !others.isEmpty
                 if hitsPack {
                     // One number on each of the pack, in two rows so neighbors don't cover each other.
@@ -339,9 +347,12 @@ struct BattleScene: View {
                 // The sum sits on top of the small hits.
                 number(NumberArt.text(blow.damage.reduce(0, +)), blow.isCritical ? .critical : .total, x: target.x, y: target.y - (hitsPack ? 14 : 6),
                        age: beat + late - 0.88, scale: 1.4, drift: 0)
-            } else if let damage = blow.damage.first {
-                number(NumberArt.text(damage), blow.isCritical ? .critical : .normal, x: target.x, y: target.y + 2, age: beat + late - 0.72,
-                       scale: blow.isCritical ? 1.5 : 1)
+            } else {
+                for (index, damage) in blow.damage.reversed().enumerated() {
+                    // The first of two hits lands a bit sooner, and its number stands a bit to the side.
+                    number(NumberArt.text(damage), blow.isCritical ? .critical : .normal, x: target.x - CGFloat(index * (blow.isCritical ? 16 : 9)), y: target.y + 2 - CGFloat(index * (blow.isCritical ? 9 : 5)),
+                           age: beat + late - 0.72 + 0.2 * Double(index), scale: blow.isCritical ? 1.5 : 1, burst: index == 0)
+                }
             }
             if blow.monsterAttacks {
                 // Zero means the shield took all of it, and its bar shows that.

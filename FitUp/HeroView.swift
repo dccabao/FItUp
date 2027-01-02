@@ -64,6 +64,7 @@ struct HeroView: View {
             VStack(spacing: 12) {
                 if let run = hero.expeditionResult { ExpeditionResultCard(run: run) }
                 BattleCard(hero: hero)
+                if hero.gearNews { GearNewsCard(hero: hero) }
                 // A fresh win in the story comes first, also when the run waits at a boss it is losing to.
                 if hero.storyRewardWaits {
                     if let fight = hero.lastFight, fight.act != nil { FightSummaryCard(fight: fight, hint: nil) }
@@ -85,7 +86,7 @@ struct HeroView: View {
                 if !found.isEmpty { HabitOfferCard(offers: found) }
                 RunCard(hero: hero) { showingHistory = true }
                 ExpeditionCard(hero: hero)
-                StatsCard(stats: hero.stats(level: store.state.level.level))
+                StatsCard(hero: hero, level: store.state.level.level)
                 BuildCard(hero: hero) { showingBuilds = true }
                 GearCard(hero: hero) { slot = $0 }
                 if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {
@@ -373,34 +374,50 @@ private struct ItemRow: View {
     let hero: Adventure
     let item: Item
     var canSalvage = false
+    let open: () -> Void
 
     var body: some View {
-        let change = item.power - (hero.item(in: item.slot)?.power ?? 0)
-        ButtonRow {
-            ItemIcon(hero: hero, item: item).frame(width: 48, height: 48)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.name(for: hero.heroClass)).font(.subheadline.bold())
-                Text("\(item.rarity.title), \(hero.powerText(item))").font(.caption).foregroundStyle(item.rarity.color)
-                Text(item.statText).font(.caption)
-                if !hero.isEquipped(item) {
-                    let changes = hero.changes(wearing: item, level: store.state.level.level)
-                    Text(changes.isEmpty ? "No change for your hero" : "If you equip it: \(changes.map(\.text).joined(separator: ", "))")
-                        .font(.caption.bold()).foregroundStyle(change > 0 ? Color.accentColor : .secondary)
-                }
-            }
-            Spacer(minLength: 0)
-            if hero.isEquipped(item) {
-                Label("On", systemImage: "checkmark").font(.subheadline.bold()).foregroundStyle(Color.accentColor)
-            } else {
-                if canSalvage, !hero.isLocked(item) {
-                    Button { store.update { $0.salvage(item) } } label: {
-                        Image(systemName: "hammer").frame(width: 44, height: 44).contentShape(.rect)
+        let worn = hero.isEquipped(item)
+        VStack(alignment: .leading, spacing: 8) {
+            // The text gets the full width, and the buttons go below it.
+            Button(action: open) {
+                HStack(alignment: .top, spacing: 12) {
+                    ItemIcon(hero: hero, item: item).frame(width: 48, height: 48)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.name(for: hero.heroClass)).font(.subheadline.bold())
+                        Text("\(item.rarity.title), \(hero.powerText(item))").font(.caption).foregroundStyle(item.rarity.color)
+                        if let category = item.category(for: hero.heroClass) { Text(category).font(.caption).foregroundStyle(.secondary) }
+                        if !worn { KeyChangesText(changes: hero.changes(wearing: item, level: store.state.level.level)).font(.caption.bold()) }
                     }
-                    .accessibilityLabel("Salvage for \(item.salvage) wood and \(item.salvage) ore")
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: worn ? "checkmark" : "chevron.right").font(.caption.bold()).foregroundStyle(worn ? Color.accentColor : .secondary)
                 }
-                Button("Equip") { store.update { $0.equip(item) } }.buttonStyle(.bordered).frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows all stats")
+            if !worn {
+                HStack(spacing: 12) {
+                    Spacer(minLength: 0)
+                    if canSalvage, !hero.isLocked(item) {
+                        Button { store.update { $0.salvage(item) } } label: {
+                            Image(systemName: "hammer").frame(width: 44, height: 44).contentShape(.rect)
+                        }
+                        .accessibilityLabel("Salvage for \(item.salvage) wood and \(item.salvage) ore")
+                    }
+                    Button("Equip") { store.update { $0.equip(item) } }.buttonStyle(.bordered).frame(minHeight: 44)
+                }
             }
         }
+    }
+}
+
+extension Adventure {
+    /// For example "Heavy armor. Armor +18, Vitality +4", with the upgrades of a worn item. Power stands next to it already.
+    func details(_ item: Item) -> String {
+        let facts = item.facts(for: heroClass, upgrades: isEquipped(item) ? upgradeLevel(item.slot) : 0).filter { $0.name != "Power" }.map(\.text).joined(separator: ", ")
+        return (item.category(for: heroClass).map { "\($0). " } ?? "") + facts
     }
 }
 
@@ -430,7 +447,7 @@ private struct GearCard: View {
                                         .font(.subheadline.bold())
                                     Text("\(item.rarity.title), \(item.power + 2 * hero.upgradeLevel(slot)) power")
                                         .font(.caption).foregroundStyle(item.rarity.color)
-                                    Text(item.statText).font(.caption).foregroundStyle(.secondary)
+                                    Text(hero.details(item)).font(.caption).foregroundStyle(.secondary)
                                 } else {
                                     Text("No \(slot.noun) yet").font(.subheadline.bold())
                                     Text(slot == .back ? "Bosses drop capes, and dragons drop wings" : "Bosses drop \(slot.dropsAsPair ? "them" : "it")").font(.caption).foregroundStyle(.secondary)
@@ -471,6 +488,7 @@ private struct SlotSheet: View {
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let slot: ItemSlot
+    @State private var selected: Item?
 
     var body: some View {
         NavigationStack {
@@ -481,7 +499,7 @@ private struct SlotSheet: View {
                         if let worn = hero.item(in: slot) {
                             VStack(alignment: .leading, spacing: 12) {
                                 CardTitle("You wear")
-                                ItemRow(hero: hero, item: worn)
+                                ItemRow(hero: hero, item: worn) { selected = worn }
                             }
                             .cardStyle()
                         }
@@ -489,16 +507,17 @@ private struct SlotSheet: View {
                         VStack(alignment: .leading, spacing: 12) {
                             CardTitle("In your bag")
                             if spare.isEmpty { Text("Nothing else for this slot yet.").font(.subheadline).foregroundStyle(.secondary) }
-                            ForEach(spare) { ItemRow(hero: hero, item: $0, canSalvage: true) }
+                            ForEach(spare) { item in ItemRow(hero: hero, item: item, canSalvage: true) { selected = item } }
                         }
                         .cardStyle()
-                        Text("Upgrades stay with the slot when you swap. The hammer turns an item into wood and ore.")
+                        Text("Tap an item for all its stats. Upgrades stay with the slot when you swap. The hammer turns an item into wood and ore.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     .padding(.horizontal)
                 }
             }
             .arenaBackground()
+            .sheet(item: $selected) { ItemSheet(item: $0) }
             .navigationTitle(slot.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }

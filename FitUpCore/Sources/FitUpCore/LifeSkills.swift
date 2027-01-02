@@ -309,7 +309,7 @@ extension Adventure {
             let number = lastItem + 1
             // A skilled smith makes rare things more often.
             let rarity = Rarity.pick(roll("craft.\(number)"), luck: 15 * skill.level)
-            let item = Item(id: number, kind: kind, rarity: max(rarity, skill.level >= 10 ? .rare : .common), floor: craftFloor(recipe.skill))
+            let item = Item(id: number, kind: kind, rarity: max(rarity, skill.level >= 10 ? .rare : .common), floor: craftFloor(recipe.skill), make: roll("make.\(number)"))
             add(item)
             return item
         case .brew(let brew):

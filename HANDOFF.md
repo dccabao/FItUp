@@ -14,6 +14,7 @@ Updated 2027-01-02, 3:50 PM Manila. Check open pull requests for anything newer.
 **On the iPhone:** `4dd55bd`, with PRs 17, 18, 19 and 21. The combat foundation (PR 24) is not on it yet.
 
 ## Being tested
+- **Weapon tempo, armor weight and the full stat sheet** (not merged): weapons are fast, balanced or slow, armor is light, medium or heavy, and every item shows what it gives and what it changes on the hero. All formulas are under "Combat formulas" in `docs/hero.md`, and `HeroStats` in `Fight.swift` is the one sheet behind every screen. Older gear becomes balanced and medium, and `olderGearIsNeverWeaker` checks that no older hero loses anything.
 - **Gear stats, 7 armor slots and six rarities** (PR 26, merged, not on the iPhone yet): body, arms, head, pants, feet, accessory, and wings or cape, next to the weapon. Epic is now Legendary, and Mythic is Immortal. Rules are in `docs/hero.md`, and the save migration in `Item.swift`.
 - **Task perks, combos and Act 1** (bundle 2, PR 27, merged, not on the iPhone yet): seven perks from tasks, four combos, and the story with its boss, the Milemarker. Rules are in `docs/hero.md`, and the choices made are in `docs/combat-and-life-skills.md` and `docs/enemies-and-bosses.md`.
 - **Combat foundation** (bundle 1, PR 24, merged, not on the iPhone yet): hero health, lost boss fights that cost nothing, one stat sheet, the order of a hit, and a fight summary. Rules are in `docs/hero.md`, and the choices on the 11 conflicts in `docs/combat-and-life-skills.md`.
@@ -122,7 +123,7 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 | Fight summary and log | Summary being tested, log not yet decided | Damage, healing, blocks, dodges, crits and why the fight ended. Left: the full log on request. |
 | Combat posture | Not yet decided | An optional stance, picked before the fight. |
 | Power, Focus, Vitality, Precision, Agility | Being tested | The five main stats of this design, as one sheet. |
-| Derived combat values | Partly built, being tested | Dodge, block, armor, resistance, shield and recovery. Left: accuracy for the hero, attack speed, tenacity. |
+| Derived combat values | Partly built, being tested | Accuracy, attack speed, dodge, block, armor, damage reduction, resistance, shield and recovery. Left: tenacity. |
 | Evasion | Being tested | Passive chance that a hit misses, with diminishing returns. The app calls it dodge. Never needed to go on. |
 | Dodge | Not yet decided, conflict | A skill or limited resource against an announced attack. Same rule as evasion. |
 | Block and Guard skill | Partly built, being tested | The Warrior blocks every fourth hit. Left: shields as items and a Guard skill. |
@@ -149,7 +150,7 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 | Item details | Partly built | Left: level requirement, category and where it comes from. |
 | Stats on gear | Being tested | The five stats of the hero's sheet on every kind of gear. |
 | Seven gear slots | Being tested | Head, body, arms, pants, feet, accessory, and wings or cape, next to the weapon. |
-| Item stat families | Partly built, being tested | Gear has Power, Focus, Vitality, Precision and Agility. Left: attack speed, block, resistance and gathering on gear. |
+| Item stat families | Partly built, being tested | Gear has Power, Focus, Vitality, Precision and Agility, weapons have damage and tempo, armor has Armor and a weight, and the other pieces have resistance. Left: block and gathering on gear. |
 | Named item effects | Not yet decided | Such as a short shield after a dodge. |
 | Six rarities, and a role for each | Partly built, being tested | Common, Uncommon, Rare, Legendary, Ancient and Immortal. A second stat starts at Rare. Left: effects for the top rarities. |
 | Favorite items stay useful | Partly built | Upgrades exist, but belong to the slot and not to the item. |

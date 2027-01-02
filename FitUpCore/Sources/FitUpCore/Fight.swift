@@ -1,42 +1,127 @@
 import Foundation
 
-/// The one set of stats. Each is another look at numbers the hero already has, so nothing counts twice.
-public struct HeroStats: Equatable, Sendable {
-    /// Damage of every hit.
-    public let power: Int
-    /// Damage of skills, where 100 is the usual.
-    public let focus: Int
-    /// Health at the start of a boss fight.
-    public let vitality: Int
-    /// Chance of a critical hit, and its damage.
-    public let precision: Int
-    public let critDamage: Int
-    /// Chance to dodge a boss, and how much sooner skills come back.
-    public let agility: Int
-    public let haste: Int
-    /// Percent taken off physical hits, and off magic, fire and breath.
-    public let armor: Int
-    public let resistance: Int
-    /// Chance to block, and the shield at the start of a boss fight.
-    public let block: Int
-    public let shield: Int
-    /// Health that comes back every 3 seconds.
-    public let recovery: Int
+/// How a stat is written.
+public enum StatStyle: Sendable {
+    case number, decimal, percent
+
+    public func text(_ value: Double) -> String {
+        switch self {
+        case .number: "\(Int(value.rounded()))"
+        case .percent: "\(Int(value.rounded()))%"
+        case .decimal:
+            // Two places below 10, one below 100, and no zeros at the end.
+            value < 100 ? Self.trimmed(value, places: value < 10 ? 2 : 1) : "\(Int(value.rounded()))"
+        }
+    }
+
+    private static func trimmed(_ value: Double, places: Int) -> String {
+        var text = String(format: "%.\(places)f", value)
+        while text.hasSuffix("0") { text.removeLast() }
+        return text.hasSuffix(".") ? String(text.dropLast()) : text
+    }
+
+    /// The number as it is written.
+    func rounded(_ value: Double) -> Double { Double(text(value).filter { $0 != "%" }) ?? value }
 }
 
-/// One line of a comparison before equipping.
-public struct StatChange: Equatable, Identifiable, Sendable {
+public enum StatGroup: String, CaseIterable, Identifiable, Sendable {
+    case attributes, offense, defense, skills
+    public var id: Self { self }
+    public var title: String { self == .skills ? "Skills and movement" : rawValue.capitalized }
+}
+
+/// One line of the hero's stat sheet.
+public struct StatLine: Equatable, Identifiable, Sendable {
+    public let group: StatGroup
     public let name: String
-    public let before: Int
-    public let after: Int
-    let isPercent: Bool
+    public let value: Double
+    public let style: StatStyle
+    /// What it does in a fight.
+    public let detail: String
+    /// False while the build doesn't have it. A comparison still knows its name.
+    public var isShown = true
 
     public var id: String { name }
+    public var text: String { style.text(value) }
+}
+
+/// The one stat sheet. The fight, the hero screen, item cards and comparisons all read these numbers.
+/// The formulas are in docs/hero.md.
+public struct HeroStats: Equatable, Sendable {
+    // Attributes
+    public var power = 0, vitality = 0, precision = 0, agility = 0, focus = 0
+    // Offense
+    public var damageType = DamageType.physical
+    /// Damage of a normal hit, and attacks in a second.
+    public var attack = 0.0, attackSpeed = 0.0
+    public var accuracy = 0.0, critChance = 0, critDamage = 0
+    /// Average damage in a second of a boss fight, skills and critical hits included.
+    public var bossDamage = 0.0
+    /// Poison, burn and the like, in percent. Nil when no skill leaves one.
+    public var ailment: Int?
+    public var ailmentName = ""
+    // Defense
+    public var health = 0, armor = 0
+    /// Percent taken off physical hits, and off magic, fire and breath.
+    public var damageReduction = 0.0, resistance = 0.0
+    public var evasion = 0.0, block = 0.0
+    public var shield = 0, recovery = 0
+    // Skills and movement, in percent
+    public var skillDamage = 0.0, cooldownReduction = 0.0, movement = 0.0
+
+    public var lines: [StatLine] {
+        func line(_ group: StatGroup, _ name: String, _ value: Double, _ style: StatStyle, _ detail: String, shown: Bool = true) -> StatLine {
+            StatLine(group: group, name: name, value: value, style: style, detail: detail, isShown: shown)
+        }
+        let isMagic = damageType == .magic
+        return [
+            line(.attributes, "Power", Double(power), .number, "More damage with every hit"),
+            line(.attributes, "Vitality", Double(vitality), .number, "1% more HP for each point"),
+            line(.attributes, "Precision", Double(precision), .number, "Accuracy and crit chance"),
+            line(.attributes, "Agility", Double(agility), .number, "Faster attacks, skills and floors, and Evasion"),
+            line(.attributes, "Focus", Double(focus), .number, "Skill damage\(isMagic ? " and magic attacks" : "")"),
+            line(.offense, isMagic ? "Magic attack" : "Physical attack", attack, .decimal, "Damage of a normal hit"),
+            line(.offense, "Attack speed", attackSpeed, .decimal, "Normal attacks in a second"),
+            line(.offense, "Accuracy", accuracy, .percent, "Chance that a hit or a skill lands"),
+            line(.offense, "Crit chance", Double(critChance), .percent, "Chance of a critical hit, \(Adventure.critCap)% at most"),
+            line(.offense, "Crit damage", Double(critDamage), .percent, "Damage of a critical hit"),
+            line(.offense, "\(ailmentName) damage", Double(ailment ?? 0), .percent, "Hurts for 4 seconds after a skill", shown: ailment != nil),
+            line(.offense, "Boss damage a second", bossDamage, .decimal, "Average of everything above, with skills"),
+            line(.defense, "HP", Double(health), .number, "Health in a boss fight"),
+            line(.defense, "Armor", Double(armor), .number, "From head, body, arms, pants and feet"),
+            line(.defense, "Damage reduction", damageReduction, .percent, "Off physical hits, from Armor. \(Int(100 * Defense.mostReduction))% at most"),
+            line(.defense, "Resistance", resistance, .percent, "Off magic, fire and breath. \(Int(100 * Defense.mostReduction))% at most", shown: resistance > 0),
+            line(.defense, "Evasion", evasion, .percent, "Chance to dodge a boss. Others miss 10% more"),
+            line(.defense, "Block chance", block, .percent, "Chance to block a hit", shown: block > 0),
+            line(.defense, "Block strength", block > 0 ? Defense.blockStrength * 100 : 0, .percent, "Damage that a block stops", shown: block > 0),
+            line(.defense, "Shield", Double(shield), .number, "Takes damage before HP", shown: shield > 0),
+            line(.defense, "Recovery", Double(recovery), .number, "HP back every 3 seconds", shown: recovery > 0),
+            line(.skills, "Skill damage", skillDamage, .percent, "Damage of skills, where 100% is the usual"),
+            line(.skills, "Cooldown reduction", cooldownReduction, .percent, "Skills come back this much sooner"),
+            line(.skills, "Movement speed", movement, .percent, "How fast your hero clears normal floors"),
+        ]
+    }
+}
+
+/// One line of a comparison.
+public struct StatChange: Equatable, Identifiable, Sendable {
+    public let name: String
+    public let before: Double
+    public let after: Double
+    let style: StatStyle
+
+    public var id: String { name }
+    /// The results that sum up an item in a small space.
+    public var isKey: Bool { ["Boss damage a second", "HP", "Damage reduction", "Resistance", "Evasion", "Movement speed"].contains(name) }
     public var isBetter: Bool { after > before }
-    public var beforeText: String { "\(before)\(isPercent ? "%" : "")" }
-    public var afterText: String { "\(after)\(isPercent ? "%" : "")" }
-    /// For example "Focus +4%".
-    public var text: String { "\(name) \(isBetter ? "+" : "-")\(abs(after - before))\(isPercent ? "%" : "")" }
+    public var beforeText: String { style.text(before) }
+    public var afterText: String { style.text(after) }
+    /// The change between the two numbers on the screen, for example "+4%".
+    public var difference: String {
+        "\(isBetter ? "+" : "-")\(style.text(abs(style.rounded(after) - style.rounded(before))))"
+    }
+    /// For example "Armor +4".
+    public var text: String { "\(name) \(difference)" }
 }
 
 /// Everything that softens a hit.
@@ -47,7 +132,8 @@ struct Defense: Equatable {
     /// Taken off the chance to be hit, after diminishing returns.
     var evasion: Double
     var block: Double
-    /// From 0 to 1.
+    /// Points of armor, and what they take off a hit from 0 to 1.
+    var armorRating = 0.0
     var armor: Double
     var resistance: Double
     var shield: Double
@@ -55,6 +141,8 @@ struct Defense: Equatable {
     var recovery: Double
 
     static let blockStrength = 0.6
+    /// The most that armor or resistance takes off a hit.
+    static let mostReduction = 0.6
 
     /// Chance that a monster hits. Bosses are harder to dodge.
     func hitChance(boss: Bool) -> Double { min(0.98, max(0.1, (85 + (boss ? 10 : 0) - evasion) / 100)) }
@@ -99,6 +187,8 @@ struct BossFight {
         var hit: HeroHit?
         var healed = 0.0
         var isCritical = false
+        /// The hero's attack misses.
+        var isMiss = false
         /// What is left at the end of the second.
         var health: Double
         var shield: Double
@@ -143,11 +233,11 @@ struct BossFight {
     }
 
     /// `phasedWork` is the full damage that beats a boss with phases, in seconds. Nil for all other bosses.
-    init(defense: Defense, isMagic: Bool, beats: [Adventure.Beat], critChance: Int, sidesteps: Int = 0, stagger: Int = 0, phasedWork: Double? = nil) {
+    init(defense: Defense, isMagic: Bool, beats: [Adventure.Beat], critChance: Int, accuracy: Double = 1, sidesteps: Int = 0, stagger: Int = 0, phasedWork: Double? = nil) {
         self.defense = defense
         var (health, shield) = (defense.health, defense.shield)
         var raw = defense.usualHealth / Self.hitsToFall
-        var (dodge, block, crit) = (0.0, 0.0, 0.5)
+        var (dodge, block, crit, miss) = (0.0, 0.0, 0.5, 0.0)
         var (sidesteps, stagger) = (sidesteps, stagger)
         var (sinceHit, banner, ward) = (0, BossPhase.postHealth, BossPhase.postHealth)
         /// True each time the saved up chance reaches a whole one.
@@ -161,7 +251,9 @@ struct BossFight {
         for second in 0..<Self.longest {
             let beat = beats[second % beats.count]
             var now = Second(health: health, shield: shield)
-            now.isCritical = due(&crit, Double(min(Adventure.critCap, critChance + beat.crit)) / 100)
+            // Nothing can miss or be critical while a slow weapon is on its way up.
+            now.isMiss = beat.hits > 0 && due(&miss, 1 - accuracy)
+            now.isCritical = beat.hits > 0 && !now.isMiss && due(&crit, Double(min(Adventure.critCap, critChance + beat.crit)) / 100)
             var (every, force) = (Self.hitEvery, 1.0)
             if let phasedWork {
                 let phase = BossPhase(rawValue: min(2, Int(3 * reached / max(1e-9, phasedWork))))!
@@ -255,6 +347,8 @@ public struct FightSummary: Codable, Equatable, Sendable {
     public var act: Int?
     /// Perks that helped, by raw value.
     var perkNames: [String]?
+    /// Attacks and skills that missed. Optional, so older saves still load.
+    public var misses: Int?
 
     public var perks: [Perk] { (perkNames ?? []).compactMap(Perk.init) }
     public var bossTitle: String { act == 1 ? Act1.bossName : enemy?.title ?? "boss" }
@@ -286,6 +380,11 @@ public struct FightMoment: Equatable, Sendable {
     public var story: StoryMoment?
 }
 
+extension GameState {
+    /// The player has read what changed about the gear.
+    public mutating func dismissGearNews() { adventure?.gearNews = false }
+}
+
 extension Adventure {
     static let critCap = 75
     /// Seconds on the ground after a lost try. Only the picture uses them.
@@ -295,44 +394,71 @@ extension Adventure {
 
     func defense(level: Int, bonuses all: Bonuses) -> Defense {
         func worn(_ slots: [ItemSlot]) -> Double {
-            slots.reduce(0) { $0 + Double(item(in: $1).map { $0.power + 2 * upgradeLevel($0.slot) } ?? 0) }
+            slots.reduce(0) { $0 + Double(item(in: $1).map { (usesOldGearRules == true ? $0.power : $0.guardRating) + 2 * upgradeLevel($0.slot) } ?? 0) }
         }
         /// More always helps, and a bit less each time. Ordinary hits keep at least 40%.
-        func part(_ points: Double, _ half: Double) -> Double { min(0.6, points / (points + half)) }
+        func part(_ points: Double, _ half: Double) -> Double { min(Defense.mostReduction, points / (points + half)) }
         let base = Double(20 + 4 * level)
         let usual = Double(50 + 5 * level)
         let health = usual * (1 + Double(max(0, all.vitality)) / 100)
-        let evasion = Double(max(0, all.dodge))
+        // Heavy armor can take it a little below zero.
+        let evasion = Double(max(-50, all.dodge))
+        let armor = worn([.head, .body, .arms, .pants, .feet]) + base * Double(max(0, all.armor)) / 100
         return Defense(
             usualHealth: usual, health: health, evasion: 100 * evasion / (100 + evasion), block: Double(min(60, max(0, all.block))) / 100,
-            armor: part(worn([.head, .body, .arms, .pants, .feet]) + base * Double(max(0, all.armor)) / 100, base),
+            armorRating: armor, armor: part(armor, base),
             // Two pieces guard against magic instead of five, so each counts twice.
             resistance: part(worn([.accessory, .back]), base / 2),
             shield: health * Double(max(0, all.shield)) / 100, recovery: health * Double(max(0, all.recovery)) / 100)
     }
 
+    /// The numbers the fight uses, for the screen.
     public func stats(level: Int) -> HeroStats {
         let all = bonuses(level: level)
         let guarded = defense(level: level, bonuses: all)
-        func percent(_ part: Double) -> Int { Int((part * 100).rounded()) }
+        let power = power(level: level, bonuses: all)
+        let leavesAilment = loadout(level: level).contains { mods(of: $0).contains(.ailment) }
         return HeroStats(
-            power: power(level: level, bonuses: all), focus: max(10, 100 + all.skill), vitality: Int(guarded.health.rounded()),
-            precision: critChance(level: level), critDamage: critDamage(level: level),
-            agility: percent(1 - guarded.hitChance(boss: true)), haste: all.haste,
-            armor: percent(guarded.armor), resistance: percent(guarded.resistance), block: percent(guarded.block),
-            shield: Int(guarded.shield.rounded()), recovery: Int(guarded.recovery.rounded()))
+            power: power, vitality: all.vitality, precision: all.precision, agility: all.agility, focus: all.focus,
+            damageType: heroClass.damageType, attack: Double(power) * Self.screenDamage * basicHit(all), attackSpeed: attackSpeed(all),
+            accuracy: 100 * accuracy(all), critChance: critChance(level: level), critDamage: critDamage(level: level),
+            bossDamage: bossDamage(level: level) / 10, ailment: leavesAilment ? max(0, 100 + all.ailment) : nil, ailmentName: heroClass.ailment.title,
+            health: Int(guarded.health.rounded()), armor: Int(guarded.armorRating.rounded()),
+            damageReduction: 100 * guarded.armor, resistance: 100 * guarded.resistance,
+            evasion: 100 * (1 - guarded.hitChance(boss: true)), block: 100 * guarded.block,
+            shield: Int(guarded.shield.rounded()), recovery: Int(guarded.recovery.rounded()),
+            skillDamage: 100 * skillDamage(all), cooldownReduction: 100 * (1 - 1 / Self.recharge(all)), movement: 100 * Self.movement(all))
+    }
+
+    /// What is different on the stat sheet of another version of this hero, the results first.
+    private func changes(to other: Adventure, level: Int) -> [StatChange] {
+        let all = zip(stats(level: level).lines, other.stats(level: level).lines)
+            .map { StatChange(name: $0.name, before: $0.value, after: $1.value, style: $0.style) }
+            .filter { $0.beforeText != $0.afterText }
+        return all.filter(\.isKey) + all.filter { !$0.isKey }
     }
 
     /// What changes on the stat sheet with this item on. Empty when nothing does.
-    public func changes(wearing item: Item, level: Int) -> [StatChange] {
-        let (now, then) = (stats(level: level), wearing(item).stats(level: level))
-        let parts: [(String, KeyPath<HeroStats, Int>, Bool)] = [
-            ("Power", \.power, false), ("Focus", \.focus, true), ("Vitality", \.vitality, false), ("Precision", \.precision, true),
-            ("Crit damage", \.critDamage, true), ("Agility", \.agility, true), ("Skill speed", \.haste, true),
-            ("Armor", \.armor, true), ("Resistance", \.resistance, true), ("Shield", \.shield, false), ("Recovery", \.recovery, false),
-        ]
-        return parts.map { StatChange(name: $0.0, before: now[keyPath: $0.1], after: then[keyPath: $0.1], isPercent: $0.2) }
-            .filter { $0.before != $0.after }
+    public func changes(wearing item: Item, level: Int) -> [StatChange] { changes(to: wearing(item), level: level) }
+
+    /// More Armor does nothing for this hero, now and with the item on.
+    public func wastesArmor(wearing item: Item, level: Int) -> Bool {
+        let limit = 100 * Defense.mostReduction
+        return item.weight != nil && !isEquipped(item) && min(stats(level: level).damageReduction, wearing(item).stats(level: level).damageReduction) >= limit
+    }
+
+    /// What a worn item does for the hero, next to an empty slot.
+    public func effect(ofWorn item: Item, level: Int) -> [StatChange] {
+        var bare = self
+        bare.equipped[item.slot.rawValue] = nil
+        return bare.changes(to: self, level: level)
+    }
+
+    /// What the update with cadence, weight and armor did to a hero from before it.
+    public func gearNewsChanges(level: Int) -> [StatChange] {
+        var old = self
+        old.usesOldGearRules = true
+        return old.changes(to: self, level: level)
     }
 
     // MARK: Boss fights
@@ -341,7 +467,7 @@ extension Adventure {
         let all = bonuses(level: level)
         return BossFight(
             defense: defense(level: level, bonuses: all), isMagic: enemy.isMagic,
-            beats: round(level: level, boss: true, bonuses: all), critChance: Self.baseCrit + all.crit,
+            beats: round(level: level, boss: true, bonuses: all), critChance: Self.baseCrit + all.crit, accuracy: accuracy(all),
             sidesteps: all.sidesteps, stagger: all.stagger, phasedWork: inStory ? bossTime(level: level) : nil)
     }
 
@@ -371,7 +497,7 @@ extension Adventure {
             resisted: sum(\.resisted), isMagic: enemy.isMagic, shielded: sum(\.shielded), taken: sum(\.taken),
             healed: Int(played.reduce(0) { $0 + $1.healed }.rounded()), heroHealth: Int(fight.defense.health.rounded()),
             heroHealthLeft: won ? max(1, Int((played.last?.health ?? fight.defense.health).rounded())) : 0,
-            act: inStory ? 1 : nil, perkNames: perks.isEmpty ? nil : perks.filter { $0.fights > 0 }.map(\.name))
+            act: inStory ? 1 : nil, perkNames: perks.isEmpty ? nil : perks.filter { $0.fights > 0 }.map(\.name), misses: played.count(where: \.isMiss))
     }
 
     /// Which second of the boss fight a second of the clock shows. Nil before the fight.
@@ -408,7 +534,9 @@ extension Adventure {
     /// One thing to change before the next try.
     public func defeatHint(level: Int) -> String {
         if chestCount > 0, bagRoom > 0 { return "Open your chests. There may be better gear inside." }
-        if let better = bag.first(where: { $0.power > (item(in: $0.slot)?.power ?? 0) }) { return "Wear your stronger \(better.name(for: heroClass))." }
+        if let better = bag.first(where: { $0.power > (item(in: $0.slot)?.power ?? 0) && wearing($0).bossReadiness(level: level) > bossReadiness(level: level) }) {
+            return "Wear your \(better.name(for: heroClass)). It brings you closer to a win."
+        }
         if let perk = Perk.allCases.first(where: canStart) { return "Start your \(perk.title) perk. It helps for the next boss." }
         if freePassives(level: level) > 0 { return "Spend your free passive points in Builds." }
         if usableMods(level: level) > 0 { return "Pick a skill upgrade in Builds." }

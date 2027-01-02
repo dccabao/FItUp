@@ -177,16 +177,7 @@ struct WorkshopView: View {
                 .navigationTitle("Workshop")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Done") { dismiss() } }
-                .alert(
-                    made.map { "\($0.rarity.title)! \($0.name(for: hero.heroClass))" } ?? "", isPresented: Binding { made != nil } set: { if !$0 { made = nil } },
-                    presenting: made
-                ) { item in
-                    Button("Equip") { store.update { $0.equip(item) } }
-                    Button("Keep in bag", role: .cancel) {}
-                } message: { item in
-                    let changes = hero.changes(wearing: item, level: store.state.level.level).map(\.text).joined(separator: ", ")
-                    Text("\(item.power) power, \(item.statText). \(hero.isEquipped(item) ? "You are wearing it." : changes.isEmpty ? "No change for your hero." : "If you equip it: \(changes).")")
-                }
+                .sheet(item: $made) { ItemSheet(item: $0) }
                 .sensoryFeedback(.success, trigger: made) { $1 != nil }
             }
         }
@@ -272,7 +263,7 @@ private struct CraftCard: View {
 
     private func row(_ recipe: Recipe) -> some View {
         let (title, detail): (String, String) = switch recipe {
-        case .gear(let kind): (kind == .weapon ? hero.heroClass.weapon : kind.title, "As strong as loot from floor \(hero.craftFloor(skill))")
+        case .gear(let kind): (kind == .weapon ? hero.heroClass.weapon(.balanced) : kind.title, "As strong as loot from floor \(hero.craftFloor(skill))")
         case .brew(let brew): (brew.title, brew.bonuses.summary)
         case .gem(let kind, _): (kind.title, SetGem.preview(kind, tier: hero.gemTier))
         }

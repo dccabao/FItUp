@@ -211,19 +211,92 @@ public enum ItemKind: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 }
 
-/// The stats of the hero's sheet that gear adds to. Every item also has Power, its own number.
+extension ItemKind {
+    /// The five pieces that stop physical hits. Accessory, cape and wings guard against magic.
+    var hasWeight: Bool { [.helmet, .chest, .gloves, .pants, .boots].contains(self) }
+
+    /// Armor for each point of power.
+    var armorShare: Double {
+        switch self {
+        case .chest: 1.5
+        case .boots: 0.7
+        default: 1
+        }
+    }
+}
+
+/// The attributes that gear adds to. Every item also has Power, its own number.
 public enum GearStat: String, CaseIterable, Sendable {
     case focus, vitality, precision, agility
     public var title: String { rawValue.capitalized }
 
     func bonuses(_ points: Int) -> Bonuses {
         switch self {
-        case .focus: Bonuses(skill: points)
+        case .focus: Bonuses(focus: points)
         case .vitality: Bonuses(vitality: points)
-        case .precision: Bonuses(crit: points)
-        case .agility: Bonuses(haste: points, dodge: points)
+        case .precision: Bonuses(precision: points)
+        case .agility: Bonuses(agility: points)
         }
     }
+}
+
+/// How fast a weapon swings. Saved by name, so never rename a case.
+public enum Cadence: String, CaseIterable, Codable, Sendable {
+    case fast, balanced, slow
+    public var title: String { rawValue.capitalized }
+
+    /// Normal attacks in a second, before Agility.
+    public var rate: Double {
+        switch self {
+        case .fast: 1.5
+        case .balanced: 1
+        case .slow: 0.6
+        }
+    }
+
+    /// Damage of one normal hit, and of skills, where 1 is the usual.
+    public var hit: Double {
+        switch self {
+        case .fast: 0.75
+        case .balanced: 1
+        case .slow: 1.6
+        }
+    }
+    public var skill: Double {
+        switch self {
+        case .fast: 0.92
+        case .balanced: 1
+        case .slow: 1.08
+        }
+    }
+}
+
+/// How heavy a piece of armor is. Saved by name, so never rename a case.
+public enum ArmorWeight: String, CaseIterable, Codable, Sendable {
+    case light, medium, heavy
+    public var title: String { rawValue.capitalized }
+
+    var armor: Double {
+        switch self {
+        case .light: 0.7
+        case .medium: 1
+        case .heavy: 1.3
+        }
+    }
+
+    /// Body and feet matter twice as much as the other pieces.
+    func bonuses(_ kind: ItemKind) -> Bonuses {
+        let points = (self == .light ? 1 : self == .heavy ? -1 : 0) * (kind == .chest || kind == .boots ? 2 : 1)
+        return Bonuses(speed: 2 * points, dodge: points)
+    }
+}
+
+/// One line on an item card.
+public struct ItemFact: Equatable, Identifiable, Sendable {
+    public let name: String
+    public let value: String
+    public var id: String { name }
+    public var text: String { "\(name) \(value)" }
 }
 
 /// Loot from a boss. The slot keeps its upgrades when another item goes in.
@@ -236,14 +309,24 @@ public struct Item: Codable, Hashable, Identifiable, Sendable {
     /// Saved, so a change to the rules never changes an item somebody owns.
     public let power: Int
     public let look: GearLook
+    /// Only weapons have a cadence, and only head, body, arms, pants and feet a weight.
+    public let cadence: Cadence?
+    public let weight: ArmorWeight?
+    /// Armor of those five pieces, or resistance of an accessory, cape or wings. Zero for weapons.
+    public let guardRating: Int
 
     // The kind was called slot before a cape and wings shared one.
-    private enum CodingKeys: String, CodingKey { case id, kind = "slot", rarity, floor, power, look }
+    private enum CodingKeys: String, CodingKey { case id, kind = "slot", rarity, floor, power, look, cadence, weight, guardRating }
 
-    init(id: Int, kind: ItemKind, rarity: Rarity, floor: Int) {
+    /// `make` runs from 0 up to 1 and picks the cadence or the weight. Nil makes the one in the middle.
+    init(id: Int, kind: ItemKind, rarity: Rarity, floor: Int, make: Double? = nil) {
         (self.id, self.kind, self.rarity, self.floor) = (id, kind, rarity, floor)
         power = Self.power(kind, floor: floor, strength: rarity.strength)
         look = GearLook(rarity)
+        let third = make.map { min(2, Int($0 * 3)) } ?? 1
+        cadence = kind == .weapon ? Cadence.allCases[third] : nil
+        weight = kind.hasWeight ? ArmorWeight.allCases[third] : nil
+        guardRating = Self.guardRating(kind, power: power, weight: weight)
     }
 
     /// A plain item for a picture, never kept.
@@ -262,17 +345,60 @@ public struct Item: Codable, Hashable, Identifiable, Sendable {
             look = try c.decode(GearLook.self, forKey: .look)
             power = try c.decode(Int.self, forKey: .power)
         }
+        // Items from before cadence and weight, and anything unknown, get the middle one, which fights as it always did.
+        cadence = kind == .weapon ? (try? c.decode(Cadence.self, forKey: .cadence)) ?? .balanced : nil
+        weight = kind.hasWeight ? (try? c.decode(ArmorWeight.self, forKey: .weight)) ?? .medium : nil
+        // Their armor was their power. No old piece goes below that.
+        guardRating = (try? c.decode(Int.self, forKey: .guardRating)) ?? (kind == .weapon ? 0 : max(power, Self.guardRating(kind, power: power, weight: weight)))
     }
 
     private static func power(_ kind: ItemKind, floor: Int, strength: Double) -> Int {
         Int((3 + 0.12 * Double(floor)) * strength * (kind == .weapon ? 1.5 : 1))
     }
 
+    private static func guardRating(_ kind: ItemKind, power: Int, weight: ArmorWeight?) -> Int {
+        kind == .weapon ? 0 : Int((Double(power) * kind.armorShare * (weight?.armor ?? 1)).rounded())
+    }
+
     public var slot: ItemSlot { kind.slot }
 
     public func name(for heroClass: HeroClass) -> String {
-        "\(look.title) \(kind == .weapon ? heroClass.weapon : kind.title)"
+        "\(look.title) \(cadence.map(heroClass.weapon) ?? kind.title)"
     }
+
+    /// For example "Slow, physical" or "Heavy armor". Nil for an accessory, cape or wings.
+    public func category(for heroClass: HeroClass) -> String? {
+        cadence.map { "\($0.title), \(heroClass.damageType.rawValue)" } ?? weight.map { "\($0.title) armor" }
+    }
+
+    /// Damage of a plain hit that the weapon brings by itself, in the numbers of the screen.
+    public func baseDamage(upgrades: Int = 0) -> Double { Double(power + 2 * upgrades) * Adventure.screenDamage * (cadence?.hit ?? 1) }
+
+    /// Everything the item itself gives. Upgrades belong to the slot, so they only count when they are passed in.
+    public func facts(for heroClass: HeroClass, upgrades: Int = 0) -> [ItemFact] {
+        func signed(_ number: Int) -> String { number < 0 ? "\(number)" : "+\(number)" }
+        var facts: [ItemFact] = []
+        if let cadence {
+            facts = [
+                ItemFact(name: "Base damage", value: "\(StatStyle.decimal.text(baseDamage(upgrades: upgrades))) a hit"),
+                ItemFact(name: "Attacks", value: "\(StatStyle.decimal.text(cadence.rate)) a second"),
+                ItemFact(name: "Skills", value: "\(Int((cadence.skill * 100).rounded()))% damage"),
+                ItemFact(name: "Scales with", value: heroClass.damageType == .magic ? "Power, Focus" : "Power"),
+            ]
+        } else {
+            facts = [ItemFact(name: weight == nil ? "Resistance" : "Armor", value: "+\(guardRating + 2 * upgrades)")]
+        }
+        facts.append(ItemFact(name: "Power", value: "+\(power + 2 * upgrades)"))
+        facts += stats.map { ItemFact(name: $0.stat.title, value: "+\($0.points)") }
+        if let extra = weight?.bonuses(kind), extra != Bonuses() {
+            facts += [ItemFact(name: "Evasion", value: signed(extra.dodge)), ItemFact(name: "Movement", value: "\(signed(extra.speed))%")]
+        }
+        if kind == .wings { facts.append(ItemFact(name: "Crit damage", value: "+\(5 * rarity.statPoints)%")) }
+        return facts
+    }
+
+    /// The same in one line, for example "Armor +18, Power +12, Vitality +4".
+    public func factText(for heroClass: HeroClass) -> String { facts(for: heroClass).map(\.text).joined(separator: ", ") }
 
     /// One stat, and from Rare on a second one at half the points. The item's number picks the open ones.
     public var stats: [(stat: GearStat, points: Int)] {
@@ -285,12 +411,8 @@ public struct Item: Codable, Hashable, Identifiable, Sendable {
 
     /// Wings also add weight to a critical hit.
     public var bonuses: Bonuses {
-        stats.reduce(kind == .wings ? Bonuses(critDamage: 5 * rarity.statPoints) : Bonuses()) { $0 + $1.stat.bonuses($1.points) }
-    }
-
-    /// For example "Precision +4, Agility +2".
-    public var statText: String {
-        (stats.map { "\($0.stat.title) +\($0.points)" } + (kind == .wings ? ["crit damage +\(5 * rarity.statPoints)%"] : [])).joined(separator: ", ")
+        let own = kind == .wings ? Bonuses(critDamage: 5 * rarity.statPoints) : weight?.bonuses(kind) ?? Bonuses()
+        return stats.reduce(own) { $0 + $1.stat.bonuses($1.points) }
     }
 
     /// Wood and ore each.
