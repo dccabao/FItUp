@@ -27,7 +27,7 @@ struct FightSummaryCard: View {
                 StatRow("Dodges", "\(fight.dodges) of \(fight.hits) hits")
                 StatRow("Health left", "\(fight.heroHealthLeft) of \(fight.heroHealth)")
             }
-            DisclosureGroup("Where the boss's hits went") {
+            DisclosureGroup {
                 VStack(spacing: 8) {
                     StatRow("All hits together", "\(fight.incoming)")
                     StatRow("1. Dodged", less(fight.dodged))
@@ -37,6 +37,8 @@ struct FightSummaryCard: View {
                     StatRow("5. Taken from health", "\(fight.taken)")
                 }
                 .padding(.top, 8)
+            } label: {
+                Text("Where the boss's hits went").multilineTextAlignment(.leading)
             }
             .font(.subheadline.bold())
             .frame(minHeight: 44)
@@ -75,6 +77,7 @@ struct StatsCard: View {
 }
 
 private struct StatRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     let value: String
     let detail: String?
@@ -82,14 +85,18 @@ private struct StatRow: View {
     init(_ title: String, _ value: String, detail: String? = nil) { (self.title, self.value, self.detail) = (title, value, detail) }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        // At the largest text sizes the value goes below, so no word breaks.
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        layout {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(detail == nil ? .subheadline : .subheadline.bold())
                 if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
             }
-            Spacer(minLength: 0)
-            Text(value).font(.subheadline.bold().monospacedDigit()).multilineTextAlignment(.trailing)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+            Text(value).font(.subheadline.bold().monospacedDigit())
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }

@@ -180,11 +180,14 @@ struct BattleScene: View {
         let shine = look.shimmers && !reduceMotion && Int(time * 4) % 2 == 0
         let enemyHit = down ? false : casting ? beat >= 0.6 && Int(beat * 12) % 2 == 0 : look.heroClass.isRanged ? (0.82..<0.95).contains(beat) : (0.72..<0.88).contains(beat)
         if down {
-            // Lies on the back until the next try.
+            // Lies on the back until the next try, on top of the cape and wings. They would reach below the picture.
+            var body = look
+            body.gear[.cape] = nil
+            body.gear[.wings] = nil
             var fallen = context
             fallen.translateBy(x: 24, y: Self.ground - 6)
             fallen.rotate(by: .degrees(-90))
-            fallen.draw(PixelCache.hero(look, pose, shine: false), in: CGRect(
+            fallen.draw(PixelCache.hero(body, pose), in: CGRect(
                 x: -18, y: -18, width: CGFloat(HeroArt.width), height: CGFloat(HeroArt.height)))
         } else {
             draw(PixelCache.hero(look, pose, shine: shine), x: pose == .strike && !look.heroClass.isRanged ? near - 42 : 6, in: context)
