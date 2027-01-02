@@ -14,8 +14,9 @@ Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer
 **On the iPhone:** `bd99537`, with PR 17.
 
 ## Being tested
+- **Delete all progress** (PR 19, merged): last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too.
 - **Habit relics, run charge and run history** (PR 18, merged): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
-- **14-day expedition** (open pull request, not merged): one modifier, a final boss on day 14, leave any time. Rules are in `docs/hero.md`.
+- **14-day expedition** (PR 21, not merged): one modifier, a final boss on day 14, leave any time. Rules are in `docs/hero.md`.
 
 ## Next
 1. The owner plays and picks the next task, from the planned features below or from play notes.
