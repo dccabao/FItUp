@@ -125,6 +125,36 @@ Refining works in batches and never needs a click for each piece. Monsters give 
 
 **31. Explanations.** Each main action answers: What can I do? What does it cost? What might I get? Why did this happen? What can I try next? A clean summary first, details on request.
 
+## Task perks (the owner's second message, 2027-01-02)
+
+**Principle:** health tasks give real advantages in fights and life skills. Rest and missed tasks never remove power or block progress, and the hero can still progress on a day without the task.
+
+| Task | Perk, on top of XP | What it does |
+|---|---|---|
+| Movement break | Quickstep | Dodge one attack, or a strong evasion window |
+| Strength session | Training | More damage or stagger for the next boss or a set number of fights |
+| Mobility session | Ready Guard | Start fights with a real shield or a better block |
+| Water goal | Clear Focus | Skill damage, resource recovery or cooldowns for some fights |
+| Walk or steps goal | Trail Sense | First-hit accuracy, loot discovery or the next gathering trip |
+| Sleep check-in | Rested | An all-round bonus, if the player claims it. Short sleep only gives no bonus. |
+| Pain check-in or rest day | Recovery | For choosing a fitting lighter activity: defense, healing, or the next return to training |
+
+- **Combos** for two different tasks:
+  - Strength and mobility: the next boss fight starts with a shield and bonus stagger.
+  - Walk and water: more gathering yield and a little evasion.
+  - Movement breaks and sleep check-in: faster skill recovery in the next run.
+  - Rest and mobility: stronger healing or defense for the next session.
+- The combo shows before the second task. With several ready, the player picks which perk to claim.
+- **Length:** a number of fights or activities, never real-time hours, so nobody has to keep the app open.
+- **Each task gives** XP at once, one charge toward its perk, something visible in the next fight or activity, and now and then a milestone reward: a relic, a look or a talent option.
+- **Saving up:** each perk keeps a small number of charges, so they can wait for a boss.
+
+**To settle before building**
+1. **Which version wins?** This is close to the parked task buffs (Momentum, Training, Quickstep, Focus, Guard, Rested). Habit relics and run charge, already built, also reward habits with power and a charge. Strikes and essence pay for the same tasks too.
+2. **Hero health first.** Quickstep, Ready Guard, stagger and healing need the new fight rules from conflict 2. Training, Clear Focus and Trail Sense mostly fit today's fights.
+3. **What is one fight?** The hero beats 20 monsters or packs a floor, also while away, so a perk counted in normal fights could be gone before the player looks. Counting bosses, or using a perk only when the player picks it, avoids that.
+4. **Names.** Charge would mean perk charges, run charge and the Engineer's resource. Clear Focus and Ready Guard repeat the names in conflict 10.
+
 ## The owner's suggested order
 
 1. **Combat foundation:** stat sheet, order of damage, hit, evasion, block, armor, shields, crits, logs and summaries. Test with typical builds against ordinary enemies and a boss.
