@@ -27,7 +27,7 @@ public enum HabitFamily: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// A bonus picked during the weekly run. It lasts until the run ends.
+/// A bonus picked during a run. It lasts until the run ends.
 /// Saves hold the raw values, so never rename a case.
 public enum Relic: String, CaseIterable, Identifiable, Sendable {
     case sharpEdge, keenEye, bossBreaker, longStride, bigBattery, busyCamp

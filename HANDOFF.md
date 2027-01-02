@@ -15,6 +15,7 @@ Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer
 
 ## Being tested
 - **Habit relics, run charge and run history** (open pull request, not merged): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
+- **14-day expedition** (open pull request on top of the relics one, not merged): one modifier, a final boss on day 14, leave any time. Rules are in `docs/hero.md`.
 
 ## Next
 1. The owner plays and picks the next task, from the planned features below or from play notes.
@@ -33,10 +34,10 @@ Every idea the owner has shared that isn't fully built, checked on 2027-01-02 ag
 | Weekly run | Built | New run each Monday: floors, a boss every 5 floors, pick 1 of 3 relics at the start and after each boss. Only the floor and relics reset. |
 | Run charge | Being tested | Habits fill a small meter. Spend it on a reroll or a fourth choice. |
 | Run history | Being tested | Floor, bosses and relics of each finished run. |
-| Expeditions | Not yet decided | 14 or 30-day runs in place of endless streaks. Each new run has a fresh seed and new modifiers. |
-| How a run ends | Not yet decided | The design ends a run early after a bad week, and the player keeps what was banked. Check it against "never punish missed days". |
+| Expeditions | 14 days being tested, 30 days not yet decided | Long runs in place of endless streaks. Each new run has a fresh seed and a new modifier. |
+| How a run ends | Being tested | At the final boss, or when the player leaves. A missed day or a bad week never ends it. What was banked stays. |
 | Relics | Being tested, partly built | Different habits each offer a relic for the run. Left: more relic ideas, and picking starting relics. The owner's idea: healthy actions draft buffs that last for the run. Examples: Iron Stomach (protein, +15% stamina regen), Clarity (8 hours of sleep, double crit chance on tomorrow's workout). Pick starting relics too. |
-| Week 2 boss | Not yet decided | The big fight that closes a 14-day run. |
+| Week 2 boss | Being tested | The big fight that closes a 14-day run. |
 | Compendium | Not yet decided | Combos found in a run join the relic pool for good. |
 | Relic bans and rerolls | Rerolls being tested, bans not yet decided | Remove or swap relics the player doesn't want, such as running ones. |
 
@@ -109,9 +110,8 @@ Every idea the owner has shared that isn't fully built, checked on 2027-01-02 ag
 | TestFlight | Not yet decided | Updates without a cable. Needs the paid Apple account. |
 
 ### Open questions for the owner
-1. Start the 14-day expeditions after a week of play?
-2. Keep merges case by case? That is how it works now: nothing merges until the owner says so.
-3. If expeditions go ahead: which theme (dark fantasy, post-apocalyptic, sci-fi, cozy/anime), and which core habits?
+1. Keep merges case by case? That is how it works now: nothing merges until the owner says so.
+2. Which theme for expeditions: dark fantasy, post-apocalyptic, sci-fi or cozy/anime? The first one uses today's forest, crypt, north and volcano.
 
 ## For the next build
 - Nothing yet. Add notes from playing here.

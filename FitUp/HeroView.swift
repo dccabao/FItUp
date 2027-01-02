@@ -68,11 +68,14 @@ struct HeroView: View {
                     Button("Use ^[\(hero.wardrobe.pulls) pull](inflect: true)", systemImage: "gift.fill") { showingWardrobe = true }
                         .buttonStyle(PrimaryButtonStyle())
                 }
+                if let run = hero.expeditionResult { ExpeditionResultCard(run: run) }
                 if store.state.canSpecialize { SpecializationCard(hero: hero) }
                 if let offer = store.state.runOffer { RunOfferCard(offer: offer) }
                 let found = store.state.habitOffers
                 if !found.isEmpty { HabitOfferCard(offers: found) }
+                if hero.onExpedition { ExpeditionCard(hero: hero) }
                 RunCard(hero: hero) { showingHistory = true }
+                if !hero.onExpedition { ExpeditionCard(hero: hero) }
                 BuildCard(hero: hero) { showingBuilds = true }
                 GearCard(hero: hero) { slot = $0 }
                 if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {
@@ -207,7 +210,7 @@ private struct BattleCard: View {
             if hero.activity.skill == nil {
                 if !hero.loadout(level: level).isEmpty { SkillBar(hero: hero) }
                 let weak = hero.enemy.weakTo.map(\.title).joined(separator: " and ")
-                Text("\(hero.area.title). \(hero.enemy.isDragon ? "A rare dragon! " : "")\(hero.enemy.title) is weak to \(weak).")
+                Text("\(hero.area.title). \(hero.inFinalFight ? "The final boss! " : hero.enemy.isDragon ? "A rare dragon! " : "")\(hero.enemy.title) is weak to \(weak).")
                     .font(.subheadline.bold())
             }
             ActivityMenu(hero: hero)
@@ -257,10 +260,13 @@ private struct BattleCard: View {
 
     private func floor(_ alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
-            Text(hero.inTower ? "Tower \(hero.towerFloor)" : "Floor \(hero.floor)").font(.title3.bold().monospacedDigit())
+            Text(hero.inTower ? "Tower \(hero.towerFloor)" : hero.inFinalFight ? "Final boss" : "Floor \(hero.floor)").font(.title3.bold().monospacedDigit())
             if !hero.inTower {
                 Text("Best \(hero.bestFloor)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-                Text("New run every Monday").font(.caption).foregroundStyle(.secondary)
+                Text(hero.onExpedition
+                    ? "Day \(hero.expeditionDay(today: store.today, calendar: store.calendar)) of \(Adventure.expeditionDays)"
+                    : "New run every Monday")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)

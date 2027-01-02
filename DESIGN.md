@@ -33,6 +33,6 @@ The full list with a status for each idea is under "Planned features" in `HANDOF
 The first two overlap and differ from what is built (classes, slots, stat names). Settle that with the owner first. Full texts are in the project chat, and project memory says where.
 
 ## Not yet decided: ask the owner first
-- **Expeditions:** 14 or 30-day runs with relics, habit combos, a rest-day economy, a permanent talent tree, a home base, squad raids, GPS territory. Fatigue, Morale, Injury Risk and Sprain give recovery bonuses only, with no penalties (owner, 2027-01-02).
+- **More for expeditions** (the 14-day one is in `docs/hero.md`): 30-day runs, habit combos, a rest-day economy, a permanent talent tree, a home base, squad raids, GPS territory. Fatigue, Morale, Injury Risk and Sprain give recovery bonuses only, with no penalties (owner, 2027-01-02).
 - **Smaller ideas:** Apple Health checks, a camera rep counter, music, a "hide helmet" switch, a sure crit after a real task.
 - **Multiplayer** (needs a server) and **TestFlight** (paid Apple account).

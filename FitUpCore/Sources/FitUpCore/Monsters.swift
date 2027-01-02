@@ -136,15 +136,22 @@ public enum EnemyKind: String, CaseIterable, Identifiable, Sendable {
 
 extension Adventure {
     static let dragonChance = 0.2
+    static let dragonSeasonChance = 0.7
 
-    public var area: Area { inTower ? towerArea : Area.allCases[(floor - 1) / Self.bossEvery % Area.allCases.count] }
+    public var area: Area {
+        if inTower { return towerArea }
+        if finalBossIsHere, let finalArea { return finalArea }
+        return Area.allCases[(floor - 1) / Self.bossEvery % Area.allCases.count]
+    }
 
     /// The monster the hero is fighting now.
     public var enemy: EnemyKind {
         if inTower { return towerEnemy }
+        if finalBossIsHere, let finalBoss { return finalBoss }
         guard isBossFloor else { return enemy(number: Int(progress * Double(Self.enemiesPerFloor))) }
-        // The same floor keeps its boss all week. The first boss is never a dragon.
-        let isDragon = floor > Self.bossEvery && roll("dragon.\(week.year)-\(week.month)-\(week.day).\(floor)") < Self.dragonChance
+        // The same floor keeps its boss for the whole run. The first boss is never a dragon.
+        let chance = expeditionModifier == .dragonSeason ? Self.dragonSeasonChance : Self.dragonChance
+        let isDragon = floor > Self.bossEvery && roll("dragon.\(runKey).\(floor)") < chance
         return isDragon ? area.dragon : area.boss
     }
 
@@ -153,7 +160,7 @@ extension Adventure {
     /// 1 for most monsters, sometimes 3 and rarely 5.
     func packSize(number: Int) -> Int {
         guard enemy(number: number).formsPacks else { return 1 }
-        let luck = roll("pack.\(week.year)-\(week.month)-\(week.day).\(floor).\(number)")
+        let luck = roll("pack.\(runKey).\(floor).\(number)")
         return luck < 0.1 ? 5 : luck < 0.4 ? 3 : 1
     }
 
