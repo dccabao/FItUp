@@ -44,11 +44,9 @@ struct FightSounds: ViewModifier {
                 await SoundPlayer.shared.prepare()
                 await follow()
             }
-            .onChange(of: store.newLoot) { old, new in
-                // The other tabs stay quiet.
-                guard showing else { return }
-                let best = new.filter { !old.contains($0) }.map(\.rarity).max()
-                if let best { SoundPlayer.shared.playFight(best >= .epic ? "loot-rare" : "loot", volume: 0.9, always: true) }
+            .onChange(of: store.state.adventure?.chestCount ?? 0) { old, new in
+                // The other tabs stay quiet. What is inside stays a surprise until the chest is opened.
+                if showing, new > old { SoundPlayer.shared.playFight("loot", volume: 0.9, always: true) }
             }
     }
 
@@ -87,8 +85,9 @@ struct FightSounds: ViewModifier {
         }
 
         // Nobody hits anything on the way to the next enemy.
-        guard hero.isStuck(level: level) || BattleScene.fight(hero) >= BattleScene.walkPart else { return enemy }
-        let blow = hero.blow(second: second, level: level)
+        guard hero.isStuck(level: level) || BattleScene.fight(hero) >= BattleScene.walkPart
+            || store.isTapped(hero, time: date.timeIntervalSinceReferenceDate) else { return enemy }
+        let blow = store.blow(hero, second: second, level: level)
         switch moment {
         case .foe:
             if blow.monsterAttacks, blow.taken != nil { sounds.playFight("foe-\(hero.enemy.attack)", volume: 0.4) }

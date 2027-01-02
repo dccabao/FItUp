@@ -122,19 +122,12 @@ struct BattleScene: View {
     private func landsCritical(at date: Date) -> Bool {
         let level = store.state.level.level
         guard let hero = store.state.adventure(at: date, level: level), hero.activity.skill == nil,
-              hero.isStuck(level: level) || Self.fight(hero) >= Self.walkPart || isTapped(hero, time: date.timeIntervalSinceReferenceDate)
+              hero.isStuck(level: level) || Self.fight(hero) >= Self.walkPart || store.isTapped(hero, time: date.timeIntervalSinceReferenceDate)
         else { return false }
         return blow(hero, second: Int(date.timeIntervalSinceReferenceDate), level: level).isCritical
     }
 
-    /// A cast by hand needs its monster in reach, so that one skips the rest of its walk.
-    private func isTapped(_ hero: Adventure, time: Double) -> Bool {
-        store.taps.contains { $0.second == Int(time) || (Double($0.second) <= time && $0.enemy == hero.enemyNumber) }
-    }
-
-    private func blow(_ hero: Adventure, second: Int, level: Int) -> Blow {
-        hero.blow(second: second, level: level, tapped: store.taps.first { $0.second == second }?.skill)
-    }
+    private func blow(_ hero: Adventure, second: Int, level: Int) -> Blow { store.blow(hero, second: second, level: level) }
 
     /// The first part of each enemy is the walk to it.
     static let walkPart = 0.3
@@ -149,7 +142,7 @@ struct BattleScene: View {
 
         let fight = Self.fight(hero)
         let walkPart = Self.walkPart
-        let walked = stuck || isTapped(hero, time: time) ? 1 : min(1, fight / walkPart)
+        let walked = stuck || store.isTapped(hero, time: time) ? 1 : min(1, fight / walkPart)
         let walking = walked < 1
         let steps = Double(hero.enemyNumber) + walked
         let gap: CGFloat = 64

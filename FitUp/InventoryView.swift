@@ -454,7 +454,7 @@ struct ChestsView: View {
     }
 
     private func play(_ rarity: Rarity) {
-        SoundPlayer.shared.play(rarity >= .legendary ? .rankUp : rarity >= .rare ? .badge : .step)
+        SoundPlayer.shared.playFight(rarity >= .epic ? "loot-rare" : "loot", volume: 0.9, always: true)
     }
 }
 
