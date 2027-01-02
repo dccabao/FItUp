@@ -11,6 +11,7 @@ struct HeroView: View {
     @State private var showingChests = false
     @State private var showingWorkshop = false
     @State private var showingWardrobe = false
+    @State private var showingHistory = false
 
     /// One of the big screens is open on top of the fight.
     private var coversFight: Bool { showingWardrobe || showingInventory || showingChests || showingBuilds || showingWorkshop }
@@ -46,6 +47,7 @@ struct HeroView: View {
         .sheet(isPresented: $showingWorkshop) { WorkshopView() }
         .sheet(isPresented: $showingMonsters) { MonsterBook() }
         .sheet(isPresented: $showingWardrobe) { WardrobeView() }
+        .sheet(isPresented: $showingHistory) { RunHistoryView() }
         // So the fight behind them doesn't talk over a pull, a chest or the anvil.
         .onChange(of: coversFight) { SoundPlayer.shared.isFightPaused = coversFight }
         .task {
@@ -67,7 +69,10 @@ struct HeroView: View {
                         .buttonStyle(PrimaryButtonStyle())
                 }
                 if store.state.canSpecialize { SpecializationCard(hero: hero) }
-                if let offer = store.state.boostOffer { BoostCard(offer: offer) }
+                if let offer = store.state.runOffer { RunOfferCard(offer: offer) }
+                let found = store.state.habitOffers
+                if !found.isEmpty { HabitOfferCard(offers: found) }
+                RunCard(hero: hero) { showingHistory = true }
                 BuildCard(hero: hero) { showingBuilds = true }
                 GearCard(hero: hero) { slot = $0 }
                 if hero.freeStars(level: store.state.level.level) > 0 || StarPerk.allCases.contains(where: { hero.stars(in: $0) > 0 }) {
@@ -75,7 +80,6 @@ struct HeroView: View {
                 }
                 WorkshopCard(hero: hero) { showingWorkshop = true }
                 TrailCard(hero: hero)
-                if !hero.boosts.isEmpty { RunBoostsCard(hero: hero) }
             }
             .padding(.horizontal)
             .padding(.bottom, 24)
@@ -260,40 +264,6 @@ private struct BattleCard: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct BoostCard: View {
-    @Environment(GameStore.self) private var store
-    let offer: [RunBoost]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            CardTitle("Pick a boost for this run")
-            ForEach(offer) { boost in
-                Button { store.update { _ = $0.pick(boost) } } label: {
-                    ChoiceRow(symbol: boost.symbol, title: boost.title, detail: boost.detail,
-                              color: boost.isRare ? .violet : .accentColor)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .cardStyle()
-        .sensoryFeedback(.impact(weight: .medium), trigger: offer)
-    }
-}
-
-private struct RunBoostsCard: View {
-    let hero: Adventure
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            CardTitle("Boosts this run")
-            ForEach(Array(hero.boosts.enumerated()), id: \.offset) { _, boost in
-                Label("\(boost.title): \(boost.detail)", systemImage: boost.symbol).font(.subheadline)
-            }
-        }
-        .cardStyle()
     }
 }
 

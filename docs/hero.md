@@ -3,7 +3,12 @@
 **Loop:** the hero fights and gathers by itself, real tasks beat the bosses it can't, bosses drop gear, and gear shows on its body.
 
 - **One level.** The hero's level is the app's level, so the ranks stay as they are and old saves keep theirs. A full day of stage 1 tasks gives about 205 XP. Idle time gives 10 at most and steps 25.
-- **Run.** Each Monday starts a new run on floor 1. Floors clear by themselves and every fifth floor is a boss. A run starts with a choice of 1 of 3 boosts, and each boss gives another. The new week resets only the floor and boosts.
+- **Run.** Each Monday starts a new run on floor 1. Floors clear by themselves and every fifth floor is a boss. A run starts with a choice of 1 of 3 relics, and each boss gives another. The new week resets only the floor and relics, and the finished run goes into "Past runs" with its floor, bosses and relics.
+- **Habit relics.** Five kinds of habits have five relics each: water (3 glasses), mobility (any neck or back routine), movement (the walk task, 3 movement breaks, 3,000 steps or a sport), strength (the strength session or a sport) and recovery (sleep, check-in or wind down). `Relic.swift` and `WeeklyRun.swift`
+  - A day gives one choice of 3 at most. With several kinds done, the player picks which one pays. Each kind gives one relic in a run, so different habits pay best.
+  - A choice waits until the run ends. Skipping uses up only that day, so the same kind can offer again later.
+  - On rest days a check-in counts for mobility, movement, strength and recovery.
+- **Run charge.** Each kind of habit adds 1 to a meter of 6, up to 3 a day. A reroll costs 2 and a fourth choice costs 3, for boss relics too. It carries over to the next run. In code it is `runCharge`, and `charge` is the boss strikes.
 - **Monsters.** Five floors share an area: forest, crypt, frozen north, volcano, then again. Each has its own monsters, attacks and boss, and the boss favors one kind of item. Every monster has a weakness to one class, which makes that fight 25% shorter. From floor 10 a boss has a 20% chance to be a dragon, which is tougher and always drops a rare item or better. Slimes, bats, skeletons, wolves and imps sometimes come in packs of 3, and rarely 5. A pack takes as long as one monster, and area skills hit all of it. The monster book counts what was beaten.
 - **Strikes.** Each built-in task saves up boss damage and gives essence. A boss that is too strong waits until enough strikes are saved. Nothing is lost by missing a day, and unused strikes carry over.
 - **Classes.** Warrior, Ranger, Mage, Monk and Engineer, free to change. Two specializations each at level 20, and each one grows into an advanced class at level 50.
@@ -13,7 +18,7 @@
   - **Active skills.** Seven for each class, and slots at levels 2, 5, 10 and 20. The hero casts the first ready one by itself. A tap casts it by hand for 3 extra seconds of fighting, then it rests three times as long as usual. Taps can't beat a boss that needs real tasks.
   - **Skill upgrades.** One point for every 3 levels. Each skill has three steps with one choice in each, such as more hits, an ailment, hitting the whole pack or every third cast landing twice. `Skills.swift`
   - **How a fight is worked out.** `Combat.swift` plays a minute of casts and takes the average, one for packs and one for bosses. Wide skills count more on normal floors, and ailments count more against bosses. `everyClassHasSeveralGoodBuilds` checks that all four ready-made builds are worth playing for every class and specialization.
-- **Critical hits.** 5% chance for 150% damage to start with. Rangers, gloves, wings, some skills, boosts and stars add to it. Fights run on averages, and `Combat.swift` turns them into the numbers on the screen, the same for the picture, the sound and the buzz. A plain hit shows about a tenth of the hero's power, and never less than 1. Reduce Motion keeps the numbers still and turns the shaking and buzzing off.
+- **Critical hits.** 5% chance for 150% damage to start with. Rangers, gloves, wings, some skills, relics and stars add to it. Fights run on averages, and `Combat.swift` turns them into the numbers on the screen, the same for the picture, the sound and the buzz. A plain hit shows about a tenth of the hero's power, and never less than 1. Reduce Motion keeps the numbers still and turns the shaking and buzzing off.
 - **Gear.** Weapon, helmet, chest, gloves, boots, cape and wings in four rarities, each with its own look. Epic and better weapons are bigger, and wings only drop from dragons. Upgraded gear glows from +5, stronger at +10, and pulses at +15. Crafting upgrades the slot, so swapping items loses nothing.
 - **Life skills.** Fourteen, each with its own level. One job at a time, and the run waits meanwhile, which fits a boss that is still too strong. Time away counts up to 12 hours. `LifeSkills.swift`
   - **Gathering:** logging, mining (sometimes a gem), fishing, harvesting, skinning.
@@ -32,7 +37,8 @@
 - Custom tasks give XP only, up to 100 a day together.
 - Sports give up to 60 XP a day together, which also turns into strikes and essence. On a rest day they give the hero nothing.
 - On high-pain or warning-sign days, exercise and steps give the hero nothing. A check-in gives rest rewards instead.
-- An undone task never pays twice.
+- An undone task never pays twice, also for relics and run charge.
+- Relics and run charge are bonus only. A missed day, pain or bad sleep takes nothing away. The hero can't lose health, so no relic heals or shields.
 - Pulls can't be bought, never expire and never give power.
 
 ## Art
