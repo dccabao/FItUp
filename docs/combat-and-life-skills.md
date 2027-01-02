@@ -149,11 +149,12 @@ Refining works in batches and never needs a click for each piece. Monsters give 
 - **Each task gives** XP at once, one charge toward its perk, something visible in the next fight or activity, and now and then a milestone reward: a relic, a look or a talent option.
 - **Saving up:** each perk keeps a small number of charges, so they can wait for a boss.
 
+**Decided by the owner on 2027-01-02:** these perks replace the parked task buffs (Momentum, Training, Quickstep, Focus, Guard, Rested). Habit relics and run charge stay as they are. Perks help the next fights, and relics last the whole run.
+
 **To settle before building**
-1. **Which version wins?** This is close to the parked task buffs (Momentum, Training, Quickstep, Focus, Guard, Rested). Habit relics and run charge, already built, also reward habits with power and a charge. Strikes and essence pay for the same tasks too.
-2. **Hero health first.** Quickstep, Ready Guard, stagger and healing need the new fight rules from conflict 2. Training, Clear Focus and Trail Sense mostly fit today's fights.
-3. **What is one fight?** The hero beats 20 monsters or packs a floor, also while away, so a perk counted in normal fights could be gone before the player looks. Counting bosses, or using a perk only when the player picks it, avoids that.
-4. **Names.** Charge would mean perk charges, run charge and the Engineer's resource. Clear Focus and Ready Guard repeat the names in conflict 10.
+1. **Hero health first.** Quickstep, Ready Guard, stagger and healing need the new fight rules from conflict 2. Training, Clear Focus and Trail Sense mostly fit today's fights.
+2. **What is one fight?** The hero beats 20 monsters or packs a floor, also while away, so a perk counted in normal fights could be gone before the player looks. Counting bosses, or using a perk only when the player picks it, avoids that.
+3. **Names.** Charge would mean perk charges, run charge and the Engineer's resource. Clear Focus and Ready Guard repeat the names in conflict 10.
 
 ## The owner's suggested order
 

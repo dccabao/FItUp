@@ -85,7 +85,7 @@ Every idea the owner has shared that isn't fully built, checked on 2027-01-02 ag
 
 The rules, numbers, suggested order and 11 conflicts to settle first are in [docs/combat-and-life-skills.md](docs/combat-and-life-skills.md). Health tasks stay bonus-only in all of it: a missed task, pain, rest or short sleep never removes combat power. "Partly built" means the rest is not yet decided.
 
-The design also repeats ideas that have a row elsewhere in this list: Sanctuary, Compendium, comfort options, and the parked gear slots, traits and sets, enemy roles and boss phases, status effects, task buffs, keys, goals and weekly challenges. Those keep their status.
+The design also repeats ideas that have a row elsewhere in this list: Sanctuary, Compendium, comfort options, and the parked gear slots, traits and sets, enemy roles and boss phases, status effects, keys, goals and weekly challenges. Those keep their status.
 
 **Combat**
 | Feature | Status | What it is |
@@ -178,21 +178,21 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 
 ### Task perks (the owner's message of 2027-01-02)
 
-Real tasks give strong perks, and the hero still progresses without them. Details and what to settle are under "Task perks" in [docs/combat-and-life-skills.md](docs/combat-and-life-skills.md). All of it overlaps the parked task buffs and the built habit relics, run charge and strikes. Ask the owner which version wins before building.
+Real tasks give strong perks, and the hero still progresses without them. Details and what to settle are under "Task perks" in [docs/combat-and-life-skills.md](docs/combat-and-life-skills.md). **Decided by the owner on 2027-01-02:** these perks replace the parked task buffs, and habit relics and run charge stay next to them. That settles the design, not when to build it.
 
 | Feature | Status | What it is |
 |---|---|---|
-| Quickstep | Not yet decided, overlaps task buffs | Movement break: dodge one attack or a short evasion window. Needs hero health. |
-| Training | Not yet decided, overlaps task buffs | Strength session: more damage or stagger for the next boss or some fights. |
-| Ready Guard | Not yet decided, overlaps task buffs | Mobility session: start fights with a shield or better block. Needs hero health. |
-| Clear Focus | Not yet decided, overlaps task buffs | Water goal: skill damage, resource recovery or cooldowns. |
+| Quickstep | Not yet decided | Movement break: dodge one attack or a short evasion window. Needs hero health. |
+| Training | Not yet decided | Strength session: more damage or stagger for the next boss or some fights. |
+| Ready Guard | Not yet decided | Mobility session: start fights with a shield or better block. Needs hero health. |
+| Clear Focus | Not yet decided | Water goal: skill damage, resource recovery or cooldowns. |
 | Trail Sense | Not yet decided | Walk or steps goal: accuracy, loot or the next gathering trip. |
-| Rested | Not yet decided, overlaps task buffs | Sleep check-in: an optional all-round bonus. Short sleep costs nothing. |
+| Rested | Not yet decided | Sleep check-in: an optional all-round bonus. Short sleep costs nothing. |
 | Recovery | Not yet decided | Pain check-in or rest day: defense, healing or the next return to training. |
 | Combo perks | Not yet decided, overlaps habit combos | Four pairs of tasks with their own perk, shown before the second task. |
 | Claim a perk | Not yet decided | The player picks one when several are ready. |
 | Perks last for fights | Not yet decided | A number of fights or activities, never hours. |
-| Saved perk charges | Not yet decided, overlaps run charge | Each perk keeps a few charges for a boss. |
+| Saved perk charges | Not yet decided | Each perk keeps a few charges for a boss. |
 | Milestone rewards | Not yet decided | Now and then a relic, a look or a talent option. |
 
 ### Parked by the owner
@@ -200,7 +200,7 @@ Real tasks give strong perks, and the hero still progresses without them. Detail
 |---|---|---|
 | Stats on gear | Parked | Strength, agility, intelligence, luck and crit chance on weapons, armor and jewelry. |
 | Five stats | Parked | Power, Guard, Speed, Focus, Fortune. Overlaps with the row above, so pick one. |
-| Task buffs | Parked | Momentum, Training, Quickstep, Focus, Guard, Rested. |
+| Task buffs | Replaced by task perks | The older list: Momentum, Training, Quickstep, Focus, Guard, Rested. |
 | Weekly consistency reward | Parked | Choose coins, materials or a cosmetic token. |
 | Task swaps and flexible weekly goals | Parked | Trade a task for another one, and set goals by the week. |
 | Gear slots, traits and sets | Parked | Weapon, armor and two accessories, one trait each, bonuses at 2 and 4 pieces: Trailblazer, Ironbark, Scholar, Duelist, Wayfarer. |
@@ -228,7 +228,6 @@ Real tasks give strong perks, and the hero still progresses without them. Detail
 2. Keep merges case by case? That is how it works now: nothing merges until the owner says so.
 3. If expeditions go ahead: which theme (dark fantasy, post-apocalyptic, sci-fi, cozy/anime), and which core habits?
 4. Combat, items and life skills: which part comes first, and do the parked parts that came back in it stay parked? The 11 conflicts are at the top of `docs/combat-and-life-skills.md`.
-5. Task perks: do they replace the parked task buffs, and do habit relics and run charge stay next to them?
 
 ## For the next build
 - Nothing yet. Add notes from playing here.

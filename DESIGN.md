@@ -27,7 +27,7 @@ Do a real task, the hero gets stronger, a boss falls, loot shows on the hero, an
 The full list with a status for each idea is under "Planned features" in `HANDOFF.md`.
 
 - **Stats on gear:** strength, agility, intelligence, luck and crit chance on weapons, armor and jewelry.
-- **Game systems:** task buffs, five stats, gear sets, enemy roles, status effects, story Acts 1-5.
+- **Game systems:** five stats, gear sets, enemy roles, status effects, story Acts 1-5.
 - **A game-like interface** with backgrounds.
 
 The first two overlap and differ from what is built (classes, slots, stat names). Settle that with the owner first. Full texts are in the project chat, and project memory says where.
