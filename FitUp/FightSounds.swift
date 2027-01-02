@@ -85,14 +85,15 @@ struct FightSounds: ViewModifier {
         }
 
         // Nobody hits anything on the way to the next enemy.
-        guard hero.isStuck(level: level) || BattleScene.fight(hero) >= BattleScene.walkPart
+        guard hero.isStuck(level: level) || BattleScene.fight(hero) >= BattleScene.walkPart(hero)
             || store.isTapped(hero, time: date.timeIntervalSinceReferenceDate) else { return enemy }
         let blow = store.blow(hero, second: second, level: level)
         switch moment {
         case .foe:
             if blow.monsterAttacks, blow.taken != nil { sounds.playFight("foe-\(hero.enemy.attack)", volume: 0.4) }
         case .attack:
-            if blow.skill == nil { sounds.playFight("hit-\(hero.heroClass.rawValue)-\(take(second))", volume: 0.6) }
+            // No damage while the hero is down.
+            if blow.skill == nil, !blow.damage.isEmpty { sounds.playFight("hit-\(hero.heroClass.rawValue)-\(take(second))", volume: 0.6) }
         case .skill:
             if let skill = blow.skill { sounds.playFight("skill-\(skill.effect)", volume: 0.7) }
         case .critical:

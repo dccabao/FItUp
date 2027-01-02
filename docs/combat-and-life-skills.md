@@ -26,6 +26,22 @@
 10. **One name for each thing.** Focus is a stat and the Ranger's resource. Guard is a resource, a skill and an enemy role, next to the Guarded effect. Charge is the Engineer's resource, and the app already has run charge.
 11. **Parked parts came back.** Gear slots, traits and sets, enemy roles, boss phases, status effects, keys, and goals are parked, and this design has them again. They stay parked until the owner says otherwise.
 
+### How the combat foundation handled them
+
+Claude's choices for the first bundle (2027-01-02), for the owner to change. What was built is in `docs/hero.md`.
+
+1. **Stats:** this design's five. The other two sets stay parked.
+2. **Losing:** the hero has health now. A lost fight costs nothing and starts again by itself.
+3. **No wall:** a hero without any defense stands exactly as long as before. Defense only adds time, and no habit gives or takes it.
+4. **Real tasks:** the gate stays, a little softer, because defense is a second way through.
+5. **Time away:** stays 12 hours.
+6. **Crit cap:** stays 75%, so no build gets weaker.
+7. **Averages:** damage on the boss stays an average. Hits on the hero are played one by one without luck. Dodges, blocks and crits come at a steady pace.
+8. **Slots and rarities:** unchanged.
+9. **Status effects:** unchanged, each class keeps its ailment.
+10. **Names:** Focus is the stat, and the star called Focus is now Resolve. Dodge is the only word for a hit that misses. The class resources still need other names than Focus, Guard and Charge.
+11. **Parked parts:** stay parked. Armor uses the power that gear already has, so there are no new stats on gear.
+
 ## Combat
 
 **1. Fight cycle.** Ready skill, basic attack, enemy actions with their tells, then damage, healing, shields and effects, then cooldowns and resources, then a short log and the picture. Fights resolve by themselves. Choices come before the fight: skills, gear, consumables and an optional posture. No tapping every few seconds. The summary shows damage dealt and taken, healing, blocks, dodges, crits and the main reason the fight ended. The full log opens on request.

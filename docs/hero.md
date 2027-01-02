@@ -16,7 +16,7 @@
   - On rest days a check-in counts for mobility, movement, strength and recovery.
 - **Run charge.** Each kind of habit adds 1 to a meter of 6, up to 3 a day. A reroll costs 2 and a fourth choice costs 3, for boss relics too. It carries over to the next run. In code it is `runCharge`, and `charge` is the boss strikes.
 - **Monsters.** Five floors share an area: forest, crypt, frozen north, volcano, then again. Each has its own monsters, attacks and boss, and the boss favors one kind of item. Every monster has a weakness to one class, which makes that fight 25% shorter. From floor 10 a boss has a 20% chance to be a dragon, which is tougher and always drops a rare item or better. Slimes, bats, skeletons, wolves and imps sometimes come in packs of 3, and rarely 5. A pack takes as long as one monster, and area skills hit all of it. The monster book counts what was beaten.
-- **Strikes.** Each built-in task saves up boss damage and gives essence. A boss that is too strong waits until enough strikes are saved. Nothing is lost by missing a day, and unused strikes carry over.
+- **Strikes.** Each built-in task saves up boss damage and gives essence. A boss that is too strong wins every try until enough strikes are saved or the hero gets stronger. Nothing is lost by missing a day, and unused strikes carry over.
 - **Classes.** Warrior, Ranger, Mage, Monk and Engineer, free to change. Two specializations each at level 20, and each one grows into an advanced class at level 50.
 - **Loot.** Bosses drop chests, which wait unopened for as long as the player likes, also after time away. The bag holds 60 items. A full bag only stops the opening and never destroys anything. Locked and worn items can't be salvaged, and salvaging a rare or better item asks first. `HeroArt.icon` draws an item from the same sprites the hero wears, and `GoodsArt` has the materials, meals, potions and gems. `InventoryView.swift`
 - **Builds.** Each class keeps up to 3 builds. A build holds a specialization, passive points, active skills and their upgrades. Every change is free. Four ready-made builds fill all of it for the current level.
@@ -24,6 +24,13 @@
   - **Active skills.** Seven for each class, and slots at levels 2, 5, 10 and 20. The hero casts the first ready one by itself. A tap casts it by hand for 3 extra seconds of fighting, then it rests three times as long as usual. Taps can't beat a boss that needs real tasks.
   - **Skill upgrades.** One point for every 3 levels. Each skill has three steps with one choice in each, such as more hits, an ailment, hitting the whole pack or every third cast landing twice. `Skills.swift`
   - **How a fight is worked out.** `Combat.swift` plays a minute of casts and takes the average, one for packs and one for bosses. Wide skills count more on normal floors, and ailments count more against bosses. `everyClassHasSeveralGoodBuilds` checks that all four ready-made builds are worth playing for every class and specialization.
+- **Boss fights and health.** A boss hits every 3 seconds for a tenth of the usual health at the hero's level, so a hero without any defense stands 30 seconds, the limit from before health. Defense only adds time, so nobody is weaker than before. After 30 seconds each hit is 20% stronger than the last, so no defense holds forever. `Fight.swift`
+  - **Win or lose.** The hero wins when the boss falls before the health runs out, saved strikes included. A lost fight takes nothing, shows one hint, and starts again by itself. On normal floors the hero recovers faster than it is hurt and can't fall.
+  - **Order of a hit.** Dodge, block (60% less), armor or resistance, shield, health. Magic, fire and breath meet resistance, and all other hits meet armor. Both stop at 60%.
+  - **No luck.** A 25% block stops every fourth hit, so the result is the same on the screen and after hours away. Damage on the boss still comes from the average below.
+  - **One stat sheet.** Power (damage), Focus (skill damage), Vitality (health), Precision (crits) and Agility (dodge and skill speed). They show the numbers in `Bonuses`, with no second set behind them.
+  - **Where defense comes from.** Armor is the power of the helmet, chest, gloves and boots, and resistance that of the cape and wings. Each class has one defense: Warrior blocks 25%, Ranger dodges more, Mage starts with a shield of 20% health, Monk heals 2% every 3 seconds, Engineer has more armor. Bulwark and Ironpalm have more health, also as advanced classes. Aura skills heal 4%.
+  - **Summary.** The Hero screen shows the last boss that fell, or the fight that is being lost: damage, strikes, crits, healing, blocks, dodges, why it ended, and where the boss's hits went. Only the last win is saved.
 - **Critical hits.** 5% chance for 150% damage to start with. Rangers, gloves, wings, some skills, relics and stars add to it. Fights run on averages, and `Combat.swift` turns them into the numbers on the screen, the same for the picture, the sound and the buzz. A plain hit shows about a tenth of the hero's power, and never less than 1. Reduce Motion keeps the numbers still and turns the shaking and buzzing off.
 - **Gear.** Weapon, helmet, chest, gloves, boots, cape and wings in four rarities, each with its own look. Epic and better weapons are bigger, and wings only drop from dragons. Upgraded gear glows from +5, stronger at +10, and pulses at +15. Crafting upgrades the slot, so swapping items loses nothing.
 - **Life skills.** Fourteen, each with its own level. One job at a time, and the run waits meanwhile, which fits a boss that is still too strong. Time away counts up to 12 hours. `LifeSkills.swift`
@@ -44,7 +51,7 @@
 - Sports give up to 60 XP a day together, which also turns into strikes and essence. On a rest day they give the hero nothing.
 - On high-pain or warning-sign days, exercise and steps give the hero nothing. A check-in gives rest rewards instead.
 - An undone task never pays twice, also for relics and run charge.
-- Relics and run charge are bonus only. A missed day, pain or bad sleep takes nothing away. The hero can't lose health, so no relic heals or shields.
+- Relics and run charge are bonus only. A missed day, pain or bad sleep takes nothing away. No relic heals or shields yet.
 - Pulls can't be bought, never expire and never give power.
 
 ## Art

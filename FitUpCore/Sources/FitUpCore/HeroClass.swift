@@ -24,30 +24,47 @@ public struct Bonuses: Equatable, Sendable {
     public var ailment = 0
     /// Above zero, only the first skill is cast, twice as often.
     public var solo = 0
+    /// More health.
+    public var vitality = 0
+    /// Chance to block a hit.
+    public var block = 0
+    /// Chance to dodge a hit, with diminishing returns.
+    public var dodge = 0
+    /// Less damage from physical hits, with diminishing returns.
+    public var armor = 0
+    /// Part of the hero's health that starts a boss fight as a shield.
+    public var shield = 0
+    /// Part of the hero's health that comes back every 3 seconds of a boss fight.
+    public var recovery = 0
 
     public init(
         power: Int = 0, boss: Int = 0, speed: Int = 0, charge: Int = 0, gather: Int = 0, luck: Int = 0, crit: Int = 0, critDamage: Int = 0,
-        basic: Int = 0, skill: Int = 0, haste: Int = 0, area: Int = 0, ailment: Int = 0, solo: Int = 0
+        basic: Int = 0, skill: Int = 0, haste: Int = 0, area: Int = 0, ailment: Int = 0, solo: Int = 0,
+        vitality: Int = 0, block: Int = 0, dodge: Int = 0, armor: Int = 0, shield: Int = 0, recovery: Int = 0
     ) {
         (self.power, self.boss, self.speed) = (power, boss, speed)
         (self.charge, self.gather, self.luck) = (charge, gather, luck)
         (self.crit, self.critDamage) = (crit, critDamage)
         (self.basic, self.skill, self.haste) = (basic, skill, haste)
         (self.area, self.ailment, self.solo) = (area, ailment, solo)
+        (self.vitality, self.block, self.dodge) = (vitality, block, dodge)
+        (self.armor, self.shield, self.recovery) = (armor, shield, recovery)
     }
 
     static func + (a: Bonuses, b: Bonuses) -> Bonuses {
         Bonuses(power: a.power + b.power, boss: a.boss + b.boss, speed: a.speed + b.speed, charge: a.charge + b.charge,
                 gather: a.gather + b.gather, luck: a.luck + b.luck, crit: a.crit + b.crit, critDamage: a.critDamage + b.critDamage,
                 basic: a.basic + b.basic, skill: a.skill + b.skill, haste: a.haste + b.haste, area: a.area + b.area,
-                ailment: a.ailment + b.ailment, solo: a.solo + b.solo)
+                ailment: a.ailment + b.ailment, solo: a.solo + b.solo,
+                vitality: a.vitality + b.vitality, block: a.block + b.block, dodge: a.dodge + b.dodge, armor: a.armor + b.armor, shield: a.shield + b.shield, recovery: a.recovery + b.recovery)
     }
 
     static func * (a: Bonuses, n: Int) -> Bonuses {
         Bonuses(power: a.power * n, boss: a.boss * n, speed: a.speed * n, charge: a.charge * n,
                 gather: a.gather * n, luck: a.luck * n, crit: a.crit * n, critDamage: a.critDamage * n,
                 basic: a.basic * n, skill: a.skill * n, haste: a.haste * n, area: a.area * n,
-                ailment: a.ailment * n, solo: a.solo * n)
+                ailment: a.ailment * n, solo: a.solo * n,
+                vitality: a.vitality * n, block: a.block * n, dodge: a.dodge * n, armor: a.armor * n, shield: a.shield * n, recovery: a.recovery * n)
     }
 
     /// For example "+15% power, -20% boss damage".
@@ -56,6 +73,8 @@ public struct Bonuses: Equatable, Sendable {
             (power, "power"), (boss, "boss damage"), (speed, "floor speed"), (charge, "task strikes"), (gather, "gathering"),
             (luck, "loot luck"), (crit, "crit chance"), (critDamage, "crit damage"), (basic, "normal hits"), (skill, "skill damage"),
             (haste, "skill speed"), (area, "pack damage"), (ailment, "ailment damage"),
+            (vitality, "health"), (block, "block chance"), (dodge, "dodge"), (armor, "armor"), (shield, "health as a shield"),
+            (recovery, "health every 3 seconds"),
         ]
         var words = parts.filter { $0.0 != 0 }.map { "\($0.0 > 0 ? "+" : "")\($0.0)% \($0.1)" }
         if solo > 0 { words.append("only your first skill is cast, twice as often") }
@@ -82,11 +101,11 @@ public enum HeroClass: String, CaseIterable, Codable, Identifiable, Sendable {
 
     public var detail: String {
         switch self {
-        case .warrior: "Hits bosses harder."
-        case .ranger: "Fast, lands critical hits often, and finds double loot on the trail."
-        case .mage: "Every real task lands a bigger strike."
-        case .monk: "Water, sleep and check-ins strike much harder."
-        case .engineer: "Gathers wood and ore faster."
+        case .warrior: "Hits bosses harder, and blocks every fourth hit."
+        case .ranger: "Fast, lands critical hits often, dodges more, and finds double loot on the trail."
+        case .mage: "Every real task lands a bigger strike. Starts boss fights with a shield."
+        case .monk: "Water, sleep and check-ins strike much harder. Heals during boss fights."
+        case .engineer: "Gathers wood and ore faster, and has heavier armor."
         }
     }
 
@@ -102,18 +121,18 @@ public enum HeroClass: String, CaseIterable, Codable, Identifiable, Sendable {
 
     public var bonuses: Bonuses {
         switch self {
-        case .warrior: Bonuses(boss: 20)
-        case .ranger: Bonuses(speed: 30, crit: 10)
-        case .mage: Bonuses(charge: 25)
-        case .monk: Bonuses(power: 5)
-        case .engineer: Bonuses(gather: 40)
+        case .warrior: Bonuses(boss: 20, block: 25)
+        case .ranger: Bonuses(speed: 30, crit: 10, dodge: 15)
+        case .mage: Bonuses(charge: 25, shield: 20)
+        case .monk: Bonuses(power: 5, recovery: 2)
+        case .engineer: Bonuses(gather: 40, armor: 25)
         }
     }
 
     public var specializations: [Specialization] {
         switch self {
         case .warrior: [
-            Specialization(name: "Bulwark", advancedName: "Living Fortress", bonuses: Bonuses(power: 20)),
+            Specialization(name: "Bulwark", advancedName: "Living Fortress", bonuses: Bonuses(power: 20, vitality: 20)),
             Specialization(name: "Reaver", advancedName: "Warbringer", bonuses: Bonuses(boss: 20, crit: 10, critDamage: 20)),
         ]
         case .ranger: [
@@ -126,7 +145,7 @@ public enum HeroClass: String, CaseIterable, Codable, Identifiable, Sendable {
         ]
         case .monk: [
             Specialization(name: "Stillwater", advancedName: "Tidesage", bonuses: Bonuses(charge: 35)),
-            Specialization(name: "Ironpalm", advancedName: "Mountainheart", bonuses: Bonuses(power: 20)),
+            Specialization(name: "Ironpalm", advancedName: "Mountainheart", bonuses: Bonuses(power: 20, vitality: 15)),
         ]
         case .engineer: [
             Specialization(name: "Tinkerer", advancedName: "Master Artificer", bonuses: Bonuses(gather: 40, luck: 20)),

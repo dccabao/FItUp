@@ -5,7 +5,8 @@ public enum StarPerk: String, CaseIterable, Identifiable, Sendable {
     case might, slayer, precision, focus, harvest, fortune
 
     public var id: Self { self }
-    public var title: String { rawValue.capitalized }
+    /// Focus is already the name of a hero stat, so this star has another title. Saves keep the raw value.
+    public var title: String { self == .focus ? "Resolve" : rawValue.capitalized }
 
     public var symbol: String {
         switch self {
@@ -52,15 +53,18 @@ extension Adventure {
     mutating func climb(_ seconds: Double, level: Int) -> [AdventureEvent] {
         var events: [AdventureEvent] = []
         var left = seconds
-        while left > 0, !isStuck(level: level) {
-            let needed = min(bossTime(level: level), Self.bossSeconds)
+        while left > 0 {
+            let (fight, time) = (bossFight(level: level), bossTime(level: level))
+            guard time - fight.survival <= charge else { break }
+            let needed = min(time, fight.survival)
             let toGo = needed * (1 - towerProgress)
             guard left >= toGo else {
                 towerProgress += left / needed
                 break
             }
             left -= toGo
-            charge = max(0, charge - max(0, bossTime(level: level) - Self.bossSeconds))
+            lastFight = summary(of: fight, time: time, level: level)
+            charge = max(0, charge - max(0, time - needed))
             beaten[enemy.rawValue, default: 0] += 1
             if towerFloor.isMultiple(of: Self.towerChestEvery) {
                 let rarity = towerFloor.isMultiple(of: Self.towerMythicEvery) ? Rarity.mythic : .epic

@@ -14,6 +14,7 @@ Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer
 **On the iPhone:** `bd99537`, with PR 17.
 
 ## Being tested
+- **Combat foundation** (bundle 1, its own pull request, not merged): hero health, lost boss fights that cost nothing, one stat sheet, the order of a hit, and a fight summary. Rules are in `docs/hero.md`, and the choices on the 11 conflicts in `docs/combat-and-life-skills.md`.
 - **Delete all progress** (PR 19, merged, not on the iPhone yet): last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too.
 - **Habit relics, run charge and run history** (PR 18, merged, not on the iPhone yet): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
 - **14-day expedition** (PR 21, merged): one modifier, a final boss on day 14, leave any time. Rules are in `docs/hero.md`.
@@ -91,15 +92,15 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 **Combat**
 | Feature | Status | What it is |
 |---|---|---|
-| Fight cycle | Not yet decided | A fixed order for skill, attack, enemy, damage and cooldowns. Fights run on averages today. |
-| Fight summary and log | Not yet decided | Damage, healing, blocks, dodges, crits and why the fight ended. The full log opens on request. |
+| Fight cycle | Partly built, being tested | Boss hits are played one by one. Left: enemy tells, resources and effects in one cycle. |
+| Fight summary and log | Summary being tested, log not yet decided | Damage, healing, blocks, dodges, crits and why the fight ended. Left: the full log on request. |
 | Combat posture | Not yet decided | An optional stance, picked before the fight. |
-| Power, Focus, Vitality, Precision, Agility | Not yet decided, overlaps parked stats | The five main stats of this design. |
-| Derived combat values | Not yet decided, overlaps parked stats | Accuracy, evasion, block, armor, resistance, attack speed, tenacity. Crit chance, crit damage and haste are built. |
-| Evasion | Not yet decided, conflict | Passive chance that a hit misses, with diminishing returns. Never needed to go on, and no habit takes it away. |
+| Power, Focus, Vitality, Precision, Agility | Being tested | The five main stats of this design, as one sheet. |
+| Derived combat values | Partly built, being tested | Dodge, block, armor, resistance, shield and recovery. Left: accuracy for the hero, attack speed, tenacity. |
+| Evasion | Being tested | Passive chance that a hit misses, with diminishing returns. The app calls it dodge. Never needed to go on. |
 | Dodge | Not yet decided, conflict | A skill or limited resource against an announced attack. Same rule as evasion. |
-| Block and Guard skill | Not yet decided, conflict | A shield or skill softens a hit. Same rule as evasion. |
-| Health, armor, resistance, shields and healing | Not yet decided, conflict | The hero can't lose health today, so this needs new fight rules. |
+| Block and Guard skill | Partly built, being tested | The Warrior blocks every fourth hit. Left: shields as items and a Guard skill. |
+| Health, armor, resistance, shields and healing | Being tested | In boss fights. Normal floors can't be lost. |
 | Crit rules | Partly built, conflict | Left: cap of 60% (75% today), diminishing returns, enemies that resist crits, builds that react to crits. |
 | Stagger and interrupts | Not yet decided | Strong hits briefly stop an enemy. Bosses resist it. |
 | Class resources | Not yet decided | Guard, Focus, Mana, Flow and Charge, one for each class. |
@@ -108,7 +109,7 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 | Elite enemies | Not yet decided | One special rule and better loot. |
 | Swarms | Built | Packs of 3 or 5, and area skills hit all of them. |
 | Enemy counters | Partly built | Each monster shows the class it is weak to. Left: counters by build, and visible resistances. |
-| Defeat with a hint | Not yet decided, conflict | A lost fight costs nothing and suggests a change. A boss that is too strong just waits today. |
+| Defeat with a hint | Being tested | A lost fight costs nothing and suggests one change. |
 | Challenge fights and rematches | Not yet decided | Optional, with tougher rules. |
 
 **Items and loot**
