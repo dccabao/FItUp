@@ -115,7 +115,7 @@ Refining works in batches and never needs a click for each piece. Monsters give 
 
 **21. Gathering depth.** Safe and advanced places, a choice of speed, yield or rare chance, tools that change success, speed or yield, rich, depleted or hazardous spots, finds that unlock recipes, journal entries or areas, a few known materials for each region, and work that goes on up to the offline limit. Luck evens out, the expected yield shows, and bad luck never blocks core progress.
 
-**22. Crafting depth.** Recipes unlock by level, discovery, rewards or quests. Stations: forge, workbench, kitchen, alchemy. Quality: standard or exceptional, where exceptional is a small bonus or a look. Mastery gives efficiency, a look or a choice of trait. Also salvage into fitting materials, batches, favorite recipes, and a preview of inputs, outputs, odds and quality. No useless recipes.
+**22. Crafting depth.** Recipes unlock by level, discovery, rewards or quests. Stations: forge, workbench, kitchen, alchemy. Quality: standard or exceptional, where exceptional is a small bonus or a look. Mastery gives efficiency or a look. Also salvage into fitting materials, batches, favorite recipes, and a preview of inputs, outputs, odds and quality. No useless recipes.
 
 **23. Chains.** Gather, refine, craft, use it in a fight or the Sanctuary, win a special part, make something stronger. A recipe tree shows this. Core gear takes few steps, and prestige recipes can take more.
 
@@ -173,7 +173,7 @@ Refining works in batches and never needs a click for each piece. Monsters give 
 ## The owner's suggested order
 
 1. **Combat foundation:** stat sheet, order of damage, hit, evasion, block, armor, shields, crits, logs and summaries. Test with typical builds against ordinary enemies and a boss.
-2. **Items:** item data, slots, comparisons, traits, salvage, upgrade materials, and a few items that prove different builds work. One or two sets only after single effects are clear.
+2. **Items:** item data, slots, comparisons, salvage, upgrade materials, and a few items that prove different builds work.
 3. **Life skill audit and idle rules:** the 14 skills, recipes, data and screens. The same XP, durations, requirements, outputs, offline limit and full-bag behavior for all. One full chain from gathering to crafting before more recipes.
 4. **Crafting and economy:** previews, batches, salvage, clear uses, crafted things that matter in fights, balanced rewards for each hour, mastery.
 5. **World:** region materials, unlocks, stations, Sanctuary, Compendium, more enemy roles and bosses, optional goals and challenges.
