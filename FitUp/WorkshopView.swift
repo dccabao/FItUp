@@ -140,6 +140,17 @@ struct BrewLine: View {
     }
 }
 
+/// Text with a button next to it, or below it at very large text sizes.
+private struct ButtonRow<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        layout { content }
+    }
+}
+
 struct WorkshopView: View {
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -197,7 +208,7 @@ struct WorkshopView: View {
             ForEach(LifeSkill.allCases.filter { $0.kind != .crafting }) { job in
                 let skill = hero.skill(job)
                 let active = hero.activity.skill == job
-                HStack(spacing: 12) {
+                ButtonRow {
                     VStack(alignment: .leading, spacing: 4) {
                         Label("\(job.title) \(skill.level)", systemImage: job.symbol).font(.subheadline.bold())
                         Text(job.source.map { "2 \($0.title.lowercased()) for each of the \(job.products)" } ?? "Gives \(job.products)\(job == .mining ? ", and sometimes gems" : "")")
@@ -264,7 +275,7 @@ private struct CraftCard: View {
         case .gem(let kind, _): (kind.title, SetGem.preview(kind, tier: hero.gemTier))
         }
         let cost = recipe.materials.map { $0.material == .gem && $0.amount == 1 ? "1 gem" : "\($0.amount) \($0.material.title.lowercased())" } + (recipe.essence > 0 ? ["\(recipe.essence) essence"] : [])
-        return HStack(spacing: 12) {
+        return ButtonRow {
             if let icon = icon(recipe) { GoodsIcon(image: icon) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.bold())

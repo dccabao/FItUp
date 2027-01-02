@@ -41,19 +41,27 @@ struct InventoryCard: View {
                 Divider()
             }
             Button(action: openInventory) {
-                HStack {
-                    Label("Inventory", systemImage: "backpack.fill").font(.headline)
-                    Spacer(minLength: 0)
-                    Text("\(hero.bag.count) of \(Adventure.bagLimit)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        title
+                        Spacer()
+                        room
+                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                    }
+                    VStack(alignment: .leading) { title; room }
                 }
-                .frame(minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
         }
         .cardStyle()
         .overlay { if hero.chestCount > 0 { RoundedRectangle(cornerRadius: 20).strokeBorder(Color.ember, lineWidth: 2) } }
+    }
+
+    private var title: some View { Label("Inventory", systemImage: "backpack.fill").font(.headline) }
+    private var room: some View {
+        Text("\(hero.bag.count) of \(Adventure.bagLimit)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
     }
 }
 
@@ -193,6 +201,8 @@ struct InventoryView: View {
                     }
                 Label("\(item.power)", systemImage: change > 0 ? "arrow.up" : "bolt.fill").font(.caption.bold().monospacedDigit())
                     .foregroundStyle(change > 0 ? Color.accentColor : .secondary)
+                    // The number has to fit under its picture.
+                    .dynamicTypeSize(...(.xxLarge))
             }
             .opacity(marked != nil && locked ? 0.4 : 1)
             .contentShape(.rect)
