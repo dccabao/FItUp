@@ -135,7 +135,7 @@ extension Adventure {
         }
         var blow = Blow()
         // A plain hit shows about a tenth of the hero's power, so the numbers stay small.
-        let base = Double(power(level: level, bonuses: all)) / 10 * (boss == nil ? 1 : max(0, 1 + Double(all.boss) / 100))
+        let base = Double(power(level: level, bonuses: all)) / 10 * (boss.map { max(0, 1 + Double(all.boss) / 100) * $0.now.reach } ?? 1)
         blow.skill = beat.skill
         blow.hitsPack = beat.hitsPack
 

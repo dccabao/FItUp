@@ -31,6 +31,28 @@
   - **One stat sheet.** Power (damage), Focus (skill damage), Vitality (health), Precision (crits) and Agility (dodge and skill speed). They show the numbers in `Bonuses`, with no second set behind them.
   - **Where defense comes from.** Armor is the power of the head, body, arms, pants and feet, and resistance that of the accessory and the wings or cape. Each class has one defense: Warrior blocks 25%, Ranger dodges more, Mage starts with a shield of 20% health, Monk heals 2% every 3 seconds, Engineer has more armor. Bulwark and Ironpalm have more health, also as advanced classes. Aura skills heal 4%.
   - **Summary.** The Hero screen shows the last boss that fell, or the fight that is being lost: damage, strikes, crits, healing, blocks, dodges, why it ended, and where the boss's hits went. Only the last win is saved.
+- **Task perks.** Seven perks, one for each kind of task. `Perks.swift`
+  - A task saves its perk once a day, up to 3 of each, and they never run out. The app says "saved", because run charge and strikes already use the word charge.
+  - The player starts a perk. It lasts for 3 beaten bosses, in the run, the tower or the story. Time and lost fights use up nothing.
+
+  | Perk | From | What it does |
+  |---|---|---|
+  | Quickstep | A movement break | Dodges 2 boss hits for sure |
+  | Training | The strength session or a sport | +25% boss damage |
+  | Ready Guard | Any neck or back routine | A shield of 30% health |
+  | Clear Focus | 3 glasses of water | +10% power, +25% skill damage |
+  | Trail Sense | The walk task or 3,000 steps | +40% loot luck, and 20 extra pieces while gathering |
+  | Rested | 8 hours of sleep, claimed by the player | +10% power, health and loot luck |
+  | Recovery | A body check-in, whatever the answer | +10% health, and 2% back every 3 seconds |
+
+  - **Combos** need two tasks on the same day. Today shows a combo when one task is missing, and the player picks one a day. Yesterday's choice still waits. Iron Start (Training and Ready Guard) lasts one boss: a shield of 40%, and the boss misses its first 3 hits. Easy Stride (Trail Sense and Clear Focus): 1 sure dodge and 40 extra pieces. Fresh Legs (Quickstep and Rested): +5% power, skills 30% faster. Soft Landing (Recovery and Ready Guard): +10% health, and 4% back every 3 seconds.
+  - On a rest day a check-in also gives Ready Guard, Trail Sense and Training, and exercise is never suggested.
+  - `noPerkEverMakesAFightWorse` checks every perk. The final boss of an expedition and the Milemarker are measured without perks, so a perk can't make them tougher.
+- **Story, Act 1: The First Steps.** Chapters on top of the forest, and runs don't change. Beating 20 Couch Slimes, 10 Spore Caps and a Slouch Golem opens the boss. Everything beaten before counts. `Story.swift`
+  - **The Milemarker** is the Slouch Golem with a road sign in its back, so there are still 17 monsters. A try lasts about half a minute, then the hero goes back to the run, win or lose. Losing costs nothing.
+  - Each phase is a third of its health. Planted: a hit twice as hard every 6 seconds, announced 3 seconds before. Crossroads: a red post makes hits 30% stronger and a blue one halves the hero's damage, until the hero knocks them down, faster with pack skills. Open Road: a weaker hit every 2 seconds, and 25% more damage taken.
+  - Its health is 36 seconds of the hero's own damage at the first try, without relics, meals or perks, and stays that way. `theMilemarkerFallsWithoutRealTasks` checks that every class can win without any task.
+  - The reward is one of a rare weapon, a rare chest piece, or a tool handle with +10% gathering for good.
 - **Critical hits.** 5% chance for 150% damage to start with. Rangers, gloves, wings, some skills, relics and stars add to it. Fights run on averages, and `Combat.swift` turns them into the numbers on the screen, the same for the picture, the sound and the buzz. A plain hit shows about a tenth of the hero's power, and never less than 1. Reduce Motion keeps the numbers still and turns the shaking and buzzing off.
 - **Gear.** A weapon and seven pieces of armor: head, body, arms, pants, feet, accessory, and wings or cape. Upgraded gear glows from +5, stronger at +10, and pulses at +15. Crafting upgrades the slot, so swapping items loses nothing. `Item.swift`
   - **Rarities.** Common, Uncommon, Rare, Legendary, Ancient and Immortal, with odds of 48/28/15/7/2 before luck. Immortal comes only from the tower. Weapons are bigger from Legendary on.

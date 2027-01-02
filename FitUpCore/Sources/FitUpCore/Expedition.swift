@@ -81,7 +81,7 @@ extension Adventure {
 
     /// The final boss has arrived and waits on the road.
     public var finalBossIsHere: Bool { expedition?.finalHealth != nil }
-    public var inFinalFight: Bool { !inTower && finalBossIsHere }
+    public var inFinalFight: Bool { !inTower && !inStory && finalBossIsHere }
 
     /// Day 1 to 14. The last day lasts until the final boss falls or the player leaves.
     public func expeditionDay(today: DayKey, calendar: Calendar) -> Int {
@@ -117,13 +117,17 @@ extension Adventure {
         expedition?.finalHealth = 1
         // The fight is already against the dragon, so its magic counts.
         // Every dragon has 1.25 toughness. Dividing by it keeps the strikes exact, and a class it is weak to needs fewer.
-        let health = bossDamage(level: level) * (bossFight(level: level).survival + Self.finalStrikes) / 1.25
+        // Perks don't count, or using one would make the boss tougher for good.
+        var hero = withoutPerks
+        hero.activity = .fighting
+        let health = hero.bossDamage(level: level) * (hero.bossFight(level: level).survival + Self.finalStrikes) / 1.25
         expedition?.finalHealth = health
     }
 
     /// Chests and pulls for the final boss. The next sync ends the expedition.
     mutating func beatFinalBoss(level: Int, secondsLeft: Double) -> AdventureEvent {
         let loot = dropBossLoot(level: level, floor: max(floor, Self.bossEvery), atLeast: .legendary)
+        bossFell()
         wardrobe.pulls += Self.expeditionPulls
         progress = 1
         expedition?.isCleared = true
