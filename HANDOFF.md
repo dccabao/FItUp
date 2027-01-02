@@ -11,11 +11,10 @@ Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer
 - **Wardrobe:** pulls for outfit colors, hair, pets and titles.
 - **Sounds:** tasks, reminders, fights and loot.
 
-**On the iPhone:** `092a493`, with PR 10 and PR 14.
+**On the iPhone:** `bd99537`, with PR 17.
 
 ## Being tested
-- **Habit relics, run charge and run history** (open pull request, not merged): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
-- **Fight numbers at one tenth:** waiting for the owner's merge. It isn't on the iPhone yet.
+- **Habit relics, run charge and run history** (PR 18, not merged): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
 
 ## Next
 1. The owner plays and picks the next task, from the planned features below or from play notes.
