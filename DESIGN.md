@@ -1,0 +1,34 @@
+# Design: what F.IT UP should be
+
+Say it "eff it up". Real healthy habits power a pixel hero. Hero rules and numbers live in `docs/hero.md`, so don't repeat them here.
+
+## Order of importance
+1. Small, easy daily tasks, with water first. The habit comes before the game.
+2. Progress you can see: XP, ranks, streaks and four stages (Fix the base, Build strength, Recharge, Cut and condition).
+3. The game: an idle roguelite where real tasks beat the bosses the hero can't.
+
+## The loop
+Do a real task, the hero gets stronger, a boss falls, loot shows on the hero, and the next goal is clear.
+
+## Daily tasks
+- A day clears with 3 glasses of water, chin tucks and 1 movement break. Everything else is bonus.
+- Custom tasks and sports earn XP with daily limits. They don't clear a day.
+
+## Feel
+- A roguelite in pixel art: animated fights, gear that shows on the body, satisfying critical hits.
+- Builds like Last Epoch and life skills like New World in structure only. Names, art and sounds are original.
+
+## Never
+- Punish rest, missed days, pain or low energy.
+- Sell power or pulls. Pulls give looks only.
+- Leave a reward without a daily limit, or make stopping cost progress.
+
+## Parked: don't build until the owner asks
+- **Stats on gear:** strength, agility, intelligence, luck and crit chance on weapons, armor and jewelry.
+- **Game systems:** task buffs, five stats, gear sets, enemy roles, status effects, story Acts 1-5.
+- **Expeditions:** 14 or 30-day runs with relics, habit combos, a rest-day economy, a permanent talent tree, a home base, squad raids, GPS territory. Its fatigue penalties clash with "Never" above, so ask first.
+- **A game-like interface** with backgrounds.
+- **Smaller ideas:** Apple Health checks, a camera rep counter, music, a "hide helmet" switch, a sure crit after a real task.
+- **Multiplayer** (needs a server) and **TestFlight** (paid Apple account).
+
+The first two overlap and differ from what is built (classes, slots, stat names). Settle that with the owner first. Full texts are in the project chat, and project memory says where.
