@@ -1,6 +1,6 @@
 # Handoff: what works now and what's next
 
-Updated 2027-01-02, 10:45 AM Manila. Check open pull requests for anything newer.
+Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer.
 
 ## Works now (main, with PR 10 and PR 14)
 - **Today:** tiny daily tasks, reminders, custom tasks, sports, check-in, weight log.
@@ -11,10 +11,10 @@ Updated 2027-01-02, 10:45 AM Manila. Check open pull requests for anything newer
 - **Wardrobe:** pulls for outfit colors, hair, pets and titles.
 - **Sounds:** tasks, reminders, fights and loot.
 
-**On the iPhone:** `092a493`, with PR 10 and PR 14.
+**On the iPhone:** `bd99537`, with PR 17.
 
 ## Being tested
-- **Fight numbers at one tenth:** waiting for the owner's merge. It isn't on the iPhone yet.
+- **Habit relics, run charge and run history** (PR 18, not merged): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
 
 ## Next
 1. The owner plays and picks the next task, from the planned features below or from play notes.
@@ -30,13 +30,15 @@ Every idea the owner has shared that isn't fully built, checked on 2027-01-02 ag
 ### The roguelike part
 | Feature | Status | What it is |
 |---|---|---|
-| Weekly run | Built | New run each Monday: floors, a boss every 5 floors, pick 1 of 3 boosts at the start and after each boss. Only the floor and boosts reset. |
+| Weekly run | Built | New run each Monday: floors, a boss every 5 floors, pick 1 of 3 relics at the start and after each boss. Only the floor and relics reset. |
+| Run charge | Being tested | Habits fill a small meter. Spend it on a reroll or a fourth choice. |
+| Run history | Being tested | Floor, bosses and relics of each finished run. |
 | Expeditions | Not yet decided | 14 or 30-day runs in place of endless streaks. Each new run has a fresh seed and new modifiers. |
 | How a run ends | Not yet decided | The design ends a run early after a bad week, and the player keeps what was banked. Check it against "never punish missed days". |
-| Relics | Not yet decided | Healthy actions draft buffs that last for the run. Examples: Iron Stomach (protein, +15% stamina regen), Clarity (8 hours of sleep, double crit chance on tomorrow's workout). Pick starting relics too. |
+| Relics | Being tested, partly built | Different habits each offer a relic for the run. Left: more relic ideas, and picking starting relics. The owner's idea: healthy actions draft buffs that last for the run. Examples: Iron Stomach (protein, +15% stamina regen), Clarity (8 hours of sleep, double crit chance on tomorrow's workout). Pick starting relics too. |
 | Week 2 boss | Not yet decided | The big fight that closes a 14-day run. |
 | Compendium | Not yet decided | Combos found in a run join the relic pool for good. |
-| Relic bans and rerolls | Not yet decided | Remove or swap relics the player doesn't want, such as running ones. |
+| Relic bans and rerolls | Rerolls being tested, bans not yet decided | Remove or swap relics the player doesn't want, such as running ones. |
 
 ### Kept between runs
 | Feature | Status | What it is |
