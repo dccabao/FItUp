@@ -1,6 +1,9 @@
 import FitUpCore
 import SwiftUI
 
+/// SwiftUI has a Material too. In this app the name means the crafting one.
+typealias Material = FitUpCore.Material
+
 extension Color {
     private static func adaptive(light: UInt32, dark: UInt32) -> Color {
         func make(_ hex: UInt32) -> UIColor {

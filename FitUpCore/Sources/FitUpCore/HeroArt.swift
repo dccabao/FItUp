@@ -111,7 +111,10 @@ public enum HeroArt {
             layer.draw(sprite, x: p.hand.x - gripX, y: p.hand.y - gripY + low, colors: colors)
         }
         if let job {
-            hold(tools[job]!, weaponColors(.common), in: &image)
+            var tool = tools[job]!
+            // A cast line goes into the water, which the scene draws.
+            if job == .fishing, p.weapon == .right { tool.sprite = tool.sprite.without("l") }
+            hold(tool, weaponColors(.common), in: &image)
         } else {
             wear(.weapon) { layer, rarity in
                 hold((rarity >= .epic ? grandWeapons : weapons)[look.heroClass]!, weaponColors(rarity), in: &layer)
@@ -457,11 +460,11 @@ public enum HeroArt {
     .kaaaabk.
     .kaaaabk.
     kaaaaabk.
-    kaabaabk.
-    kaabaabk.
-    kabbaabk.
-    kabkabbk.
-    .kk.kkk..
+    kaaaabbk.
+    kaaaaabk.
+    kabaaabk.
+    kabaabbk.
+    .kkkkkk..
     """)
 
     private static let longCape = Sprite("""
@@ -570,7 +573,7 @@ public enum HeroArt {
     private static let wings = [featherWing, featherWing, batWing, grandWing, grandWing]
 
     private struct WeaponArt: Sendable {
-        let sprite: Sprite
+        var sprite: Sprite
         let gripX: Int, gripY: Int
         var rest = 0
     }

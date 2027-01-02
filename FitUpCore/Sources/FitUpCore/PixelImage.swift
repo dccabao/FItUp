@@ -78,6 +78,8 @@ struct Sprite: Sendable {
 
     var mirrored: Sprite { Sprite(rows: rows.map { $0.reversed() }) }
 
+    func without(_ key: Character) -> Sprite { Sprite(rows: rows.map { $0.map { $0 == key ? "." : $0 } }) }
+
     /// The lower part blows to the left, one pixel more for every third row.
     var swept: Sprite {
         let extra = (height - 1) / 3

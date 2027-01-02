@@ -41,19 +41,27 @@ struct InventoryCard: View {
                 Divider()
             }
             Button(action: openInventory) {
-                HStack {
-                    Label("Inventory", systemImage: "backpack.fill").font(.headline)
-                    Spacer(minLength: 0)
-                    Text("\(hero.bag.count) of \(Adventure.bagLimit)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        title
+                        Spacer()
+                        room
+                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                    }
+                    VStack(alignment: .leading) { title; room }
                 }
-                .frame(minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
         }
         .cardStyle()
         .overlay { if hero.chestCount > 0 { RoundedRectangle(cornerRadius: 20).strokeBorder(Color.ember, lineWidth: 2) } }
+    }
+
+    private var title: some View { Label("Inventory", systemImage: "backpack.fill").font(.headline) }
+    private var room: some View {
+        Text("\(hero.bag.count) of \(Adventure.bagLimit)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
     }
 }
 
@@ -77,11 +85,14 @@ struct InventoryView: View {
             if let hero = store.state.adventure {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        HeroPortrait(look: hero.look).frame(maxWidth: .infinity).frame(height: 170)
-                        worn(hero)
-                        if hero.chestCount > 0 {
-                            Button { showingChests = true } label: { Text("Open ^[\(hero.chestCount) chest](inflect: true)") }
-                                .buttonStyle(PrimaryButtonStyle())
+                        // Marking needs the room for the bag.
+                        if marked == nil {
+                            HeroPortrait(look: hero.look).frame(maxWidth: .infinity).frame(height: 170)
+                            worn(hero)
+                            if hero.chestCount > 0 {
+                                Button { showingChests = true } label: { Text("Open ^[\(hero.chestCount) chest](inflect: true)") }
+                                    .buttonStyle(PrimaryButtonStyle())
+                            }
                         }
                         filters(hero)
                         bag(hero)
@@ -190,6 +201,8 @@ struct InventoryView: View {
                     }
                 Label("\(item.power)", systemImage: change > 0 ? "arrow.up" : "bolt.fill").font(.caption.bold().monospacedDigit())
                     .foregroundStyle(change > 0 ? Color.accentColor : .secondary)
+                    // The number has to fit under its picture.
+                    .dynamicTypeSize(...(.xxLarge))
             }
             .opacity(marked != nil && locked ? 0.4 : 1)
             .contentShape(.rect)
@@ -214,7 +227,7 @@ struct InventoryView: View {
         let gain = chosen.reduce(0) { $0 + $1.salvage }
         let precious = chosen.count { $0.rarity >= .rare }
         return VStack(spacing: 8) {
-            Button("Mark all commons weaker than yours") {
+            Button("Mark all commons no stronger than yours") {
                 let weak = items(hero).filter { $0.rarity == .common && !hero.isLocked($0) && $0.power <= hero.item(in: $0.slot)?.power ?? 0 }
                 marked?.formUnion(weak.map(\.id))
             }
@@ -227,10 +240,10 @@ struct InventoryView: View {
         }
         .padding()
         .background(.regularMaterial)
-        .confirmationDialog("Salvage ^[\(precious) rare or better item](inflect: true)?", isPresented: $confirming, titleVisibility: .visible) {
-            Button("Salvage all \(chosen.count)", role: .destructive) { salvage(chosen) }
+        .confirmationDialog("Salvage \(precious) rare or better item\(precious == 1 ? "" : "s")?", isPresented: $confirming, titleVisibility: .visible) {
+            Button(chosen.count == 1 ? "Salvage it" : "Salvage all \(chosen.count)", role: .destructive) { salvage(chosen) }
         } message: {
-            Text("You can't get them back.")
+            Text(chosen.count == 1 ? "You can't get it back." : "You can't get them back.")
         }
     }
 
@@ -252,8 +265,9 @@ private struct ItemSheet: View {
             let worn = hero.item(in: item.slot)
             let locked = hero.isLocked(item)
             ScrollView {
-                VStack(spacing: 16) {
-                    ItemIcon(hero: hero, item: item).frame(width: 120, height: 120)
+                VStack(spacing: 12) {
+                    // Small enough that Equip shows on a small iPhone.
+                    ItemIcon(hero: hero, item: item).frame(width: 80, height: 80)
                     ItemText(hero: hero, item: item)
                     if let worn, worn != item {
                         HStack(spacing: 12) {
@@ -374,7 +388,7 @@ struct ChestsView: View {
                 } animation: { _ in .linear(duration: 0.07) }
         }
         .buttonStyle(.plain)
-        .disabled(hero.chestCount == 0 || hero.bagRoom == 0 || step == .shaking)
+        .disabled(hero.chestCount == 0 || hero.bagRoom == 0)
         .accessibilityLabel("Open a chest")
     }
 
@@ -419,23 +433,32 @@ struct ChestsView: View {
             if hero.chestCount > 0, hero.bagRoom == 0 {
                 Text("Your bag is full. Salvage a few items in the inventory first. The chests wait for you.").font(.subheadline)
             }
-            if case .open(let item) = step, !hero.isEquipped(item) {
-                Button("Equip") { store.update { $0.equip(item) } }.buttonStyle(.bordered).frame(minHeight: 44)
+            // Side by side, so the item above keeps the room on a small iPhone.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 32) { extraButtons(hero) }
+                VStack(spacing: 8) { extraButtons(hero) }
             }
             if hero.chestCount > 0, hero.bagRoom > 0 {
                 Button(step == .closed || step == .shaking ? "Open" : "Open the next one", action: openOne)
                     .buttonStyle(PrimaryButtonStyle()).disabled(step == .shaking)
-                if hero.chestCount > 1 {
-                    Button("Open all") {
-                        let items = store.update { $0.openChests(.max) }
-                        play(items.map(\.rarity).max() ?? .common)
-                        step = .all(items)
-                    }
-                    .frame(minHeight: 44).disabled(step == .shaking)
-                }
             } else {
                 Button("Done") { dismiss() }.buttonStyle(PrimaryButtonStyle())
             }
+        }
+    }
+
+    @ViewBuilder
+    private func extraButtons(_ hero: Adventure) -> some View {
+        if case .open(let item) = step, !hero.isEquipped(item) {
+            Button("Equip") { store.update { $0.equip(item) } }.buttonStyle(.bordered).frame(minHeight: 44)
+        }
+        if hero.chestCount > 1, hero.bagRoom > 0 {
+            Button("Open all") {
+                let items = store.update { $0.openChests(.max) }
+                play(items.map(\.rarity).max() ?? .common)
+                step = .all(items)
+            }
+            .frame(minHeight: 44).disabled(step == .shaking)
         }
     }
 
