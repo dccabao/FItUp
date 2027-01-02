@@ -95,7 +95,8 @@ public enum Perk: String, CaseIterable, Identifiable, Sendable {
 
     public var detail: String {
         let gathering = haul > 0 ? ". Gathering finds half as much again, up to \(Int(haul)) extra pieces" : ""
-        return "\(bonuses.summary), for \(fights == 1 ? "1 boss fight" : "\(fights) boss fights")\(gathering)"
+        let text = bonuses.summary
+        return "\(text.prefix(1).uppercased())\(text.dropFirst()), for \(fights == 1 ? "1 boss fight" : "\(fights) boss fights")\(gathering)"
     }
 }
 

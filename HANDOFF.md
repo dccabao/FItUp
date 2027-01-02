@@ -267,6 +267,7 @@ Every enemy, boss phase, counter and drop, with 6 points to settle first, is in 
 ## Known problems
 - The glow on a raised epic or legendary sword is cut off at the tip.
 - Armor hides new hair in fights.
+- At the largest text size, the button that changes what the hero does breaks words.
 - iOS logs an audio warning at each sound, because sounds start on the main thread. Fix it only if fights stutter on the iPhone.
 
 ## Waiting on the owner

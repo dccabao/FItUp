@@ -64,12 +64,16 @@ struct HeroView: View {
             VStack(spacing: 12) {
                 if let run = hero.expeditionResult { ExpeditionResultCard(run: run) }
                 BattleCard(hero: hero)
-                if let fight = hero.isStuck(level: store.state.level.level) ? hero.fightSummary(level: store.state.level.level) : hero.lastFight {
+                // A fresh win in the story comes first, also when the run waits at a boss it is losing to.
+                if hero.storyRewardWaits {
+                    if let fight = hero.lastFight, fight.act != nil { FightSummaryCard(fight: fight, hint: nil) }
+                    StoryCard(hero: hero)
+                } else if let fight = hero.isStuck(level: store.state.level.level) ? hero.fightSummary(level: store.state.level.level) : hero.lastFight {
                     FightSummaryCard(fight: fight, hint: fight.won ? nil : hero.defeatHint(level: store.state.level.level))
                 }
                 ComboCard()
                 PerksCard(hero: hero)
-                StoryCard(hero: hero)
+                if !hero.storyRewardWaits { StoryCard(hero: hero) }
                 InventoryCard(hero: hero, openInventory: { showingInventory = true }, openChests: { showingChests = true })
                 if hero.wardrobe.pulls > 0 {
                     Button("Use ^[\(hero.wardrobe.pulls) pull](inflect: true)", systemImage: "gift.fill") { showingWardrobe = true }

@@ -93,7 +93,7 @@ public struct StoryMoment: Equatable, Sendable {
     public var tell: String {
         switch phase {
         case .planted: isWindingUp ? "Winding up! A heavy strike comes" : "It plants its feet"
-        case .crossroads: banner ? "The red post makes its hits stronger" : ward ? "The blue post halves your damage" : "Both posts are down"
+        case .crossroads: banner && ward ? "Red post: stronger hits. Blue post: half your damage" : banner ? "The red post makes its hits stronger" : ward ? "The blue post halves your damage" : "Both posts are down"
         case .openRoad: "Quick strikes, and its guard is down"
         }
     }

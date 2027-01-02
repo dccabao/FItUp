@@ -368,3 +368,7 @@ private func ready(_ heroClass: HeroClass = .warrior) -> GameState {
     #expect(new.bag == old.bag && new.floor >= old.floor && new.charge >= old.charge && new.picks == old.picks && new.beaten.count >= old.beaten.count)
     #expect(Perk.tasks.allSatisfy { new.saved($0) <= Adventure.perkLimit } && new.perks.isEmpty)
 }
+
+@Test func perkTextsStartWithACapitalOrANumber() {
+    for perk in Perk.allCases { #expect(perk.detail.first?.isLowercase == false, "\(perk.detail)") }
+}

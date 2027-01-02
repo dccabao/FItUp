@@ -29,7 +29,7 @@ struct StoryCard: View {
                         Label(hero.defeatHint(level: store.state.level.level), systemImage: "lightbulb.fill")
                             .font(.subheadline.bold()).foregroundStyle(Color.ember)
                     }
-                    Text("One try takes about half a minute. Losing costs nothing, and the run goes on after it.")
+                    Text("One try takes about half a minute, or less for a strong hero. Losing costs nothing, and the run goes on after it.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 DisclosureGroup {
@@ -82,12 +82,12 @@ struct StoryCard: View {
     }
 }
 
-/// The phase of the story boss and what it does next, once a second.
+/// The phase of the story boss and what it does next. It changes on whole seconds, like the picture.
 struct StoryTell: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+        TimelineView(.periodic(from: Date(timeIntervalSinceReferenceDate: 0), by: 1)) { timeline in
             let level = store.state.level.level
             if let hero = store.state.adventure(at: timeline.date, level: level), hero.inStory {
                 let moment = hero.moment(at: timeline.date.timeIntervalSinceReferenceDate, level: level)
