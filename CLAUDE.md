@@ -13,12 +13,12 @@ Read `HANDOFF.md` first. Read `DESIGN.md` before adding or changing a feature, `
 The owner chooses what's next, judges feel, looks and sound, answers design questions and decides merges. A new rule from the owner goes in this file.
 
 ## Rules
-- **Merging:** only when the owner says so. Merging is paused since 2027-01-02.
+- **Merging:** only when the owner says so, one pull request at a time. Never automatically.
 - **Public repo:** no personal health details, team ids or keys in files, commits or pull requests.
 - **Work on the owner's Mac** in `Documents/FItUp`. Another session may be using that checkout, so use a git worktree under `.build/`. No extra copies in Documents.
-- **Install** with `scripts/install.sh` after each merge to main. Never delete the app from the iPhone, because that erases the progress.
+- **Install** with `scripts/install.sh` when the owner asks. Collect the finished changes first, then build once. Never delete the app from the iPhone, because that erases the progress.
 - **Old saves must keep loading.** New saved fields need defaults.
-- **Parked ideas** in `DESIGN.md` stay unbuilt until the owner asks.
+- **Parked and undecided ideas** in `DESIGN.md` and `HANDOFF.md` stay unbuilt until the owner asks.
 - **Save tokens:** short replies, direct steps, no subagents unless asked, and a cheaper model for small fixes where you can choose.
 
 ## Code
