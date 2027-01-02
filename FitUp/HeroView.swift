@@ -362,11 +362,11 @@ private struct ItemRow: View {
 
     var body: some View {
         let change = item.power - (hero.item(in: item.slot)?.power ?? 0)
-        HStack(spacing: 8) {
+        ButtonRow {
             ItemIcon(hero: hero, item: item).frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name(for: hero.heroClass)).font(.subheadline.bold())
-                Text("\(item.rarity.title), \(item.power) power").font(.caption).foregroundStyle(item.rarity.color)
+                Text("\(item.rarity.title), \(hero.powerText(item))").font(.caption).foregroundStyle(item.rarity.color)
                 Text(item.statText).font(.caption)
                 if !hero.isEquipped(item) {
                     let changes = hero.changes(wearing: item, level: store.state.level.level)

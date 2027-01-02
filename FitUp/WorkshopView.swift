@@ -141,7 +141,8 @@ struct BrewLine: View {
 }
 
 /// Text with a button next to it, or below it at very large text sizes.
-private struct ButtonRow<Content: View>: View {
+/// A row that turns into a column at the largest text sizes.
+struct ButtonRow<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ViewBuilder let content: Content
 
