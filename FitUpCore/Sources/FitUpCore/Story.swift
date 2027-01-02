@@ -135,9 +135,11 @@ public enum StoryReward: String, CaseIterable, Identifiable, Sendable {
 
 extension Adventure {
     /// Seconds of the hero's own damage the Milemarker takes, measured at the first try.
-    static let storySeconds = 32.0
+    static let storySeconds = 36.0
 
     public var inStory: Bool { activity == .story }
+    /// The name on the screen.
+    public var enemyTitle: String { inStory ? Act1.bossName : enemy.title }
 
     /// How many of its enemies were beaten, up to the goal.
     public func count(_ chapter: StoryChapter) -> Int { min(chapter.goal, beatenCount(chapter.enemy)) }

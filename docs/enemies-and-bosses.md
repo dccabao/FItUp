@@ -1,6 +1,6 @@
 # Enemies and bosses: the owner's design
 
-**A proposal. Build nothing from it until the owner picks a part.** Shared by the owner on 2027-01-02. This is a condensed version of the whole message. Statuses are in `HANDOFF.md` under "Planned features", today's monsters are in `docs/hero.md`, and the fight rules it builds on are in `docs/combat-and-life-skills.md`. The owner gave no health, damage or odds, so none are filled in here.
+**A proposal, except Act 1's story and boss, which are built (`docs/hero.md`). Build nothing else from it until the owner picks a part.** Shared by the owner on 2027-01-02. This is a condensed version of the whole message. Statuses are in `HANDOFF.md` under "Planned features", today's monsters are in `docs/hero.md`, and the fight rules it builds on are in `docs/combat-and-life-skills.md`. The owner gave no health, damage or odds, so none are filled in here.
 
 **Goal:** enemies teach combat, challenge different builds, and feed gear and life skills. Each has a behavior you recognize, a counter you can read and a useful reward. Fights run by themselves. The player prepares with build, gear, skills, consumables and task perks, and never has to keep tapping to survive.
 
@@ -48,6 +48,7 @@ A first proposal by Claude, for the owner to change. The Unfinished King comes o
 - **Split:** 3, 4, 3, 3 and 4, one monster off the owner's target of 3, 3, 3, 4 and 4. This way Acts 1 to 4 each end with their area's boss, and the dragons fill the tower. Moving one monster from Act 2 to Act 4 would hit the target. Rattlebones fits, because it already appears in Ember Peak.
 - **Runs don't change.** In the weekly run, the expedition and the tower, every monster and dragon keeps its place of today. Acts only decide who the story is about.
 - **Roles covered:** Swarm, Trickster, Bruiser, Skirmisher, Guard and Support. **Missing:** elites. The elite modifiers below can turn any of these into one, without new art.
+- **Act 1 as built (2027-01-02):** the Milemarker is the Slouch Golem with a mile sign in its back, in a story fight of its own. The golem of the runs keeps its old moves. Tools don't exist yet, so the "life skill tool part" is a handle with +10% gathering.
 - **Poison** isn't in the five shared status effects, so the Moss Dragon needs point 1 below.
 
 ## To settle with the owner first

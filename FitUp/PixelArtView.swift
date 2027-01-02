@@ -203,6 +203,11 @@ struct BattleScene: View {
         case .swoop: (x, y) = (x - 20 * swing, y + 6 * swing)
         case .throwing, .breath: x -= 3 * swing
         }
+        if let story = moment.story, !walking {
+            // Leans back before a heavy strike.
+            if story.isWindingUp, !hitsBack { x += CGFloat(4 - story.nextHit) }
+            drawSigns(story, boss: CGPoint(x: x, y: y), in: context)
+        }
         // The front ones of a pack fall first, and the rest step up.
         let health = hero.isBossFight ? moment.boss : 1 - (max(fight, walkPart) - walkPart) / (1 - walkPart)
         let standing = health * Double(pack)
@@ -249,6 +254,27 @@ struct BattleScene: View {
         drawNumbers(blow, previous: self.blow(hero, second: Int(time) - 1, level: level), beat: reduceMotion ? 0.8 : beat,
                     over: CGPoint(x: near + body.width / 2, y: max(14, y)),
                     others: (1..<max(1, alive)).map { near + body.width / 2 + spacing * CGFloat($0) }, in: context)
+    }
+
+    /// The mile sign in the golem's back, the two signposts, and a warning before a heavy strike.
+    private func drawSigns(_ story: StoryMoment, boss: CGPoint, in context: GraphicsContext) {
+        func box(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ hex: UInt32) {
+            context.fill(Path(CGRect(x: x, y: y, width: width, height: height)), with: .color(Color(hex: hex)))
+        }
+        func sign(_ x: CGFloat, top: CGFloat, bottom: CGFloat, width: CGFloat, color: UInt32) {
+            box(x + width / 2 - 1, top, 2, bottom - top, 0x8A5A35)
+            box(x - 1, top, width + 2, 7, 0x1B1830)
+            box(x, top + 1, width, 5, color)
+            box(x + 2, top + 3, width - 4, 1, 0x1B1830)
+        }
+        sign(boss.x + 11, top: boss.y - 9, bottom: boss.y + 4, width: 13, color: 0xB9BDCE)
+        if story.banner { sign(48, top: Self.ground - 15, bottom: Self.ground + 1, width: 8, color: 0xFF6B5E) }
+        if story.ward { sign(94, top: Self.ground - 15, bottom: Self.ground + 1, width: 8, color: 0x6CB2FF) }
+        if story.isWindingUp {
+            box(53, 15, 4, 11, 0x1B1830)
+            box(54, 16, 2, 5, 0xFFE14D)
+            box(54, 23, 2, 2, 0xFFE14D)
+        }
     }
 
     /// `rise` is how far into the fight, for monsters that go down once and come back.

@@ -10,12 +10,16 @@ struct FightSummaryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                CardTitle("\(fight.won ? "Beat" : "Lost to") the \(fight.enemy?.title ?? "boss")")
-                Text(fight.inTower ? "Tower \(fight.floor)" : "Floor \(fight.floor)").font(.caption).foregroundStyle(.secondary)
+                CardTitle("\(fight.won ? "Beat" : "Lost to") the \(fight.bossTitle)")
+                Text(fight.act != nil ? "Act 1" : fight.inTower ? "Tower \(fight.floor)" : "Floor \(fight.floor)").font(.caption).foregroundStyle(.secondary)
             }
             Text(fight.ending).font(.subheadline)
             if let hint {
                 Label(hint, systemImage: "lightbulb.fill").font(.subheadline.bold()).foregroundStyle(Color.ember)
+            }
+            if !fight.perks.isEmpty {
+                Label("Perks: \(fight.perks.map(\.title).joined(separator: ", "))", systemImage: "sparkles")
+                    .font(.subheadline.bold()).foregroundStyle(Color.accentColor)
             }
             VStack(spacing: 8) {
                 StatRow("Damage dealt", "\(fight.dealt)")

@@ -1,6 +1,6 @@
 # Handoff: what works now and what's next
 
-Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer.
+Updated 2027-01-02, 3:30 PM Manila. Check open pull requests for anything newer.
 
 ## Works now (main, with PR 10 and PR 14)
 - **Today:** tiny daily tasks, reminders, custom tasks, sports, check-in, weight log.
@@ -14,6 +14,7 @@ Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer
 **On the iPhone:** `bd99537`, with PR 17.
 
 ## Being tested
+- **Task perks, combos and Act 1** (bundle 2, not merged): seven perks from tasks, four combos, and the story with its boss, the Milemarker. Rules are in `docs/hero.md`, and the choices made are in `docs/combat-and-life-skills.md` and `docs/enemies-and-bosses.md`.
 - **Combat foundation** (bundle 1, PR 24, merged, not on the iPhone yet): hero health, lost boss fights that cost nothing, one stat sheet, the order of a hit, and a fight summary. Rules are in `docs/hero.md`, and the choices on the 11 conflicts in `docs/combat-and-life-skills.md`.
 - **Delete all progress** (PR 19, merged, not on the iPhone yet): last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too.
 - **Habit relics, run charge and run history** (PR 18, merged, not on the iPhone yet): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
@@ -58,7 +59,7 @@ Every idea the owner has shared that isn't fully built, checked on 2027-01-02 ag
 ### Habits that work together
 | Feature | Status | What it is |
 |---|---|---|
-| Habit combos | Not yet decided | Different habits boost each other, so the week becomes a build. |
+| Habit combos | Not yet decided, combo perks being tested | Different habits boost each other, so the week becomes a build. |
 | Circadian | Not yet decided | Water plus early sunlight multiplies step rewards. |
 | Early Bird | Not yet decided | 8 hours of sleep plus a morning walk gives a relic. |
 | Hybrid Class | Not yet decided | Mobility plus strength training opens its own talent tree. |
@@ -184,18 +185,18 @@ Real tasks give strong perks, and the hero still progresses without them. Detail
 
 | Feature | Status | What it is |
 |---|---|---|
-| Quickstep | Not yet decided | Movement break: dodge one attack or a short evasion window. Needs hero health. |
-| Training | Not yet decided | Strength session: more damage or stagger for the next boss or some fights. |
-| Ready Guard | Not yet decided | Mobility session: start fights with a shield or better block. Needs hero health. |
-| Clear Focus | Not yet decided | Water goal: skill damage, resource recovery or cooldowns. |
-| Trail Sense | Not yet decided | Walk or steps goal: accuracy, loot or the next gathering trip. |
-| Rested | Not yet decided | Sleep check-in: an optional all-round bonus. Short sleep costs nothing. |
-| Recovery | Not yet decided | Pain check-in or rest day: defense, healing or the next return to training. |
-| Combo perks | Not yet decided, overlaps habit combos | Four pairs of tasks with their own perk, shown before the second task. |
-| Claim a perk | Not yet decided | The player picks one when several are ready. |
-| Perks last for fights | Not yet decided | A number of fights or activities, never hours. |
-| Saved perk charges | Not yet decided | Each perk keeps a few charges for a boss. |
-| Milestone rewards | Not yet decided | Now and then a relic, a look or a talent option. |
+| Quickstep | Being tested | Movement break: dodge one attack or a short evasion window. Needs hero health. |
+| Training | Being tested | Strength session: more damage or stagger for the next boss or some fights. |
+| Ready Guard | Being tested | Mobility session: start fights with a shield or better block. Needs hero health. |
+| Clear Focus | Being tested | Water goal: skill damage, resource recovery or cooldowns. |
+| Trail Sense | Being tested | Walk or steps goal: accuracy, loot or the next gathering trip. |
+| Rested | Being tested | Sleep check-in: an optional all-round bonus. Short sleep costs nothing. |
+| Recovery | Being tested | Pain check-in or rest day: defense, healing or the next return to training. |
+| Combo perks | Being tested | Four pairs of tasks with their own perk, shown before the second task. |
+| Claim a perk | Being tested | The player picks one when several are ready. |
+| Perks last for fights | Being tested | A number of fights or activities, never hours. |
+| Saved perk charges | Being tested | Each perk keeps a few charges for a boss. |
+| Milestone rewards | Being tested | Now and then a relic, a look or a talent option. |
 
 ### Enemies and bosses (the owner's design of 2027-01-02)
 
@@ -206,11 +207,11 @@ Every enemy, boss phase, counter and drop, with 6 points to settle first, is in 
 | Feature | Status | What it is |
 |---|---|---|
 | Role for every enemy | Not yet decided, overlaps parked enemy roles | Bruiser, Skirmisher, Support, Guard, Trickster, Swarm, Elite and Boss, each with fair counters. |
-| Tells and boss phases | Not yet decided, overlaps parked enemy roles | A text or icon before a big attack, and bosses that change in three phases. |
+| Tells and boss phases | Partly built, being tested with the Milemarker | A text or icon before a big attack, and bosses that change in three phases. |
 | Enemy status effects | Not yet decided, overlaps parked status effects | Expose, Slow and Marked, plus Poison, Root, Drenched and cleansing, which are new. |
 | Enemy data sheet | Not yet decided | Role, act, fight values, attacks, tells, counters and loot for each enemy. No hidden rule breaks. |
 | Map of today's 17 monsters | Proposed, waits for the owner | Role, act and signature move for each one. Split 3, 4, 3, 3, 4, with the dragons in Act 5. |
-| Act 1: The First Steps | Not yet decided, overlaps parked story acts | Ideas for moves and rewards: Roadside Nibbler, Brambleback, Lantern Moth, Hedgeward. Elite: Rift-Touched Brambleback. Boss: The Milemarker. |
+| Act 1: The First Steps | Story and boss being tested, the rest not yet decided | Ideas for moves and rewards: Roadside Nibbler, Brambleback, Lantern Moth, Hedgeward. Elite: Rift-Touched Brambleback. Boss: The Milemarker. |
 | Act 2: The Overgrown Road | Not yet decided, overlaps parked story acts | Ideas for moves and rewards: Sapspitter, Rootsnare, Barkmaw, Thornlings. Elite: Hollow Treant. Boss: Mother of Thorns. |
 | Act 3: The Sunken Archive | Not yet decided, overlaps parked story acts | Ideas for moves and rewards: Archive Sentry, Ink Wisp, Floodbound, Rune Scribe. Elite: Archive Custodian. Boss: The Drowned Index. |
 | Act 4: The Broken Sky | Not yet decided, overlaps parked story acts | Ideas for moves and rewards: Galehook, Stormglass, Cloud Ram, Kite Warden. Elite: Tempest Harrier. Boss: The Skybound Colossus. |
@@ -237,9 +238,9 @@ Every enemy, boss phase, counter and drop, with 6 points to settle first, is in 
 | Gear slots, traits and sets | Parked | Weapon, armor and two accessories, one trait each, bonuses at 2 and 4 pieces: Trailblazer, Ironbark, Scholar, Duelist, Wayfarer. |
 | The owner's five classes | Parked | Vanguard, Striker, Ranger, Mystic, Warden. The app has Warrior, Ranger, Mage, Monk, Engineer. |
 | Signature skill | Parked | A build of one passive path, 2 active skills and 1 signature. The app has up to 4 active skills. |
-| Enemy roles and boss phases | Parked | Bruiser, Skirmisher, Support, Guard, Trickster, and bosses that signal their attacks. |
+| Enemy roles and boss phases | Parked, except the Milemarker's phases | Bruiser, Skirmisher, Support, Guard, Trickster, and bosses that signal their attacks. |
 | Five status effects | Parked | Burn, Slow, Expose, Guarded, Marked, the same for hero and enemies, with icons and turns left. |
-| Story Acts 1-5 | Parked | The First Steps, The Overgrown Road, The Sunken Archive, The Broken Sky, The Tower Beyond. Each has a boss, a reward choice, side rooms and a hub change. |
+| Story Acts 1-5 | Act 1 being tested, acts 2 to 5 parked | The First Steps, The Overgrown Road, The Sunken Archive, The Broken Sky, The Tower Beyond. Each has a boss, a reward choice, side rooms and a hub change. |
 | Coins, tokens and keys | Parked | Each reward gets one clear use. Materials and chests are built. |
 | Active goals and weekly challenges | Parked | A few goals on screen, and challenges with a choice of reward. |
 | Comfort options | Parked, partly built | Reduce Motion and sound controls work. A switch to skip fight animations doesn't exist. |

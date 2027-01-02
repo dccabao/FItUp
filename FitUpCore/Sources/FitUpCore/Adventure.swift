@@ -525,7 +525,8 @@ extension GameState {
     public mutating func send(to activity: Activity) {
         guard activity != .tower || isEndgame else { return }
         if activity == .story {
-            adventure?.meetMilemarker(level: level.level)
+            let level = level.level
+            adventure?.meetMilemarker(level: level)
         } else {
             adventure?.activity = activity
         }

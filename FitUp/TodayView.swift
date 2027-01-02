@@ -27,6 +27,7 @@ struct TodayView: View {
                     header("Today's \(core.count)")
                     Text(coreStatus(core)).font(.subheadline).foregroundStyle(.secondary)
                     ForEach(core) { row($0) }
+                    ComboCard()
 
                     if !due.isEmpty {
                         header("Bonus")
@@ -217,6 +218,9 @@ struct QuestRow: View {
                         }
                         Text(xpNote(xp, done: done))
                             .font(.caption.bold()).foregroundStyle(Color.accentColor)
+                        if let perkNote {
+                            Label(perkNote.text, systemImage: perkNote.symbol).font(.caption.bold()).foregroundStyle(Color.violet)
+                        }
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
@@ -245,6 +249,16 @@ struct QuestRow: View {
         }
     }
 
+    /// The perk this task still gives today. Nil without a hero.
+    private var perkNote: (text: String, symbol: String)? {
+        guard let hero = store.state.adventure, let perk = store.state.perk(for: quest),
+              !hero.earnedPerks(on: store.today).contains(perk) else { return nil }
+        // On rest days the exercise perks come from the check-in.
+        if store.state.isRestDay(store.today, calendar: store.calendar), [.readyGuard, .training, .trailSense].contains(perk) { return nil }
+        let when = quest.id == Catalog.waterID ? " at \(GameState.glassesForRelic) glasses" : ""
+        return ("+1 \(perk.title)\(when)", perk.symbol)
+    }
+
     /// Tells how little is needed on quests where the minimum is below the full target.
     private func goalNote(count: Int, done: Bool) -> String {
         guard let minimum = quest.minimum, minimum < quest.target, !done else { return "" }
@@ -263,6 +277,7 @@ struct QuestRow: View {
             parts.append("\(session.minutes) minutes, \(session.effort.title.lowercased())")
         }
         if quest.target > 1 { parts.append("\(count) of \(quest.target)\(goalNote(count: count, done: done))") }
+        if let perkNote { parts.append(perkNote.text) }
         return parts.joined(separator: ", ")
     }
 }

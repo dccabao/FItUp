@@ -67,6 +67,9 @@ struct HeroView: View {
                 if let fight = hero.isStuck(level: store.state.level.level) ? hero.fightSummary(level: store.state.level.level) : hero.lastFight {
                     FightSummaryCard(fight: fight, hint: fight.won ? nil : hero.defeatHint(level: store.state.level.level))
                 }
+                ComboCard()
+                PerksCard(hero: hero)
+                StoryCard(hero: hero)
                 InventoryCard(hero: hero, openInventory: { showingInventory = true }, openChests: { showingChests = true })
                 if hero.wardrobe.pulls > 0 {
                     Button("Use ^[\(hero.wardrobe.pulls) pull](inflect: true)", systemImage: "gift.fill") { showingWardrobe = true }
@@ -210,10 +213,11 @@ private struct BattleCard: View {
                 VStack(alignment: .leading, spacing: 8) { name(level); floor(.leading) }
             }
             BattleScene()
+            if hero.inStory { StoryTell() }
             if hero.activity.skill == nil {
                 if !hero.loadout(level: level).isEmpty { SkillBar(hero: hero) }
                 let weak = hero.enemy.weakTo.map(\.title).joined(separator: " and ")
-                Text("\(hero.area.title). \(hero.inFinalFight ? "The final boss! " : hero.enemy.isDragon ? "A rare dragon! " : "")\(hero.enemy.title) is weak to \(weak).")
+                Text("\(hero.area.title). \(hero.inFinalFight ? "The final boss! " : hero.enemy.isDragon ? "A rare dragon! " : "")\(hero.enemyTitle) is weak to \(weak).")
                     .font(.subheadline.bold())
             }
             ActivityMenu(hero: hero)
@@ -230,6 +234,12 @@ private struct BattleCard: View {
             WorkText(hero: hero, job: job, level: level).font(.subheadline.bold())
             Text("\(job.title) level \(skill.level). The run waits on floor \(hero.floor) until your hero is back.")
                 .font(.subheadline).foregroundStyle(.secondary)
+        } else if hero.inStory {
+            MeterBar(fraction: hero.bossReadiness(level: level), color: stuck ? .ember : .accentColor)
+            Text(stuck
+                ? "The \(hero.enemyTitle) looks too strong this time. If your hero falls, nothing is lost, and the run goes on."
+                : "Your hero can win this one.")
+                .font(.subheadline)
         } else if hero.isBossFight {
             let ready = hero.bossReadiness(level: level)
             MeterBar(fraction: ready, color: stuck ? .ember : .accentColor)
@@ -261,8 +271,8 @@ private struct BattleCard: View {
 
     private func floor(_ alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
-            Text(hero.inTower ? "Tower \(hero.towerFloor)" : hero.inFinalFight ? "Final boss" : "Floor \(hero.floor)").font(.title3.bold().monospacedDigit())
-            if !hero.inTower {
+            Text(hero.inStory ? "Act 1" : hero.inTower ? "Tower \(hero.towerFloor)" : hero.inFinalFight ? "Final boss" : "Floor \(hero.floor)").font(.title3.bold().monospacedDigit())
+            if !hero.inTower, !hero.inStory {
                 Text("Best \(hero.bestFloor)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                 Text(hero.onExpedition
                     ? "Day \(hero.expeditionDay(today: store.today, calendar: store.calendar)) of \(Adventure.expeditionDays)"

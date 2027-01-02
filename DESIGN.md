@@ -11,6 +11,7 @@ Say it "eff it up". Real healthy habits power a pixel hero. Hero rules and numbe
 Do a real task, the hero gets stronger, a boss falls, loot shows on the hero, and the next goal is clear.
 
 ## Daily tasks
+- Tasks also save perks for boss fights. The player starts them, and they only ever help.
 - A day clears with 3 glasses of water, chin tucks and 1 movement break. Everything else is bonus.
 - Custom tasks and sports earn XP with daily limits. They don't clear a day.
 
@@ -27,7 +28,7 @@ Do a real task, the hero gets stronger, a boss falls, loot shows on the hero, an
 The full list with a status for each idea is under "Planned features" in `HANDOFF.md`.
 
 - **Stats on gear:** strength, agility, intelligence, luck and crit chance on weapons, armor and jewelry.
-- **Game systems:** five stats, gear sets, enemy roles, status effects, story Acts 1-5.
+- **Game systems:** five stats, gear sets, enemy roles, status effects, story Acts 2-5.
 - **A game-like interface** with backgrounds.
 
 The first two overlap and differ from what is built (classes, slots, stat names). Settle that with the owner first. Full texts are in the project chat, and project memory says where.
@@ -35,6 +36,6 @@ The first two overlap and differ from what is built (classes, slots, stat names)
 ## Not yet decided: ask the owner first
 - **More for expeditions** (the 14-day one is in `docs/hero.md`): 30-day runs, habit combos, a rest-day economy, a permanent talent tree, a home base, squad raids, GPS territory. Fatigue, Morale, Injury Risk and Sprain give recovery bonuses only, with no penalties (owner, 2027-01-02).
 - **Combat, items and life skills:** the combat foundation is built (`docs/hero.md`). For the rest, the owner's full design is in `docs/combat-and-life-skills.md`, with the conflicts to settle first. It overlaps the parked stats and game systems.
-- **Enemies and bosses:** five acts of enemies, elites and bosses are in `docs/enemies-and-bosses.md`, with the points to settle first. It overlaps the parked enemy roles, status effects and story acts.
+- **Enemies and bosses:** five acts of enemies, elites and bosses are in `docs/enemies-and-bosses.md`, with the points to settle first. It overlaps the parked enemy roles, status effects and story acts. Act 1 and its boss are built (`docs/hero.md`).
 - **Smaller ideas:** Apple Health checks, a camera rep counter, music, a "hide helmet" switch, a sure crit after a real task.
 - **Multiplayer** (needs a server) and **TestFlight** (paid Apple account).

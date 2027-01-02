@@ -1,3 +1,5 @@
+import Foundation
+
 /// A temporary bonus from real tasks. It lasts for a number of boss fights, never for hours.
 /// Saves hold the raw values, so never rename a case.
 public enum Perk: String, CaseIterable, Identifiable, Sendable {
@@ -256,12 +258,12 @@ extension GameState {
         let earned = hero.earnedPerks(on: today)
         return Perk.combos.compactMap { combo in
             let missing = combo.parts.filter { !earned.contains($0) }
-            guard missing.count == 1, hero.saved(combo) < Adventure.perkLimit, isOpen(missing[0], on: today, calendar: calendar) else { return nil }
+            guard missing.count == 1, hero.saved(combo) < Adventure.perkLimit, canEarn(missing[0], on: today, calendar: calendar) else { return nil }
             return ComboHint(combo: combo, missing: missing[0])
         }
     }
 
-    private func isOpen(_ perk: Perk, on day: DayKey, calendar: Calendar) -> Bool {
+    private func canEarn(_ perk: Perk, on day: DayKey, calendar: Calendar) -> Bool {
         let rest = isRestDay(day, calendar: calendar)
         return switch perk {
         case .readyGuard, .trailSense: !rest
