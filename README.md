@@ -11,5 +11,6 @@ Eff it. Get fit. A SwiftUI habit game for iPhone: daily quests, reminders, XP, s
 - Add sports too. Log minutes and effort for up to 60 XP a day.
 - Pick one of five classes and your hero fights on its own. Real tasks and steps (up to 5,000 a day) make it stronger. See `docs/hero.md`.
 - Data stays on the phone.
+- Project notes: `DESIGN.md` (what it should be), `HANDOFF.md` (what works and what's next), `CLAUDE.md` (rules for Claude), `ASSETS.md` (art and sounds).
 
 General wellness habits only, not medical advice.

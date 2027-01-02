@@ -43,6 +43,8 @@ struct HeroView: View {
         .sheet(isPresented: $showingWorkshop) { WorkshopView() }
         .sheet(isPresented: $showingMonsters) { MonsterBook() }
         .sheet(isPresented: $showingWardrobe) { WardrobeView() }
+        // So the fight behind it doesn't talk over a pull.
+        .onChange(of: showingWardrobe) { SoundPlayer.shared.isFightPaused = showingWardrobe }
         .task {
             // Keeps the numbers in step with the fight while this screen is open.
             while !Task.isCancelled {
