@@ -80,8 +80,9 @@ private struct Player {
     for offer in p.s.habitOffers { #expect(offer.relics.count == 3 && offer.relics.allSatisfy { $0.family == offer.family }) }
 
     let water = p.s.habitOffers[0]
-    #expect(!p.s.pick(.sharpEdge, from: water)) // not on the table
-    #expect(p.s.pick(water.relics[0], from: water))
+    let pickedOther = p.s.pick(.sharpEdge, from: water) // not on the table
+    let pickedShown = p.s.pick(water.relics[0], from: water)
+    #expect(!pickedOther && pickedShown)
     #expect(p.hero.relics == [water.relics[0]])
     // One choice a day, whatever else gets done.
     p.done("sleep")
