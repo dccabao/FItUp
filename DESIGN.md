@@ -35,6 +35,7 @@ The full list with a status for each idea is under "Planned features" in `HANDOF
 Full texts are in the project chat, and project memory says where.
 
 ## Not yet decided: ask the owner first
+- **Roguelike runs:** the owner's design for routes, room rewards, relic combinations, optional risk and loot reveals is in `docs/roguelike-runs.md`. How it works is decided except for the points at its end. When to build it is not.
 - **More for expeditions** (the 14-day one is in `docs/hero.md`): 30-day runs, habit combos, a rest-day economy, a permanent talent tree, a home base. Fatigue, Morale, Injury Risk and Sprain give recovery bonuses only, with no penalties (owner, 2027-01-02).
 - **Combat, items and life skills:** the combat foundation is built (`docs/hero.md`). For the rest, the owner's full design is in `docs/combat-and-life-skills.md`, with the conflicts to settle first. It overlaps the parked game systems.
 - **Enemies and bosses:** five acts of enemies, elites and bosses are in `docs/enemies-and-bosses.md`, with the points to settle first. It overlaps the parked enemy roles and status effects. The acts are story chapters on top of today's areas. Act 1 and its boss are built (`docs/hero.md`).

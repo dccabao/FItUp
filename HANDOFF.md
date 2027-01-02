@@ -33,22 +33,39 @@ Every idea the owner has shared that isn't fully built. On 2027-01-02 at noon ev
 - **Parked**: the owner said to park it. Don't build it until the owner asks.
 - **Dropped**: the owner took it out of the plan. Don't build it.
 - **Not yet decided**: nobody has said build or park. Ask first.
+- **Design decided, not when to build**: the owner has settled how it works. Don't build it until the owner asks.
 
 ### The roguelike part
+
+The owner added the full design for routes, rewards and risk on 2027-01-02. Rules, build order, acceptance criteria and 6 points to settle first are in [docs/roguelike-runs.md](docs/roguelike-runs.md). Design only: nothing is built, merged or installed until the owner asks.
+
 | Feature | Status | What it is |
 |---|---|---|
 | Weekly run | Built | New run each Monday: floors, a boss every 5 floors, pick 1 of 3 relics at the start and after each boss. Only the floor and relics reset. |
-| Run map | Not yet decided | Choose a path: a fight, a rest site, a treasure room or an event. |
+| Run map | Design decided, not when to build | A small branching map over the weekly floors. Shows the next two or three rooms with their reward categories and hazards. While the player is away, the run waits at its last floor and picks nothing. |
+| Room types | Design decided, not when to build | Battle, Elite, Treasure, Camp, Event and Boss. |
+| Room rewards | Design decided, not when to build | Every room pays something small right away. Elites give 1 of 3 rewards. |
+| Camp rooms | Design decided, not when to build | Recover, swap a skill or build, remove a minor effect, or take a few materials. |
+| Push your luck | Design decided, not when to build | After a milestone room: bank and go on safely, or take a modifier for a better next reward. |
+| Banked rewards | Design decided, not when to build | Room XP and materials are safe at once. A failed push loses only its bonus cache. |
+| Boss reward choice and reveal | Design decided, not when to build | Pick 1 of 3 (gear, relic or materials) after a short animation and sound. |
+| Loot reveal | Partly built, the rest: design decided | Chests and the stat comparison exist. Left: a skippable reveal with rarity, effect, then Equip, Keep or Salvage. |
+| Odds on screen | Partly built, the rest: design decided | The Wardrobe shows its odds. Left: the odds of chests and every other random reward. |
+| Run build on screen | Partly built, the rest: design decided | Left: combined relic effects, perks and bosses left, core combat stats, the next threat, and what a choice changed, in one place. |
+| Run entry and run end | Partly built, the rest: design decided | Left: what resets at the start, and what was banked, lost and comes next at the end. |
+| Expedition routes | Design decided, not when to build | A new route for each expedition, after the weekly run feels good. |
 | Run charge | Being tested | Habits fill a small meter. Spend it on a reroll or a fourth choice. |
 | Run history | Being tested | Floor, bosses and relics of each finished run. |
 | Expeditions | 14 days being tested, 30 days not yet decided | Long runs in place of endless streaks. Each new run has a fresh seed and a new modifier. |
-| Run modifiers | Being tested, partly built | Shown before the run begins. An expedition has one of five. Left: several at once, and modifiers for the weekly run. |
+| Run modifiers | Being tested, partly built | Shown before the run begins. An expedition has one of five. Left: several at once, and modifiers for the weekly run, which the roguelike design includes. |
 | How a run ends | Being tested | At the final boss, or when the player leaves. A missed day or a bad week never ends it. What was banked stays. |
 | Relics | Being tested, partly built | Different habits each offer a relic for the run. Left: more relic ideas, and picking starting relics. The owner's idea: healthy actions draft buffs that last for the run. Examples: Iron Stomach (protein, +15% stamina regen), Clarity (8 hours of sleep, double crit chance on tomorrow's workout). Pick starting relics too. |
-| Relic pairs | Not yet decided | Two relics that go together give a special effect. Finding a pair adds it to the Compendium. |
+| New relics | Design decided, not when to build | Only ones that change how a build plays. Eight examples, such as Bulwark Core and Last Ember. |
+| Relic combinations | Design decided, not when to build | Relics that go together give a special effect, shown before the pick. Found ones go into the Compendium. |
+| Relic limit | Design decided, not when to build | With too many, the player picks one to replace. The number is open. |
 | Habit focus for a run | Not yet decided | The player picks which kind of habit the run favors. |
 | Week 2 boss | Being tested | The big fight that closes a 14-day run. |
-| Compendium | Not yet decided | Combos found in a run join the relic pool for good. |
+| Compendium | Records: design decided, not when to build. Pool: not yet decided | Keeps found relics, combinations, enemies and recipes. The older idea that combos join the relic pool for good is still open. |
 | Relic bans and rerolls | Rerolls being tested, bans not yet decided | Remove or swap relics the player doesn't want, such as running ones. |
 
 ### Kept between runs
@@ -156,7 +173,7 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 | Looks apart from combat gear | Partly built | The Wardrobe has outfit colors, hair, pets and titles. Each item saves its look apart from its power and rarity. Left: picking how worn gear looks. |
 | Drops from ordinary enemies | Not yet decided | Materials and sometimes gear. Only bosses drop loot today. |
 | Elite drops | Not yet decided | Better materials or a focused item. |
-| Boss reward choice | Not yet decided | Pick one of several useful rewards. Today a boss drops one chest. |
+| Boss reward choice | Design decided, not when to build | See "The roguelike part". Today a boss drops one chest. |
 | Salvage into fitting materials | Partly built | Everything gives wood and ore today. |
 | Material details | Not yet decided | Where a material comes from and what it is for. |
 
@@ -258,7 +275,7 @@ Every enemy, boss phase, counter and drop, with 6 points to settle first, is in 
 | Act materials | Not yet decided | Each act has its own material family that combines with life skill materials. |
 | Rare drops that unlock things | Not yet decided | A recipe, look, title or Sanctuary decoration. Never needed for a must-have upgrade. |
 | Reward record for each enemy | Not yet decided | XP, amounts, odds, recipe links, first-discovery and completion rewards. |
-| Next enemy action | Not yet decided | The fight view shows what the enemy does next. |
+| Next enemy action | Design decided, not when to build | The fight view shows what the enemy does next. Also in the roguelike design. |
 | Defensive skills by themselves | Not yet decided | Block, heal and interrupt skills fire when their conditions are met. |
 | Three postures | Not yet decided | Balanced, Guarded or Aggressive, set before the fight. Details for "Combat posture" above. |
 | Enemy pages in the Compendium | Partly built | The owner also calls it the bestiary. Art, silhouettes and times beaten exist in the monster book. Left: act, role, tells, hints about behavior and drops, recipe links, rewards. |
@@ -314,6 +331,7 @@ Section 14 of the owner's design. **Parked:** the owner answered "yes" on 2027-0
 3. Combat, items and life skills: which part comes first, and do enemy roles, boss phases, status effects, keys and goals, which are parked but came back in it, stay parked? The 11 conflicts are at the top of `docs/combat-and-life-skills.md`.
 4. Which habits are at the core of a run: workouts, steps, food, sleep or your own?
 5. Enemies and bosses: is the map of the 17 monsters right? It is in `docs/enemies-and-bosses.md`, with the other points.
+6. Roguelike runs: the 6 points at the end of `docs/roguelike-runs.md`. The biggest is whether run bosses can fall without real tasks.
 
 ## For the next build
 - Nothing yet. Add notes from playing here.

@@ -86,6 +86,18 @@
 
 Sprites are text in `HeroArt.swift` and `EnemyArt.swift`, all original. The hero is drawn in layers with shared anchor points, so a new item is one new sprite and works in every pose. To see everything as one sheet, run the `drawSheet` test with `ART_SHEET` set to a file path.
 
+## Planned for runs: not built
+
+The owner's design of 2027-01-02. Full rules, build order and what to settle first are in `docs/roguelike-runs.md`. The rules above stay true until a part is built.
+
+- **Route:** a small map over today's floors, with Battle, Elite, Treasure, Camp, Event and Boss rooms. A boss stays on every fifth floor. Reward categories and hazards show before the choice. While the player is away, the run waits at its last floor and picks nothing.
+- **Rewards:** every room pays at once, and that is banked. Elites and bosses give 1 of 3 rewards.
+- **Relics:** the 25 habit relics, run charge and the draft after bosses stay. New relics change how a build plays, combinations show before the pick, and a limit asks which relic to replace.
+- **Risk:** optional modifiers for a better next reward. A failed push loses only its bonus cache, never XP from tasks, gear, looks or saved progress.
+- **Camps:** recover, swap a skill or build, or take a few materials. Resting costs nothing.
+- **Kept apart:** task perks come from real tasks and run relics from the run. No task is needed to enter or finish a run.
+- **Weekly run first.** Expeditions get routes once it feels good.
+
 ## Later
 
 - **Known flaw:** the glow of a legendary or better sword is cut off at the tip when it is raised or swung, because the hero picture (48 by 36) ends there.
