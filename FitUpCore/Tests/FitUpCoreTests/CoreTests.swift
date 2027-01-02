@@ -226,7 +226,8 @@ private func clear(_ s: inout GameState, _ n: Int) {
 
     s.stage = 2
     let custom = CustomQuest(title: "Read")
-    #expect(s.addCustom(custom))
+    let added = s.addCustom(custom)
+    #expect(added)
     s.reminderTimes[custom.id] = TimeOfDay(20)
     s.mutedQuests.insert(custom.id)
     clear(&s, 0)
