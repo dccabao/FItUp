@@ -272,7 +272,10 @@ private struct CraftCard: View {
                 Text(cost.joined(separator: ", ")).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            Button(skill == .jewelcrafting ? "Set" : "Make") { made = store.update { $0.craft(recipe) } }
+            Button(skill == .jewelcrafting ? "Set" : "Make") {
+                made = store.update { $0.craft(recipe) }
+                SoundPlayer.shared.playFight("craft", volume: 0.8, always: true)
+            }
                 .buttonStyle(.bordered).frame(minHeight: 44)
                 .disabled(!hero.canCraft(recipe))
                 .accessibilityLabel(skill == .jewelcrafting ? "Set \(title) into \(slot.title.lowercased())" : "Make \(title)")

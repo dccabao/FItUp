@@ -212,6 +212,16 @@ final class GameStore {
         taps = taps.suffix(3) + [Tap(skill: skill, second: second, enemy: hero?.enemyNumber)]
     }
 
+    /// A cast by hand needs its monster in reach, so that one skips the rest of its walk.
+    func isTapped(_ hero: Adventure, time: Double) -> Bool {
+        taps.contains { $0.second == Int(time) || (Double($0.second) <= time && $0.enemy == hero.enemyNumber) }
+    }
+
+    /// What this second of the fight shows and sounds like, casts by hand included.
+    func blow(_ hero: Adventure, second: Int, level: Int) -> Blow {
+        hero.blow(second: second, level: level, tapped: taps.first { $0.second == second }?.skill)
+    }
+
     /// Works out a ready-made build without freezing the screen. Drops it when the player moved on meanwhile.
     func use(_ recipe: BuildRecipe) async {
         guard let hero = state.adventure else { return }

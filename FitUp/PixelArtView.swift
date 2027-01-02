@@ -106,15 +106,15 @@ struct BattleScene: View {
         .clipShape(.rect(cornerRadius: 14))
         .accessibilityHidden(true)
         .sensoryFeedback(.impact(weight: .medium), trigger: crits)
+        .modifier(FightSounds())
         .task(id: reduceMotion) {
-            // Buzzes and rings on critical hits. It stops when the Hero tab is closed.
+            // Buzzes on critical hits. It stops when the Hero tab is closed.
             while !Task.isCancelled, !reduceMotion {
                 let now = Date.now.timeIntervalSinceReferenceDate
                 let hit = now.rounded(.down) + 0.72
                 try? await Task.sleep(for: .seconds(hit > now ? hit - now : hit + 1 - now))
                 guard !Task.isCancelled, landsCritical(at: .now) else { continue }
                 crits += 1
-                SoundPlayer.shared.play(.crit, volume: 0.35)
             }
         }
     }
@@ -122,25 +122,18 @@ struct BattleScene: View {
     private func landsCritical(at date: Date) -> Bool {
         let level = store.state.level.level
         guard let hero = store.state.adventure(at: date, level: level), hero.activity.skill == nil,
-              hero.isStuck(level: level) || Self.fight(hero) >= Self.walkPart || isTapped(hero, time: date.timeIntervalSinceReferenceDate)
+              hero.isStuck(level: level) || Self.fight(hero) >= Self.walkPart || store.isTapped(hero, time: date.timeIntervalSinceReferenceDate)
         else { return false }
         return blow(hero, second: Int(date.timeIntervalSinceReferenceDate), level: level).isCritical
     }
 
-    /// A cast by hand needs its monster in reach, so that one skips the rest of its walk.
-    private func isTapped(_ hero: Adventure, time: Double) -> Bool {
-        store.taps.contains { $0.second == Int(time) || (Double($0.second) <= time && $0.enemy == hero.enemyNumber) }
-    }
-
-    private func blow(_ hero: Adventure, second: Int, level: Int) -> Blow {
-        hero.blow(second: second, level: level, tapped: store.taps.first { $0.second == second }?.skill)
-    }
+    private func blow(_ hero: Adventure, second: Int, level: Int) -> Blow { store.blow(hero, second: second, level: level) }
 
     /// The first part of each enemy is the walk to it.
-    private static let walkPart = 0.3
+    static let walkPart = 0.3
 
     /// How far into the current enemy, from 0 to 1.
-    private static func fight(_ hero: Adventure) -> Double {
+    static func fight(_ hero: Adventure) -> Double {
         (hero.fightProgress * (hero.isBossFight ? 1 : Double(Adventure.enemiesPerFloor))).truncatingRemainder(dividingBy: 1)
     }
 
@@ -149,7 +142,7 @@ struct BattleScene: View {
 
         let fight = Self.fight(hero)
         let walkPart = Self.walkPart
-        let walked = stuck || isTapped(hero, time: time) ? 1 : min(1, fight / walkPart)
+        let walked = stuck || store.isTapped(hero, time: time) ? 1 : min(1, fight / walkPart)
         let walking = walked < 1
         let steps = Double(hero.enemyNumber) + walked
         let gap: CGFloat = 64

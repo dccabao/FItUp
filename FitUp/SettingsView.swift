@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @AppStorage("appearance") private var appearance = Appearance.dark
     @AppStorage(SoundPlayer.settingKey) private var soundEffects = true
+    @AppStorage(SoundPlayer.fightVolumeKey) private var fightVolume = SoundPlayer.fightVolumeDefault
     @State private var blocked = false
 
     private var remindersOn: Binding<Bool> {
@@ -46,8 +47,22 @@ struct SettingsView: View {
                 Section {
                     Toggle("Sound effects", isOn: $soundEffects)
                         .onChange(of: soundEffects) { SoundPlayer.shared.play(.task) }
+                    if soundEffects {
+                        VStack(alignment: .leading) {
+                            Text("Hero fight volume").accessibilityHidden(true)
+                            Slider(value: $fightVolume, in: 0...1) {
+                                Text("Hero fight volume")
+                            } minimumValueLabel: {
+                                Image(systemName: "speaker.slash.fill").accessibilityHidden(true)
+                            } maximumValueLabel: {
+                                Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
+                            } onEditingChanged: { editing in
+                                if !editing { SoundPlayer.shared.playFight("hit-warrior-1", volume: 0.6) }
+                            }
+                        }
+                    }
                 } footer: {
-                    Text("Silent mode mutes them, and your music keeps playing. Reminder sounds are set in iPhone Settings.")
+                    Text("If you hear nothing, turn off silent mode on your iPhone. Your music keeps playing. Reminder sounds are set in iPhone Settings.")
                 }
                 .listRowBackground(Color.card)
 
