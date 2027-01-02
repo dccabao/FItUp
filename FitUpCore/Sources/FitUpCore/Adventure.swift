@@ -6,6 +6,8 @@ public enum Activity: String, CaseIterable, Codable, Identifiable, Sendable {
     case smelting, woodworking, leatherworking, weaving
     /// The endless tower, open from the endgame level.
     case tower
+    /// One try at the boss of the story.
+    case story
     public var id: Self { self }
     public var title: String { rawValue.capitalized }
     public var skill: LifeSkill? { LifeSkill(rawValue: rawValue) }
@@ -37,6 +39,9 @@ struct HeroDay: Codable, Equatable, Sendable {
     var idleSeconds = 0.0
     /// Habit families that were done. Optional, so older saves still load.
     var families: Set<String>?
+    /// Task perks the day earned, and the combo the player took. Optional, so older saves still load.
+    var perks: Set<String>?
+    var combo: String?
 
     var xp: Int {
         trailChests * Adventure.xpPerChest + min(Adventure.idleXPPerDay, Int(idleSeconds / Adventure.secondsPerIdleXP))
@@ -48,6 +53,7 @@ public enum AdventureEvent: Equatable, Sendable {
     /// Trail chests from walking.
     case chests(Int)
     case newRun
+    case storyBossBeaten
 }
 
 /// The idle RPG. It reads real tasks but never changes stages, streaks or cleared days.
@@ -138,6 +144,16 @@ public struct Adventure: Codable, Equatable, Sendable {
     public internal(set) var lastSeen: Date
     /// The last boss that fell. Optional, so older saves still load.
     public internal(set) var lastFight: FightSummary?
+    /// Perks that wait for the player, by raw value.
+    var savedPerks: [String: Int] = [:]
+    /// Nights with 8 hours that the player hasn't claimed.
+    public internal(set) var restedWaiting = 0
+    var perks: [ActivePerk] = []
+    /// Health of the Milemarker, set at the first try.
+    var storyHealth: Double?
+    var storyProgress = 0.0
+    public internal(set) var storyBeaten = false
+    var storyReward: String?
     /// Looks from pulls.
     public internal(set) var wardrobe = Wardrobe()
 
@@ -194,6 +210,13 @@ public struct Adventure: Codable, Equatable, Sendable {
         shelves = try c.decodeIfPresent([String: BuildShelf].self, forKey: .shelves) ?? [:]
         taps = try c.decodeIfPresent([String: Date].self, forKey: .taps) ?? [:]
         lastFight = try? c.decodeIfPresent(FightSummary.self, forKey: .lastFight)
+        savedPerks = try c.decodeIfPresent([String: Int].self, forKey: .savedPerks) ?? [:]
+        restedWaiting = try c.decodeIfPresent(Int.self, forKey: .restedWaiting) ?? 0
+        perks = try c.decodeIfPresent([ActivePerk].self, forKey: .perks) ?? []
+        storyHealth = try c.decodeIfPresent(Double.self, forKey: .storyHealth)
+        storyProgress = try c.decodeIfPresent(Double.self, forKey: .storyProgress) ?? 0
+        storyBeaten = try c.decodeIfPresent(Bool.self, forKey: .storyBeaten) ?? false
+        storyReward = try c.decodeIfPresent(String.self, forKey: .storyReward)
         days = try c.decodeIfPresent([HeroDay].self, forKey: .days) ?? []
         wardrobe = try c.decodeIfPresent(Wardrobe.self, forKey: .wardrobe) ?? Wardrobe()
     }
@@ -214,10 +237,10 @@ public struct Adventure: Codable, Equatable, Sendable {
     // MARK: Strength
 
     public var isBossFloor: Bool { finalBossIsHere || floor.isMultiple(of: Self.bossEvery) }
-    /// One big enemy, in the run or in the tower.
-    public var isBossFight: Bool { inTower || isBossFloor }
+    /// One big enemy, in the run, in the tower or in the story.
+    public var isBossFight: Bool { inTower || inStory || isBossFloor }
     /// Progress of whatever fight is on the screen, from 0 to 1.
-    public var fightProgress: Double { inTower ? towerProgress : progress }
+    public var fightProgress: Double { inTower ? towerProgress : inStory ? storyProgress : progress }
     var bossesBeaten: Int { (floor - 1) / Self.bossEvery }
 
     /// Nil until it is chosen at the class change level.
@@ -241,6 +264,8 @@ public struct Adventure: Codable, Equatable, Sendable {
             total = total + spec.bonuses
             if level >= HeroClass.advancedLevel { total = total + HeroClass.advancedBonus }
         }
+        total = total + perkBonuses
+        if pickedStoryReward == .tool { total = total + StoryReward.toolBonus }
         if relics.contains(.trophyHunter) { total.power += 5 * bossesBeaten }
         return total
     }
@@ -254,14 +279,14 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     private var enemyHealth: Double { 20 * pow(1.15, Double(floor - 1)) }
 
-    /// Seconds the hero needs for this boss.
+    /// Seconds of the hero's own damage that beat this boss.
     func bossTime(level: Int) -> Double {
-        (inTower ? towerHealth : expedition?.finalHealth ?? 10 * enemyHealth) * enemy.toughness(against: heroClass) / bossDamage(level: level)
+        (inTower ? towerHealth : inStory ? storyHealth ?? 0 : expedition?.finalHealth ?? 10 * enemyHealth) * enemy.toughness(against: heroClass) / bossDamage(level: level)
     }
 
     /// Strike seconds still missing to beat this boss. Zero when the hero can win.
     func chargeMissing(level: Int) -> Double {
-        isBossFight ? max(0, bossTime(level: level) - bossFight(level: level).survival - charge) : 0
+        isBossFight ? max(0, duel(level: level).strikes - charge) : 0
     }
 
     /// True when the hero falls before the boss does. A lost fight costs nothing. Real tasks, levels, gear and defense fix it.
@@ -269,7 +294,8 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     /// How close the saved strikes are to beating this boss, from 0 to 1.
     public func bossReadiness(level: Int) -> Double {
-        min(1, (bossFight(level: level).survival + charge) / bossTime(level: level))
+        let duel = duel(level: level)
+        return min(1, (duel.fight.reached + charge) / duel.work)
     }
 
     // MARK: Time
@@ -295,21 +321,25 @@ public struct Adventure: Codable, Equatable, Sendable {
             // Nothing left to refine, so back to the fight.
             activity = .fighting
         }
+        var events: [AdventureEvent] = []
+        if inStory {
+            (events, seconds) = fightMilemarker(seconds, level: level)
+            guard seconds > 0 else { return events }
+        }
         if inTower { return climb(seconds, level: level) }
         if expedition?.isCleared == true {
             expedition?.spare += seconds
-            return []
+            return events
         }
-        var events: [AdventureEvent] = []
         var left = seconds
         while left > 0 {
             let needed: Double
-            var boss: (fight: BossFight, time: Double)?
+            var boss: Duel?
             if isBossFloor {
-                let (fight, time) = (bossFight(level: level), bossTime(level: level))
-                guard time - fight.survival <= charge else { break }
-                needed = min(time, fight.survival)
-                boss = (fight, time)
+                let duel = duel(level: level)
+                guard duel.won else { break }
+                needed = duel.length
+                boss = duel
             } else {
                 let each = max(3, enemyHealth / damage(level: level))
                 let toughness = (0..<Self.enemiesPerFloor).reduce(0) { $0 + enemy(number: $1).toughness(against: heroClass) }
@@ -322,12 +352,13 @@ public struct Adventure: Codable, Equatable, Sendable {
             }
             left -= toGo
             if let boss {
-                lastFight = summary(of: boss.fight, time: boss.time, level: level)
-                charge -= max(0, boss.time - needed)
+                lastFight = summary(of: boss, level: level)
+                charge -= boss.strikes
                 beaten[enemy.rawValue, default: 0] += 1
                 if inFinalFight { return events + [beatFinalBoss(level: level, secondsLeft: left)] }
                 events.append(.bossBeaten(floor: floor, loot: dropBossLoot(
                     level: level, floor: floor, atLeast: enemy.isDragon ? .rare : .common)))
+                bossFell()
             } else {
                 for number in 0..<Self.enemiesPerFloor { beaten[enemy(number: number).rawValue, default: 0] += packSize(number: number) }
             }
@@ -493,7 +524,12 @@ extension GameState {
     public mutating func openChests(_ count: Int = 1) -> [Item] { adventure?.openChests(count) ?? [] }
     public mutating func send(to activity: Activity) {
         guard activity != .tower || isEndgame else { return }
-        adventure?.activity = activity
+        if activity == .story {
+            let level = level.level
+            adventure?.meetMilemarker(level: level)
+        } else {
+            adventure?.activity = activity
+        }
     }
 
     @discardableResult
@@ -567,6 +603,7 @@ extension GameState {
             hero.essence += 2 * fresh
         }
         for family in habitFamilies(on: day, calendar: calendar) { hero.earn(family, on: day) }
+        for perk in taskPerks(on: day, calendar: calendar) { hero.earn(perk, on: day) }
         // Skip storing days where nothing happened.
         if hero != adventure { adventure = hero }
         return fresh > 0 ? [.chests(fresh)] : []

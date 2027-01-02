@@ -167,7 +167,16 @@ Refining works in batches and never needs a click for each piece. Monsters give 
 
 **Decided by the owner on 2027-01-02:** these perks replace the older task buffs (Momentum, Training, Quickstep, Focus, Guard, Rested). Habit relics and run charge stay as they are. Perks help the next fights, and relics last the whole run.
 
-**To settle before building**
+**Built on 2027-01-02, with these choices by Claude for the owner to change:**
+- One fight is one beaten boss. Ordinary monsters would use a perk up in minutes, and lost tries are free.
+- The player starts each perk, so none is wasted while away.
+- Each task gives its perk once a day, 3 saved at most.
+- Stagger means that the boss misses its first hits. There is no stagger bar.
+- Gathering perks give a fixed number of extra pieces, so they don't count hours.
+- A sport gives Training, because the strength session opens in stage 2.
+- Not built: the milestone rewards now and then.
+
+**What was open before building**
 1. **Hero health first.** Quickstep, Ready Guard, stagger and healing need the new fight rules from conflict 2. Training, Clear Focus and Trail Sense mostly fit today's fights.
 2. **What is one fight?** The hero beats 20 monsters or packs a floor, also while away, so a perk counted in normal fights could be gone before the player looks. Counting bosses, or using a perk only when the player picks it, avoids that.
 3. **Names.** Charge would mean perk charges, run charge and the Engineer's resource. Clear Focus and Ready Guard repeat the names in conflict 10.

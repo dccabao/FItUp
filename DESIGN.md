@@ -11,6 +11,7 @@ Say it "eff it up". Real healthy habits power a pixel hero. Hero rules and numbe
 Do a real task, the hero gets stronger, a boss falls, loot shows on the hero, and the next goal is clear.
 
 ## Daily tasks
+- Tasks also save perks for boss fights. The player starts them, and they only ever help.
 - A day clears with 3 glasses of water, chin tucks and 1 movement break. Everything else is bonus.
 - Custom tasks and sports earn XP with daily limits. They don't clear a day.
 
@@ -35,11 +36,10 @@ Full texts are in the project chat, and project memory says where.
 
 ## Started, then paused by the owner
 - **Gear:** stats on gear, seven slots and six rarities (Common, Uncommon, Rare, Legendary, Ancient, Immortal). Gear traits and sets are dropped.
-- **Task perks and Act 1:** the five acts are story chapters on top of today's areas (`docs/enemies-and-bosses.md`).
 
 ## Not yet decided: ask the owner first
 - **More for expeditions** (the 14-day one is in `docs/hero.md`): 30-day runs, habit combos, a rest-day economy, a permanent talent tree, a home base. Fatigue, Morale, Injury Risk and Sprain give recovery bonuses only, with no penalties (owner, 2027-01-02).
 - **Combat, items and life skills:** the combat foundation is built (`docs/hero.md`). For the rest, the owner's full design is in `docs/combat-and-life-skills.md`, with the conflicts to settle first. It overlaps the parked game systems.
-- **Enemies and bosses:** five acts of enemies, elites and bosses are in `docs/enemies-and-bosses.md`, with the points to settle first. It overlaps the parked enemy roles and status effects.
+- **Enemies and bosses:** five acts of enemies, elites and bosses are in `docs/enemies-and-bosses.md`, with the points to settle first. It overlaps the parked enemy roles and status effects. The acts are story chapters on top of today's areas. Act 1 and its boss are built (`docs/hero.md`).
 - **Smaller ideas:** Apple Health checks, a camera rep counter, a sure crit after a real task.
 - **TestFlight** (paid Apple account).

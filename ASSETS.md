@@ -8,6 +8,7 @@ Everything is original and made in code. Nothing is downloaded, so there is noth
 | Monsters, bosses, dragons | `EnemyArt.swift`, `MonsterSprites.swift` (same folder) | Sprites written as text |
 | Materials, meals, potions, gems | `GoodsArt.swift` (same folder) | Sprites written as text |
 | Pets | `PetArt.swift` (same folder) | Sprites written as text |
+| The Milemarker's sign and signposts | `drawSigns` in `FitUp/PixelArtView.swift` | Drawn in code |
 | Skill effects | `FitUp/SkillArt.swift` | Drawn in code |
 | All sounds | `FitUp/Sounds/*.wav` | `python3 scripts/make_sounds.py` |
 | App icon | `FitUp/Assets.xcassets/AppIcon.appiconset/icon.png` | Made for this app by Claude |

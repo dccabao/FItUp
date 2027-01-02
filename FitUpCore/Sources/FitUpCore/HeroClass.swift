@@ -36,11 +36,16 @@ public struct Bonuses: Equatable, Sendable {
     public var shield = 0
     /// Part of the hero's health that comes back every 3 seconds of a boss fight.
     public var recovery = 0
+    /// Hits of a boss that are dodged for sure, the first ones that would land.
+    public var sidesteps = 0
+    /// Hits a boss loses at the start of the fight.
+    public var stagger = 0
 
     public init(
         power: Int = 0, boss: Int = 0, speed: Int = 0, charge: Int = 0, gather: Int = 0, luck: Int = 0, crit: Int = 0, critDamage: Int = 0,
         basic: Int = 0, skill: Int = 0, haste: Int = 0, area: Int = 0, ailment: Int = 0, solo: Int = 0,
-        vitality: Int = 0, block: Int = 0, dodge: Int = 0, armor: Int = 0, shield: Int = 0, recovery: Int = 0
+        vitality: Int = 0, block: Int = 0, dodge: Int = 0, armor: Int = 0, shield: Int = 0, recovery: Int = 0,
+        sidesteps: Int = 0, stagger: Int = 0
     ) {
         (self.power, self.boss, self.speed) = (power, boss, speed)
         (self.charge, self.gather, self.luck) = (charge, gather, luck)
@@ -49,6 +54,7 @@ public struct Bonuses: Equatable, Sendable {
         (self.area, self.ailment, self.solo) = (area, ailment, solo)
         (self.vitality, self.block, self.dodge) = (vitality, block, dodge)
         (self.armor, self.shield, self.recovery) = (armor, shield, recovery)
+        (self.sidesteps, self.stagger) = (sidesteps, stagger)
     }
 
     static func + (a: Bonuses, b: Bonuses) -> Bonuses {
@@ -56,7 +62,8 @@ public struct Bonuses: Equatable, Sendable {
                 gather: a.gather + b.gather, luck: a.luck + b.luck, crit: a.crit + b.crit, critDamage: a.critDamage + b.critDamage,
                 basic: a.basic + b.basic, skill: a.skill + b.skill, haste: a.haste + b.haste, area: a.area + b.area,
                 ailment: a.ailment + b.ailment, solo: a.solo + b.solo,
-                vitality: a.vitality + b.vitality, block: a.block + b.block, dodge: a.dodge + b.dodge, armor: a.armor + b.armor, shield: a.shield + b.shield, recovery: a.recovery + b.recovery)
+                vitality: a.vitality + b.vitality, block: a.block + b.block, dodge: a.dodge + b.dodge, armor: a.armor + b.armor, shield: a.shield + b.shield, recovery: a.recovery + b.recovery,
+                sidesteps: a.sidesteps + b.sidesteps, stagger: a.stagger + b.stagger)
     }
 
     static func * (a: Bonuses, n: Int) -> Bonuses {
@@ -64,7 +71,8 @@ public struct Bonuses: Equatable, Sendable {
                 gather: a.gather * n, luck: a.luck * n, crit: a.crit * n, critDamage: a.critDamage * n,
                 basic: a.basic * n, skill: a.skill * n, haste: a.haste * n, area: a.area * n,
                 ailment: a.ailment * n, solo: a.solo * n,
-                vitality: a.vitality * n, block: a.block * n, dodge: a.dodge * n, armor: a.armor * n, shield: a.shield * n, recovery: a.recovery * n)
+                vitality: a.vitality * n, block: a.block * n, dodge: a.dodge * n, armor: a.armor * n, shield: a.shield * n, recovery: a.recovery * n,
+                sidesteps: a.sidesteps * n, stagger: a.stagger * n)
     }
 
     /// For example "+15% power, -20% boss damage".
@@ -77,6 +85,8 @@ public struct Bonuses: Equatable, Sendable {
             (recovery, "health every 3 seconds"),
         ]
         var words = parts.filter { $0.0 != 0 }.map { "\($0.0 > 0 ? "+" : "")\($0.0)% \($0.1)" }
+        if sidesteps > 0 { words.append("dodges \(sidesteps == 1 ? "a boss hit" : "\(sidesteps) boss hits") for sure") }
+        if stagger > 0 { words.append("the boss misses its first \(stagger) hits") }
         if solo > 0 { words.append("only your first skill is cast, twice as often") }
         return words.joined(separator: ", ")
     }

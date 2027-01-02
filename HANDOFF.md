@@ -1,6 +1,6 @@
 # Handoff: what works now and what's next
 
-Updated 2027-01-02, 12:20 PM Manila. Check open pull requests for anything newer.
+Updated 2027-01-02, 3:50 PM Manila. Check open pull requests for anything newer.
 
 ## Works now (main, with PR 10 and PR 14)
 - **Today:** tiny daily tasks, reminders, custom tasks, sports, check-in, weight log.
@@ -14,6 +14,7 @@ Updated 2027-01-02, 12:20 PM Manila. Check open pull requests for anything newer
 **On the iPhone:** `4dd55bd`, with PRs 17, 18, 19 and 21. The combat foundation (PR 24) is not on it yet.
 
 ## Being tested
+- **Task perks, combos and Act 1** (bundle 2, not merged): seven perks from tasks, four combos, and the story with its boss, the Milemarker. Rules are in `docs/hero.md`, and the choices made are in `docs/combat-and-life-skills.md` and `docs/enemies-and-bosses.md`.
 - **Combat foundation** (bundle 1, PR 24, merged, not on the iPhone yet): hero health, lost boss fights that cost nothing, one stat sheet, the order of a hit, and a fight summary. Rules are in `docs/hero.md`, and the choices on the 11 conflicts in `docs/combat-and-life-skills.md`.
 - **Delete all progress** (PR 19, merged, on the iPhone): last section in Settings, with two confirmations. It clears everything except reminder, sound and look settings. A new saved setting must be copied in `GameState.startedOver`, or it is reset too.
 - **Habit relics, run charge and run history** (PR 18, merged, on the iPhone): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
@@ -68,7 +69,7 @@ Every idea the owner has shared that isn't fully built. On 2027-01-02 at noon ev
 ### Habits that work together
 | Feature | Status | What it is |
 |---|---|---|
-| Habit combos | Not yet decided | Different habits boost each other, so the week becomes a build. |
+| Habit combos | Not yet decided, combo perks being tested | Different habits boost each other, so the week becomes a build. |
 | Circadian | Not yet decided | Water plus early sunlight multiplies step rewards. |
 | Early Bird | Not yet decided | 8 hours of sleep plus a morning walk gives a relic. |
 | Hybrid Class | Not yet decided | Mobility plus strength training opens its own talent tree. |
@@ -213,37 +214,37 @@ The design also repeats ideas that have a row elsewhere in this list: Sanctuary,
 
 ### Task perks (the owner's message of 2027-01-02)
 
-Real tasks give strong perks, and the hero still progresses without them. Details and what to settle are under "Task perks" in [docs/combat-and-life-skills.md](docs/combat-and-life-skills.md). **Decided by the owner on 2027-01-02:** these perks replace the older task buffs, and habit relics and run charge stay next to them. The owner started them with Act 1 as "bundle 2", then paused it. The draft is on `claude/project-thread-bada7u` and doesn't build yet.
+Real tasks give strong perks, and the hero still progresses without them. Details and what to settle are under "Task perks" in [docs/combat-and-life-skills.md](docs/combat-and-life-skills.md). **Decided by the owner on 2027-01-02:** these perks replace the older task buffs, and habit relics and run charge stay next to them. Being tested with Act 1 as bundle 2, except the milestone rewards.
 
 | Feature | Status | What it is |
 |---|---|---|
-| Quickstep | Being built, paused by the owner | Movement break: dodge one attack or a short evasion window. |
-| Training | Being built, paused by the owner | Strength session: more damage or stagger for the next boss or some fights. |
-| Ready Guard | Being built, paused by the owner | Mobility session: start fights with a shield or better block. |
-| Clear Focus | Being built, paused by the owner | Water goal: skill damage, resource recovery or cooldowns. |
-| Trail Sense | Being built, paused by the owner | Walk or steps goal: accuracy, loot or the next gathering trip. |
-| Rested | Being built, paused by the owner | Sleep check-in: an optional all-round bonus. Short sleep costs nothing. |
-| Recovery | Being built, paused by the owner | Pain check-in or rest day: defense, healing or the next return to training. |
-| Combo perks | Being built, paused by the owner, overlaps habit combos | Four pairs of tasks with their own perk, shown before the second task. |
-| Claim a perk | Being built, paused by the owner | The player picks one when several are ready. |
-| Perks last for fights | Being built, paused by the owner | A number of fights or activities, never hours. |
-| Saved perk charges | Being built, paused by the owner | Each perk keeps a few charges for a boss. |
+| Quickstep | Being tested | Movement break: dodge one attack or a short evasion window. |
+| Training | Being tested | Strength session: more damage or stagger for the next boss or some fights. |
+| Ready Guard | Being tested | Mobility session: start fights with a shield or better block. |
+| Clear Focus | Being tested | Water goal: skill damage, resource recovery or cooldowns. |
+| Trail Sense | Being tested | Walk or steps goal: accuracy, loot or the next gathering trip. |
+| Rested | Being tested | Sleep check-in: an optional all-round bonus. Short sleep costs nothing. |
+| Recovery | Being tested | Pain check-in or rest day: defense, healing or the next return to training. |
+| Combo perks | Being tested, overlaps habit combos | Four pairs of tasks with their own perk, shown before the second task. |
+| Claim a perk | Being tested | The player picks one when several are ready. |
+| Perks last for fights | Being tested | A number of fights or activities, never hours. |
+| Saved perk charges | Being tested | Each perk keeps a few charges for a boss. |
 | Milestone rewards | Not yet decided | Now and then a relic, a look, a talent option or lore, for totals such as 10 strength sessions or 100,000 steps. |
 
 ### Enemies and bosses (the owner's design of 2027-01-02)
 
-**Decided by the owner on 2027-01-02:** today's four areas stay, and the five acts are story chapters on top of them, and the act stories fit those places. Beating the Act 4 boss opens a story tower for Act 5, while the endless tower stays at level 100. All 17 monsters stay, and The Unfinished King is the one new enemy, as the final boss. That settles the design, not when to build it.
+**Decided by the owner on 2027-01-02:** today's four areas stay, and the five acts are story chapters on top of them, and the act stories fit those places. Beating the Act 4 boss opens a story tower for Act 5, while the endless tower stays at level 100. All 17 monsters stay, and The Unfinished King is the one new enemy, as the final boss. Being tested as bundle 2, except the milestone rewards.
 
 Every enemy, boss phase, counter and drop, with 6 points to settle first, is in [docs/enemies-and-bosses.md](docs/enemies-and-bosses.md). No health task is ever needed to beat an enemy. The boss reward choice, elite drops, fight log and loss hint already have rows above.
 
 | Feature | Status | What it is |
 |---|---|---|
 | Role for every enemy | Not yet decided, overlaps parked enemy roles | Bruiser, Skirmisher, Support, Guard, Trickster, Swarm, Elite and Boss, each with fair counters. |
-| Tells and boss phases | Not yet decided, overlaps parked enemy roles | A text or icon before a big attack, and bosses that change in three phases. |
+| Tells and boss phases | Partly built, being tested with the Milemarker | A text or icon before a big attack, and bosses that change in three phases. |
 | Enemy status effects | Not yet decided, overlaps parked status effects | Expose, Slow and Marked, plus Poison, Root, Drenched and cleansing, which are new. |
 | Enemy data sheet | Not yet decided | Role, act, fight values, attacks, tells, counters and loot for each enemy. No hidden rule breaks. |
 | Map of today's 17 monsters | Proposed, waits for the owner | Role, act and signature move for each one. Split 3, 4, 3, 3, 4, with the dragons in Act 5. |
-| Act 1: The First Steps | Story and boss being built, paused by the owner. The rest not yet decided | Ideas for moves and rewards: Roadside Nibbler, Brambleback, Lantern Moth, Hedgeward. Elite: Rift-Touched Brambleback. Boss: The Milemarker. |
+| Act 1: The First Steps | Story and boss being tested, the rest not yet decided | Ideas for moves and rewards: Roadside Nibbler, Brambleback, Lantern Moth, Hedgeward. Elite: Rift-Touched Brambleback. Boss: The Milemarker. |
 | Act 2: The Overgrown Road | Design decided, not when to build | Ideas for moves and rewards: Sapspitter, Rootsnare, Barkmaw, Thornlings. Elite: Hollow Treant. Boss: Mother of Thorns. |
 | Act 3: The Sunken Archive | Design decided, not when to build | Ideas for moves and rewards: Archive Sentry, Ink Wisp, Floodbound, Rune Scribe. Elite: Archive Custodian. Boss: The Drowned Index. |
 | Act 4: The Broken Sky | Design decided, not when to build | Ideas for moves and rewards: Galehook, Stormglass, Cloud Ram, Kite Warden. Elite: Tempest Harrier. Boss: The Skybound Colossus. |
@@ -269,7 +270,7 @@ Every enemy, boss phase, counter and drop, with 6 points to settle first, is in 
 | Task swaps and flexible weekly goals | Parked | Trade a task for another one, and set goals by the week. |
 | The owner's five classes | Parked | Vanguard, Striker, Ranger, Mystic, Warden. The app has Warrior, Ranger, Mage, Monk, Engineer. |
 | Signature skill | Parked | A build of one passive path, 2 active skills and 1 signature. The app has up to 4 active skills. |
-| Enemy roles and boss phases | Parked | Bruiser, Skirmisher, Support, Guard, Trickster, and bosses that signal their attacks. |
+| Enemy roles and boss phases | Parked, except the Milemarker's phases | Bruiser, Skirmisher, Support, Guard, Trickster, and bosses that signal their attacks. |
 | Five status effects | Parked | Burn, Slow, Expose, Guarded, Marked, the same for hero and enemies, with icons and turns left. |
 | Coins, tokens and keys | Parked | Each reward gets one clear use. Materials and chests are built. |
 | Active goals and weekly challenges | Parked | A few goals on screen, and challenges with a choice of reward. |
@@ -319,6 +320,7 @@ Section 14 of the owner's design. **Parked:** the owner answered "yes" on 2027-0
 ## Known problems
 - The glow on a raised epic or legendary sword is cut off at the tip.
 - Armor hides new hair in fights.
+- At the largest text size, the button that changes what the hero does breaks words.
 - iOS logs an audio warning at each sound, because sounds start on the main thread. Fix it only if fights stutter on the iPhone.
 
 ## Waiting on the owner

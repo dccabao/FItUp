@@ -15,6 +15,7 @@ struct FightSounds: ViewModifier {
     /// Which enemy the hero stands in front of.
     private struct Enemy: Equatable {
         let inTower: Bool
+        let inStory: Bool
         let floor: Int
         let number: Int
         let isDragon: Bool
@@ -23,6 +24,7 @@ struct FightSounds: ViewModifier {
 
         init(_ hero: Adventure) {
             inTower = hero.inTower
+            inStory = hero.inStory
             floor = hero.inTower ? hero.towerFloor : hero.floor
             number = hero.isBossFight ? 0 : Int(hero.fightProgress * Double(Adventure.enemiesPerFloor))
             isDragon = hero.enemy.isDragon
@@ -31,7 +33,7 @@ struct FightSounds: ViewModifier {
 
         /// False after a new run or a walk into the tower.
         func comes(after other: Enemy) -> Bool {
-            inTower == other.inTower && (floor, number) > (other.floor, other.number)
+            inTower == other.inTower && inStory == other.inStory && (floor, number) > (other.floor, other.number)
         }
     }
 

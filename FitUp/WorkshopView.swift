@@ -10,6 +10,7 @@ struct ActivityMenu: View {
         Menu {
             button(.fighting, "Fight", "bolt.fill")
             if store.state.isEndgame || hero.inTower { button(.tower, "Climb the tower", "building.columns.fill") }
+            if hero.storyBossIsOpen { button(.story, "Fight the \(Act1.bossName)", "signpost.right.fill") }
             ForEach([LifeSkill.Kind.gathering, .refining]) { kind in
                 Section(kind.title) {
                     ForEach(LifeSkill.allCases.filter { $0.kind == kind }) { job in
