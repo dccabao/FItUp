@@ -90,16 +90,16 @@ private extension GameState {
 
 @Test func newWeekRestartsTheRunAndKeepsTheRest() {
     var s = hero()
-    let offer = s.boostOffer!
-    s.pick(offer[0])
-    #expect(offer.count == 3 && s.boostOffer == nil)
+    let offer = s.runOffer!
+    s.pick(offer.relics[0], from: offer)
+    #expect(offer.relics.count == 3 && s.runOffer == nil)
     s.sync(at(1, 12))
-    #expect(s.boostOffer != nil)
+    #expect(s.runOffer != nil)
     let before = s.adventure!
     let events = s.sync(at(4, 4)) // Monday, when the day rolls over
     #expect(events == [.newRun])
     let after = s.adventure!
-    #expect(after.floor == 1 && after.boosts.isEmpty)
+    #expect(after.floor == 1 && after.relics.isEmpty)
     #expect(after.bag == before.bag && after.charge == before.charge && after.bestFloor == before.bestFloor)
 }
 
@@ -302,7 +302,7 @@ private extension GameState {
             for _ in 0..<(hour == 23 ? 0 : 2) { s.done("water", day) }
             if hour == 13 { s.done("chin-tucks", day); s.done("breaks", day) }
             if hour == 18 { s.done("sleep", day); s.recordSteps(3000, on: day) }
-            while let boost = s.boostOffer?.first { s.pick(boost) }
+            while let offer = s.runOffer ?? s.habitOffers.first { s.pick(offer.relics[0], from: offer) }
             _ = s.openChests(99)
             for item in s.adventure!.bag where item.power > s.adventure!.item(in: item.slot)!.power { s.equip(item) }
             while let slot = ItemSlot.allCases.filter({ s.adventure!.canUpgrade($0, level: s.level.level) })

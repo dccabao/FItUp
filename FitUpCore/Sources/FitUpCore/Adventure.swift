@@ -35,6 +35,8 @@ struct HeroDay: Codable, Equatable, Sendable {
     var sportXP: Int?
     var trailChests = 0
     var idleSeconds = 0.0
+    /// Habit families that were done. Optional, so older saves still load.
+    var families: Set<String>?
 
     var xp: Int {
         trailChests * Adventure.xpPerChest + min(Adventure.idleXPPerDay, Int(idleSeconds / Adventure.secondsPerIdleXP))
@@ -79,12 +81,21 @@ public struct Adventure: Codable, Equatable, Sendable {
     public internal(set) var floor = 1
     /// How far into the floor, or into the boss fight, from 0 to 1.
     public internal(set) var progress = 0.0
+    /// Relics from the start of the run and from bosses.
     var picks: [String] = []
+    /// Answers to the habit offers, skipped ones included.
+    var habitPicks: [HabitPick] = []
+    /// What an offer shows after a reroll or a fourth choice, by offer id.
+    var paidOffers: [String: [String]] = [:]
     public internal(set) var bestFloor = 1
 
     // Kept for good
     /// Seconds of extra boss damage saved up from real tasks.
     public internal(set) var charge = 0.0
+    /// Small meter that habits fill, for rerolls and fourth choices. Not the boss strikes above.
+    public internal(set) var runCharge = 0
+    /// Finished runs, oldest first.
+    public internal(set) var history: [RunRecord] = []
     public internal(set) var bag: [Item] = []
     /// Loot the player hasn't opened yet.
     var chests: [Item] = []
@@ -141,6 +152,10 @@ public struct Adventure: Codable, Equatable, Sendable {
         floor = try c.decodeIfPresent(Int.self, forKey: .floor) ?? 1
         progress = try c.decodeIfPresent(Double.self, forKey: .progress) ?? 0
         picks = try c.decodeIfPresent([String].self, forKey: .picks) ?? []
+        habitPicks = try c.decodeIfPresent([HabitPick].self, forKey: .habitPicks) ?? []
+        paidOffers = try c.decodeIfPresent([String: [String]].self, forKey: .paidOffers) ?? [:]
+        runCharge = try c.decodeIfPresent(Int.self, forKey: .runCharge) ?? 0
+        history = try c.decodeIfPresent([RunRecord].self, forKey: .history) ?? []
         bestFloor = try c.decodeIfPresent(Int.self, forKey: .bestFloor) ?? floor
         charge = try c.decodeIfPresent(Double.self, forKey: .charge) ?? 0
         bag = try c.decodeIfPresent([Item].self, forKey: .bag) ?? []
@@ -183,7 +198,6 @@ public struct Adventure: Codable, Equatable, Sendable {
 
     // MARK: Strength
 
-    public var boosts: [RunBoost] { picks.compactMap(RunBoost.init) }
     public var isBossFloor: Bool { floor.isMultiple(of: Self.bossEvery) }
     /// One big enemy, in the run or in the tower.
     public var isBossFight: Bool { inTower || isBossFloor }
@@ -202,7 +216,7 @@ public struct Adventure: Codable, Equatable, Sendable {
     }
 
     func bonuses(level: Int) -> Bonuses {
-        var total = boosts.map(\.bonuses).reduce(heroClass.bonuses + starBonuses, +)
+        var total = relics.map(\.bonuses).reduce(heroClass.bonuses + starBonuses, +)
         total = total + passiveBonuses(level: level)
         for brew in brews { total = total + brew.brew.bonuses }
         for gem in gems.values { total = total + gem.bonuses }
@@ -211,7 +225,7 @@ public struct Adventure: Codable, Equatable, Sendable {
             total = total + spec.bonuses
             if level >= HeroClass.advancedLevel { total = total + HeroClass.advancedBonus }
         }
-        if boosts.contains(.trophyHunter) { total.power += 5 * bossesBeaten }
+        if relics.contains(.trophyHunter) { total.power += 5 * bossesBeaten }
         return total
     }
 
@@ -297,13 +311,6 @@ public struct Adventure: Codable, Equatable, Sendable {
             bestFloor = max(bestFloor, floor)
         }
         return events
-    }
-
-    mutating func startRun(week: DayKey) {
-        self.week = week
-        floor = 1
-        progress = 0
-        picks = []
     }
 
     // MARK: Items
@@ -469,28 +476,6 @@ extension GameState {
         return true
     }
 
-    // MARK: Boosts
-
-    /// Three boosts to choose from, or nil when no pick is waiting. One comes with the run and one with each boss.
-    public var boostOffer: [RunBoost]? {
-        guard let hero = adventure, hero.picks.count <= hero.bossesBeaten else { return nil }
-        func score(_ boost: RunBoost) -> Double {
-            let week = hero.week
-            let roll = hero.roll("boost.\(week.year)-\(week.month)-\(week.day).\(hero.picks.count).\(boost.rawValue)")
-            return boost.isRare ? roll * roll : roll
-        }
-        return Array(
-            RunBoost.allCases.filter { $0.stacks || !hero.boosts.contains($0) }
-                .map { ($0, score($0)) }.sorted { $0.1 > $1.1 }.prefix(3).map(\.0))
-    }
-
-    @discardableResult
-    public mutating func pick(_ boost: RunBoost) -> Bool {
-        guard boostOffer?.contains(boost) == true else { return false }
-        adventure?.picks.append(boost.rawValue)
-        return true
-    }
-
     // MARK: Real life
 
     public mutating func recordSteps(_ steps: Int, on day: DayKey) {
@@ -504,8 +489,9 @@ extension GameState {
         var percent = 100 + hero.bonuses(level: level.level).charge
         let calm = [Catalog.waterID, Catalog.sleepID, Catalog.checkInID, Catalog.windDownID]
         if hero.heroClass == .monk, calm.contains(quest.id) { percent += 60 }
-        if quest.id == Catalog.waterID, hero.boosts.contains(.tidalFlask) { percent += 100 }
-        if quest.id == Catalog.breaksID, hero.boosts.contains(.looseJoints) { percent += 100 }
+        if quest.id == Catalog.waterID, hero.relics.contains(.tidalFlask) { percent += 100 }
+        if quest.id == Catalog.breaksID, hero.relics.contains(.looseJoints) { percent += 100 }
+        if quest.id == Catalog.sleepID, hero.relics.contains(.deepSleep) { percent += 100 }
         return Double(quest.xp) * Adventure.strikeSecondsPerXP * Double(percent) / 100
     }
 
@@ -548,6 +534,7 @@ extension GameState {
             hero.ore += amount
             hero.essence += 2 * fresh
         }
+        for family in habitFamilies(on: day, calendar: calendar) { hero.earn(family, on: day) }
         // Skip storing days where nothing happened.
         if hero != adventure { adventure = hero }
         return fresh > 0 ? [.chests(fresh)] : []
