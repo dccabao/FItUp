@@ -14,7 +14,7 @@
 
 ## Conflicts to settle with the owner first
 
-1. **Stats.** This design has Power, Focus, Vitality, Precision and Agility. Two parked ideas differ: Power, Guard, Speed, Focus and Fortune, and strength, agility, intelligence, luck and crit chance. Pick one set.
+1. **Stats.** This design has Power, Focus, Vitality, Precision and Agility. Two older ideas differ: Power, Guard, Speed, Focus and Fortune, and strength, agility, intelligence, luck and crit chance. Pick one set.
 2. **The hero can't lose today.** It has no health, and a boss it can't beat waits. Health, armor, shields, healing, blocking and defeat all need new fight rules. Hits taken, misses and heals on the screen are only pictures now.
 3. **Evasion, block and defeat must not become a wall.** No fight may require them to go on. If a habit ever gives a dodge, block or shield, it comes on top, so a missed habit leaves the hero as strong as before.
 4. **Real tasks gate some progress today.** A boss that is too strong waits for strikes, levels or gear. Gear, gems and potions cost essence, which only real tasks and walking give. This design wants tasks to be bonuses that never block progress, and life skills to be a reliable way to gear. Keep the gate, or soften it?
@@ -24,13 +24,13 @@
 8. **Slots and rarities.** Today: 7 slots, and Common, Rare, Epic, Legendary, Mythic. The design: 4 slots, and Uncommon without Mythic. Rarity is saved as a number, so putting Uncommon in the middle would change old items without a migration.
 9. **Status effects.** Each class has its own ailment today (bleed, poison, burn, chill, shock). The design has five shared ones, and only Burn is in both.
 10. **One name for each thing.** Focus is a stat and the Ranger's resource. Guard is a resource, a skill and an enemy role, next to the Guarded effect. Charge is the Engineer's resource, and the app already has run charge.
-11. **Parked parts came back.** Gear slots, traits and sets, enemy roles, boss phases, status effects, keys, and goals are parked, and this design has them again. They stay parked until the owner says otherwise.
+11. **Parked parts came back.** Enemy roles, boss phases, status effects, keys and goals are parked, and this design has them again. They stay parked until the owner says otherwise. Since then the owner dropped traits and sets, and picked seven gear slots and six rarities, which settles conflict 8.
 
 ### How the combat foundation handled them
 
 Claude's choices for the first bundle (2027-01-02), for the owner to change. What was built is in `docs/hero.md`.
 
-1. **Stats:** this design's five. The other two sets stay parked.
+1. **Stats:** this design's five. The older five-stat set is replaced.
 2. **Losing:** the hero has health now. A lost fight costs nothing and starts again by itself.
 3. **No wall:** a hero without any defense stands exactly as long as before. Defense only adds time, and no habit gives or takes it.
 4. **Real tasks:** the gate stays, a little softer, because defense is a second way through.
@@ -95,7 +95,7 @@ Plain text: "Evasion +3%", "First block each fight restores 5 Guard."
 
 **15. Rarity.** Common: base stats. Uncommon: a small trait. Rare: a stronger trait or a focused mix. Epic: a distinctive effect. Legendary: a named effect for a playstyle, not just a big number. A level-up doesn't make old items useless, and favorites can be upgraded up to a fair cap.
 
-**16. Sets.** 2 pieces give a small steady bonus and 4 a playstyle effect. Mixed gear stays good, each set suits at least one build, all effects show before equipping, and no bonus needs a certain habit every day. Themes: Trailblazer (mobility, evasion), Ironbark (blocking, shields), Scholar (resources, cooldowns), Duelist (precision, counters), Wayfarer (exploring, gathering finds).
+**16. Sets.** Dropped by the owner on 2027-01-02, traits too. Kept here as a record. 2 pieces give a small steady bonus and 4 a playstyle effect. Mixed gear stays good, each set suits at least one build, all effects show before equipping, and no bonus needs a certain habit every day. Themes: Trailblazer (mobility, evasion), Ironbark (blocking, shields), Scholar (resources, cooldowns), Duelist (precision, counters), Wayfarer (exploring, gathering finds).
 
 **17. Loot.** Ordinary enemies: common materials, sometimes gear. Elites: better materials or a focused drop. Bosses: a guaranteed choice of useful rewards. Life skills: a reliable way to gear and consumables. Duplicates: salvage. Chests: earned keys or another clear way. A material shows where it comes from and what it is for. No currency without a use.
 
@@ -165,7 +165,7 @@ Refining works in batches and never needs a click for each piece. Monsters give 
 - **Each task gives** XP at once, one charge toward its perk, something visible in the next fight or activity, and now and then a milestone reward: a relic, a look or a talent option.
 - **Saving up:** each perk keeps a small number of charges, so they can wait for a boss.
 
-**Decided by the owner on 2027-01-02:** these perks replace the parked task buffs (Momentum, Training, Quickstep, Focus, Guard, Rested). Habit relics and run charge stay as they are. Perks help the next fights, and relics last the whole run.
+**Decided by the owner on 2027-01-02:** these perks replace the older task buffs (Momentum, Training, Quickstep, Focus, Guard, Rested). Habit relics and run charge stay as they are. Perks help the next fights, and relics last the whole run.
 
 **To settle before building**
 1. **Hero health first.** Quickstep, Ready Guard, stagger and healing need the new fight rules from conflict 2. Training, Clear Focus and Trail Sense mostly fit today's fights.
