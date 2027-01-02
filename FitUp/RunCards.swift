@@ -17,6 +17,7 @@ struct RunOfferCard: View {
 /// The choice a day's habits earned. With several kinds of habits done, the player picks which one pays.
 struct HabitOfferCard: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var textSize
     let offers: [RelicOffer]
     @State private var chosen: String?
 
@@ -30,7 +31,8 @@ struct HabitOfferCard: View {
                 Text(offers.count > 1 ? "Choose a habit, then one relic." : "Choose one relic.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 if offers.count > 1 {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
+                    // One below the other at the largest text sizes, so the words don't break.
+                    LazyVGrid(columns: [textSize.isAccessibilitySize ? GridItem() : GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
                         ForEach(offers) { tab($0, isOn: $0.id == offer.id) }
                     }
                 } else if let family = offer.family {
@@ -80,7 +82,8 @@ private struct RelicChoices: View {
                 .buttonStyle(.plain)
             }
             if offer.canReroll || offer.canExtend {
-                RunChargeMeter(charge: charge)
+                // The meter itself is in the run card below.
+                Text("You have \(charge) run charge").font(.subheadline).foregroundStyle(.secondary)
                 ViewThatFits(in: .horizontal) {
                     HStack { spending(charge) }
                     VStack(alignment: .leading) { spending(charge) }
@@ -124,6 +127,7 @@ private struct RunChargeMeter: View {
 /// Today's habits, the run charge and the relics of this run.
 struct RunCard: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var textSize
     let hero: Adventure
     let openHistory: () -> Void
 
@@ -156,16 +160,18 @@ struct RunCard: View {
     }
 
     private func row(_ family: HabitFamily, done: Bool) -> some View {
-        HStack(spacing: 12) {
+        let found = hero.gaveRelic(family, on: store.today) ? Text("Relic found").font(.caption.bold()).foregroundStyle(Color.violet) : nil
+        return HStack(spacing: 12) {
             Image(systemName: done ? "checkmark.circle.fill" : family.symbol)
                 .foregroundStyle(done ? Color.accentColor : .secondary)
                 .dynamicTypeSize(...(.large)).frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(family.title).font(.subheadline.bold())
                 Text(family.detail).font(.caption).foregroundStyle(.secondary)
+                if textSize.isAccessibilitySize { found }
             }
             Spacer(minLength: 0)
-            if hero.gaveRelic(family, on: store.today) { Text("Relic found").font(.caption.bold()).foregroundStyle(Color.violet) }
+            if !textSize.isAccessibilitySize { found }
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(done ? "Done today" : "")

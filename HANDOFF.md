@@ -7,15 +7,15 @@ Updated 2027-01-02, 11:15 AM Manila. Check open pull requests for anything newer
 - **Journey and Progress:** four stages, XP, ranks, streaks, badges, charts.
 - **Hero:** five classes, idle fights, weekly runs, monsters and dragons, skills, crits, capes, wings, glow, steps, level 100 tower.
 - **Builds and items:** passive trees, active skills, saved builds, inventory, loot chests, item icons, 14 life skills.
-- **Fight numbers:** a plain hit shows about the hero's power, a seventh of before. Skill totals, healing and higher levels were not seen on screen yet.
+- **Fight numbers:** a plain hit shows about a tenth of the hero's power, so 70 became 7. Display only.
 - **Wardrobe:** pulls for outfit colors, hair, pets and titles.
 - **Sounds:** tasks, reminders, fights and loot.
 
-**On the iPhone:** `092a493`, with PR 10 and PR 14.
+**On the iPhone:** `bd99537`, with PR 17.
 
 ## Being tested
-- **Habit relics, run charge and run history** (open pull request, not merged): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
-- **14-day expedition** (open pull request on top of the relics one, not merged): one modifier, a final boss on day 14, leave any time. Rules are in `docs/hero.md`.
+- **Habit relics, run charge and run history** (PR 18, merged): the 10 boosts became 25 relics in five habit kinds. Rules are in `docs/hero.md`.
+- **14-day expedition** (open pull request, not merged): one modifier, a final boss on day 14, leave any time. Rules are in `docs/hero.md`.
 
 ## Next
 1. The owner plays and picks the next task, from the planned features below or from play notes.
